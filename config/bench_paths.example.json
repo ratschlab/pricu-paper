@@ -6,7 +6,10 @@
   "scratch": "/path/to/scratch",
   "lane_lock": null,
   "sources": {
-    "mimic": {"raw": "/data/raw/mimic", "pricu": "/data/pricu", "ricu": "/data/ricu"},
-    "miiv": {"raw": "/data/raw/miiv22", "pricu": "/data/pricu", "ricu": "/data/ricu"}
+    "mimic": {"raw": "/data/raw", "pricu": "/data/pricu", "ricu": "/data/ricu"},
+    "miiv": {"raw": "/data/raw", "pricu": "/data/pricu", "ricu": "/data/ricu"},
+    "eicu": {"raw": "/data/raw", "pricu": "/data/pricu", "ricu": "/data/ricu"},
+    "hirid": {"raw": "/data/raw", "pricu": "/data/pricu", "ricu": "/data/ricu"},
+    "aumc": {"raw": "/data/raw", "pricu": "/data/pricu", "ricu": "/data/ricu"}
   }
 }

@@ -140,3 +140,39 @@ def test_demo_needs_smoke():
                 str(ROOT / "config" / "bench_paths.example.json"),
             ]
         )
+
+
+def test_tool_order_flips_per_repeat():
+    jobs = rc.plan_jobs(
+        CFG, WORKLOADS, ["mimic"], only_workloads=["load_hr"], only_settings=["single"]
+    )
+    order = [(j.repeat, j.tool) for j in jobs]
+    assert order[:4] == [(0, "pricu"), (0, "ricu"), (1, "ricu"), (1, "pricu")]
+
+
+def test_duplicate_settings_rejected():
+    cfg = json.loads(json.dumps(CFG))
+    cfg["settings"]["again"] = dict(cfg["settings"]["default"])
+    with pytest.raises(SystemExit):
+        rc.plan_jobs(cfg, WORKLOADS, ["mimic"])
+
+
+def _ok_run(**detail):
+    return {"status": "ok", "detail": detail}
+
+
+def test_check_run():
+    job = rc.Job("mimic", "ricu", "load_hr", "load", "default", 8, 1, "patched", 0)
+    t8 = {"datatable": 8, "fst": 8, "readr": 8}
+    run = _ok_run(threads_set=t8, threads_after=t8, patches=["fill_gaps"])
+    rc.check_run(job, run)
+    assert run["status"] == "ok"
+    run = _ok_run(threads_set=t8, threads_after={**t8, "fst": 1}, patches=[])
+    with pytest.warns(UserWarning):
+        rc.check_run(job, run)
+    assert run["status"] == "error" and run["detail"]["check_failed"] == ["threads", "variant"]
+    imp = rc.Job("mimic", "ricu", "import", "import", "default", 8, 1, "stock", 0)
+    run = _ok_run(threads_set=t8, threads_after=t8, patches=[], tables=25, expected_tables=26)
+    with pytest.warns(UserWarning):
+        rc.check_run(imp, run)
+    assert run["detail"]["check_failed"] == ["tables"]

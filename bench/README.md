@@ -10,7 +10,9 @@ python bench/run_campaign.py --id m3ultra-256g --run-name 2026-11-26 # resume th
 
 Run it with a Python that has psutil (the memory cap needs it). Paths are in
 `config/bench_paths.local.json` (copy `config/bench_paths.example.json`); the campaign
-definition is `config/bench.json`.
+definition is `config/bench.json`. In the paths file, `raw`, `pricu` and `ricu` of a source
+are parent directories that hold `<source>/` (raw files, pricu Parquet import, ricu fst
+import). The campaign checks that the R environment has ricu 0.6.3.
 
 ## Code from pricu
 
@@ -35,7 +37,7 @@ Threads are `POLARS_MAX_THREADS` for pricu. For ricu, the stage script calls
 `data.table::setDTthreads()`, `fst::threads_fst()` and sets `options(readr.num_threads)`;
 the process also gets `R_DATATABLE_NUM_THREADS`, `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS`
 and `VROOM_THREADS`. The script reports the data.table, fst and readr threads before and
-after the work; a run where they differ from the job gets `threads_ok: false`.
+after the work. These are the configured caps, not a count of threads a call used.
 
 Repeats: 3 for every pricu job and for ricu `load`/`grid`; 1 for a ricu import.
 
@@ -46,7 +48,10 @@ ricu variants:
 - `stock`: the stage script alone. Once per `load`/`grid` workload at the `default` setting
   (sensitivity row), and always for `import`.
 
-A run whose reported patches do not match its variant gets status `error`.
+An `ok` run becomes `error` (timing kept, reason in `detail.check_failed`) if the reported
+threads differ from the job (Polars pool size for pricu), if the reported patches do not
+match the variant, or if an import's output cannot be counted or (ricu) lacks a table that
+has raw files.
 
 ## What the R stages run
 
@@ -59,7 +64,8 @@ The same calls as the comparison harness, for the workloads of `workloads.json`:
 | `grid` | `extract_ts(concepts, clip=True, static=...)` | `stay_windows` -> `expand` -> `merge(grid, load_concepts(..., merge_data = TRUE), all.x = TRUE)`; static concepts restricted to the stays (as `mv_dyn`/`mv_sta` in `generate_grid_reference.R`) |
 
 pricu loads the dynamic concepts for the cohort stays only; ricu loads them for all stays and
-then joins them onto the grid. Both give the grid as the result.
+then joins them onto the grid. Both give the grid as the result, so `grid` times the whole
+pipeline. That the outputs agree in values is shown by the validation, not here.
 
 Each stage reports `rows` and `cols` (for `grid` also `static_rows`, `static_cols`) to check
 that both tools did the same work. For `import`, tables, rows and columns are counted after
@@ -72,11 +78,14 @@ the run, outside the measurement, from Parquet footers (pricu) and fst metadata 
   RSS from `wait4`, on macOS also the peak footprint. R is started as the environment's
   `Rscript --vanilla` by absolute path, not through `conda run`.
 - Interpreter start, package load and attach are inside the measurement. The stages also
-  report `import_pkg_s`, `attach_s` and `work_s`.
+  report `import_pkg_s`, `attach_s` and `work_s`. Wall time and peak memory are end-to-end
+  numbers; for patched ricu they include the wrapper (sourcing the patch files, checking
+  them, writing a small provenance file), which takes well under a second.
 - ricu is loaded with `RICU_SRC_LOAD=""`, so it attaches only the benchmarked source (inside
   `attach_s`), as pricu does.
 - Inputs are read once before the first job of a source and tool in a session (warm page
-  cache). `--no-warm` skips this.
+  cache), not before every job. `--no-warm` skips this.
+- Within a cell the tools alternate, and which one goes first flips with each repeat.
 - Imports run in `<scratch>/jobs/<job>/`: the raw files are linked there (ricu: real
   directories with file links, so nothing is written next to the raw data), `TMPDIR` points
   there, and the directory is deleted after the job. `load`/`grid` read the existing imports.
@@ -86,23 +95,26 @@ the run, outside the measurement, from Parquet footers (pricu) and fst metadata 
 - Per job: 12 h for `import`, 4 h for `load`, 8 h for `grid`; 180 GB summed RSS of the process
   tree (sampled every 0.5 s). A job over a limit is recorded with status `timeout` or
   `killed_memory` and its limit; tables show it as `> limit`.
-- A job killed from outside (status `killed`, e.g. by a watchdog) runs once more; the earlier
-  record moves to `retried_runs`. `error` is final unless `--retry-errors`.
+- A job killed from outside (status `killed`, e.g. by a watchdog) runs once more right away;
+  the earlier record moves to `retried_runs`. `error` is final unless `--retry-errors`, which
+  reruns errors of earlier sessions.
 - Free disk is checked before each job (30 GB; before an import 60 GB, 130 GB for aumc). A job
   without enough space is skipped and the campaign exits with status 3; rerun the same
   `--run-name` later.
 - Jobs already in the result files are skipped, so rerunning the same `--run-name` resumes.
   The campaign refuses to add to a run whose pricu, R package, harness or benchmark code
-  versions differ.
+  versions, limits or page-cache policy differ. Only one invocation can write a run at a
+  time (a lock file under `<scratch>/locks/`).
 - With `lane_lock` set, each job takes that lock directory (`mkdir`, retried every 20 s) and
   writes its pid to `owner`; it removes the lock only if `owner` still names it.
 
 ## Output
 
 `results/bench/<id>/<run-name>/<tool>_<source>.json`, schema 1 of pricu's
-`benchmarks/run.py` with these additions: `tool`; per run `setting`, `variant`, `threads_ok`
-and `finished`; `sessions` (one per invocation, with the load at start and end); `code`
-(hashes of the R stage scripts and of pricu's benchmark files, git state of this repo). ricu
+`benchmarks/run.py` with these additions: `tool`; per run `setting`, `variant` and
+`finished`; `sessions` (one per invocation, with the load at start and end); `code`
+(hashes of the runner, the R stage scripts and pricu's benchmark files; git state of this
+repo). ricu
 files carry `deps` (R and package versions, BLAS), `r` (also OpenMP support and the default
 thread counts of data.table, fst and readr) and `harness` (hashes of the patch files and
 wrappers). `summary` is pricu's `compare.summarize` per variant.

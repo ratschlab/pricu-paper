@@ -53,7 +53,8 @@ if (identical(args[1L], "session")) {
   }
   Sys.setenv(RICU_SRC_LOAD = "")
   suppressPackageStartupMessages(library(ricu))
-  expected <- length(as_tbl_cfg(load_src_cfg(src)[[1L]]))
+  # tables ricu imports: those of the source config with raw files in DIR
+  expected <- sum(ricu:::src_file_exist(as_tbl_cfg(load_src_cfg(src)[[1L]]), dir, "raw"))
   emit(list(tables = tables, rows = rows, cols = cols, expected_tables = expected))
 } else {
   stop("usage: probe.R session | probe.R count DIR SOURCE")

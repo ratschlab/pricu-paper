@@ -24,6 +24,7 @@ inputs are read into the page cache). See bench/README.md.
 from __future__ import annotations
 
 import argparse
+import fcntl
 import hashlib
 import importlib
 import json
@@ -50,6 +51,7 @@ TOOLS = ("pricu", "ricu")
 STAGE_ORDER = {"import": 0, "load": 1, "grid": 2}
 VARIANT_ORDER = {None: 0, "patched": 0, "stock": 1}
 FINAL = {"ok", "error", "timeout", "killed_memory"}
+RICU_VERSION = "0.6.3"
 
 
 # --- job list ----------------------------------------------------------------
@@ -109,8 +111,8 @@ def plan_jobs(
     """All jobs of the campaign for *sources*, in the order they run.
 
     Order: source, stage (import, load, grid), workload, setting, repeat, then
-    tool and variant, so the tools alternate and drift over the night hits
-    both alike.
+    tool and variant. The tools alternate, and which goes first flips with each
+    repeat, so drift over the night and cache history hit both alike.
     """
     tools = list(tools)
     wl_names = [w for w in cfg["workloads"] if only_workloads is None or w in set(only_workloads)]
@@ -118,6 +120,9 @@ def plan_jobs(
     if unknown:
         raise SystemExit(f"workloads not in workloads.json: {unknown}")
     settings = list(cfg["settings"].items())
+    combos = [(s["threads"], s["n_workers"]) for _, s in settings]
+    if len(set(combos)) != len(combos):
+        raise SystemExit("two settings with the same threads and n_workers")
     stock = cfg["ricu_stock"]
     jobs = []
 
@@ -172,7 +177,7 @@ def plan_jobs(
             w_idx[j.workload],
             s_idx[j.setting],
             j.repeat,
-            t_idx[j.tool],
+            t_idx[j.tool] if j.repeat % 2 == 0 else -t_idx[j.tool],
             VARIANT_ORDER[j.variant],
         )
     )
@@ -227,7 +232,11 @@ class LaneLock:
                     waited = True
                 time.sleep(self.poll_s)
         stamp = datetime.now().strftime("%F %T")
-        (self.path / "owner").write_text(f"{os.getpid()} {self.label} {what} {stamp}\n")
+        try:
+            (self.path / "owner").write_text(f"{os.getpid()} {self.label} {what} {stamp}\n")
+        except BaseException:
+            shutil.rmtree(self.path, ignore_errors=True)
+            raise
 
     def release(self) -> None:
         if self.path is None:
@@ -364,6 +373,17 @@ class Campaign:
     def result_path(self, tool: str, source: str) -> Path:
         return self.out_dir / f"{tool}_{source}.json"
 
+    def lock_run_dir(self) -> None:
+        """Hold an exclusive lock on the run directory for this invocation."""
+        locks = self.scratch / "locks"
+        locks.mkdir(parents=True, exist_ok=True)
+        name = f"{self.out_dir.parent.name}_{self.out_dir.name}.lock"
+        self._run_lock = open(locks / name, "w")  # noqa: SIM115
+        try:
+            fcntl.flock(self._run_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise SystemExit(f"another campaign is writing {self.out_dir}") from None
+
     def load_existing(self, jobs: list[Job]) -> None:
         for tool, src in sorted({(j.tool, j.source) for j in jobs}):
             p = self.result_path(tool, src)
@@ -373,6 +393,13 @@ class Campaign:
                     raise SystemExit(f"{p.name} belongs to another machine or tool")
                 self.results[(tool, src)] = res
 
+    def policy(self) -> dict[str, Any]:
+        return {
+            "page_cache": "as_found" if self.args.no_warm else "warm",
+            "timeouts_s": self.timeouts,
+            "mem_limit_bytes": self.mem_limit,
+        }
+
     def software_of(self, tool: str) -> dict[str, Any]:
         if tool not in self.software:
             m = self.mods["machine"]
@@ -381,6 +408,7 @@ class Campaign:
             code = {
                 "paper": git_state(ROOT),
                 "bench_r": file_hashes(sorted(BENCH_R.glob("*.R"))),
+                "runner": file_hashes([Path(__file__)]),
                 "pricu_benchmarks": {
                     **git_state(self.workloads_file.parent),
                     "files": file_hashes(
@@ -392,6 +420,8 @@ class Campaign:
                 rec["deps"] = sw["deps"]
             else:
                 r = r_session(self.rscript)
+                if r["packages"]["ricu"] != RICU_VERSION:
+                    raise SystemExit(f"ricu {r['packages']['ricu']} found, {RICU_VERSION} expected")
                 rec["deps"] = {"r": r["r"], **r["packages"], "blas": r["blas"]}
                 rec["r"] = r
                 rec["harness"] = {
@@ -418,6 +448,9 @@ class Campaign:
                 "bench_r": old.get("bench_r") == new["bench_r"],
                 "measure code": (old.get("pricu_benchmarks") or {}).get("files")
                 == new["pricu_benchmarks"]["files"],
+                "limits or page cache": all(
+                    res["settings"].get(k) == v for k, v in self.policy().items()
+                ),
             }
             for k, ok in same.items():
                 if not ok:
@@ -452,9 +485,7 @@ class Campaign:
             "settings": {
                 "settings": self.cfg["settings"],
                 "repeats": self.cfg["repeats"][job.tool],
-                "page_cache": "as_found" if self.args.no_warm else "warm",
-                "timeouts_s": self.timeouts,
-                "mem_limit_bytes": self.mem_limit,
+                **self.policy(),
                 **m.speed_settings(),
             },
             "workloads": self.workloads,
@@ -565,7 +596,7 @@ class Campaign:
             cmd = [self.python, str(self.workloads_file.parent / "stages.py"), "count", str(d)]
         else:
             cmd = [self.rscript, "--vanilla", str(BENCH_R / "probe.R"), "count", str(d), job.source]
-        out = subprocess.run(cmd, check=True, capture_output=True, text=True).stdout
+        out = subprocess.run(cmd, check=True, capture_output=True, text=True, timeout=3600).stdout
         counted: dict[str, Any] = json.loads(out.strip().splitlines()[-1])
         return counted
 
@@ -587,7 +618,11 @@ class Campaign:
                     stderr=log,
                 )
             if import_dir is not None and rec["status"] == "ok":
-                rec["result"] = {**(rec["result"] or {}), **self.count_import(job, import_dir)}
+                try:
+                    counted = self.count_import(job, import_dir)
+                except (subprocess.SubprocessError, ValueError, IndexError) as exc:
+                    counted = {"count_error": type(exc).__name__}  # keep the timing
+                rec["result"] = {**(rec["result"] or {}), **counted}
         finally:
             shutil.rmtree(job_dir, ignore_errors=True)
         result = rec.pop("result") or {}
@@ -622,6 +657,13 @@ class Campaign:
             (moved if run_key(r) == job.key else keep).append(r)
         res["runs"] = [*keep, run]
         res["retried_runs"] += moved
+        # --retry-errors applies to errors of earlier sessions only, not to this attempt
+        self.done = finished(
+            [r for x in self.results.values() for r in x["runs"] + x["retried_runs"]],
+            self.cfg["max_attempts_killed"],
+        )
+        if job.key not in self.done and run["status"] != "killed":
+            raise RuntimeError(f"{job.id}: not finished after status {run['status']}")
         write_json(self.result_path(job.tool, job.source), res, self.mods["compare"])
 
     def disk_ok(self, job: Job) -> bool:
@@ -636,6 +678,18 @@ class Campaign:
             return False
         return True
 
+    def attempt(self, job: Job) -> dict[str, Any] | None:
+        """One run of *job* under the lane lock; ``None`` if skipped for disk space."""
+        try:
+            self.lock.acquire(job.id)
+            if not self.disk_ok(job):
+                return None
+            self.result_for(job)  # creates the file record; checks versions on resume
+            self.warm(job)
+            return self.run_job(job)
+        finally:
+            self.lock.release()
+
     def run(self, jobs: list[Job]) -> int:
         m = self.mods["machine"]
         self.session_start = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -647,20 +701,13 @@ class Campaign:
         skipped = []
         try:
             for job in jobs:
-                if job.key in self.done:
-                    continue
-                self.lock.acquire(job.id)
-                try:
-                    if not self.disk_ok(job):
+                while job.key not in self.done:
+                    run = self.attempt(job)
+                    if run is None:
                         skipped.append(job.id)
-                        continue
-                    self.result_for(job)  # creates the file record; checks versions on resume
-                    self.warm(job)
-                    run = self.run_job(job)
-                finally:
-                    self.lock.release()
-                self.record(job, run)
-                print(progress(run), file=sys.stderr, flush=True)
+                        break
+                    self.record(job, run)
+                    print(progress(run), file=sys.stderr, flush=True)
         finally:
             end = m.load_snapshot()
             for (tool, src), res in self.results.items():
@@ -696,24 +743,35 @@ def r_thread_env(threads: int) -> dict[str, str]:
 
 
 def check_run(job: Job, run: dict[str, Any]) -> None:
-    """Flag runs whose stage output does not match the job (threads, patches)."""
+    """Turn an ``ok`` run into ``error`` if its output does not match the job.
+
+    Checked: the thread settings the stage reports, the active ricu patches
+    against the variant, and for an import that its output could be counted
+    (ricu: every table with raw files was written). The timing is kept; the
+    reason goes into ``detail.check_failed``.
+    """
     d = run["detail"]
     if run["status"] != "ok":
         return
+    failed = []
     if job.tool == "pricu":
-        used = d.get("polars_threads")
-        run["threads_ok"] = used is None or used == job.threads
+        if d.get("polars_threads") != job.threads:
+            failed.append("threads")
     else:
-        dt = d.get("threads_set", {}).get("datatable")
-        run["threads_ok"] = dt == job.threads and d.get("threads_after", {}).get("datatable") == dt
-        patched = bool(d.get("patches"))
-        if patched != (job.variant == "patched"):
-            run["status"] = "error"
-            d["variant_mismatch"] = True
-    if job.stage == "import" and job.tool == "ricu" and d.get("tables") != d.get("expected_tables"):
-        d["tables_missing"] = True
-    if not run["threads_ok"]:
-        warnings.warn(f"{job.id}: thread setting not in effect", stacklevel=2)
+        want = {"datatable": job.threads, "fst": job.threads, "readr": job.threads}
+        if d.get("threads_set") != want or d.get("threads_after") != want:
+            failed.append("threads")
+        if bool(d.get("patches")) != (job.variant == "patched"):
+            failed.append("variant")
+    if job.stage == "import":
+        if "count_error" in d or d.get("tables") is None:
+            failed.append("count")
+        elif job.tool == "ricu" and d["tables"] != d.get("expected_tables"):
+            failed.append("tables")
+    if failed:
+        run["status"] = "error"
+        d["check_failed"] = failed
+        warnings.warn(f"{job.id}: check failed: {failed}", stacklevel=2)
 
 
 def progress(run: dict[str, Any]) -> str:
@@ -775,8 +833,20 @@ def main(argv: list[str] | None = None) -> int:
         only_variants=args.variants,
         max_repeats=args.max_repeats,
     )
+    no_raw = sorted(
+        {
+            j.source
+            for j in jobs
+            if j.stage == "import"
+            and not (Path(camp.paths["sources"][j.source]["raw"]) / j.source).is_dir()
+        }
+    )
+    if no_raw:
+        raise SystemExit(f"no <raw>/<source> directory for {no_raw} (raw is the parent)")
+    if not args.dry_run:
+        camp.lock_run_dir()
     camp.load_existing(jobs)
-    runs = [r for res in camp.results.values() for r in res["runs"]]
+    runs = [r for res in camp.results.values() for r in res["runs"] + res["retried_runs"]]
     camp.done = finished(runs, camp.cfg["max_attempts_killed"], args.retry_errors)
     if args.dry_run:
         for j in jobs:
