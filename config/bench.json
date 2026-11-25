@@ -1,0 +1,26 @@
+{
+  "sources": ["mimic", "miiv", "eicu", "hirid", "aumc"],
+  "source_versions": {
+    "mimic": "1.4", "miiv": "2.2", "eicu": "2.0", "hirid": "1.1.1", "aumc": "1.0.2",
+    "mimic_demo": "1.4", "eicu_demo": "2.0.1", "miiv_demo": "2.2"
+  },
+  "workloads": ["import", "load_hr", "load_leaf20", "load_sofa", "grid"],
+  "settings": {
+    "default": {"threads": 8, "n_workers": 1, "tools": ["pricu", "ricu"]},
+    "single": {"threads": 1, "n_workers": 1, "tools": ["pricu", "ricu"]},
+    "pricu_w4": {"threads": 8, "n_workers": 4, "tools": ["pricu"],
+                 "workloads": ["load_leaf20", "grid"], "exclude": [["eicu", "grid"]]}
+  },
+  "repeats": {
+    "pricu": {"import": 3, "load": 3, "grid": 3},
+    "ricu": {"import": 1, "load": 3, "grid": 3}
+  },
+  "ricu_stock": {"setting": "default", "repeats": 1},
+  "limits": {
+    "timeout_h": {"import": 12, "load": 4, "grid": 8},
+    "mem_limit_gb": 180,
+    "disk_floor_gb": 30,
+    "import_min_free_gb": {"default": 60, "aumc": 130}
+  },
+  "max_attempts_killed": 2
+}
