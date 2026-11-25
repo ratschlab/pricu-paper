@@ -1,0 +1,18 @@
+{
+  "min_cell": 10,
+  "round_to": 10,
+  "adult_age": 18,
+  "window_hours": 24,
+  "sets": {
+    "full": ["mimic", "miiv", "eicu", "hirid", "aumc"],
+    "demo": ["mimic_demo", "miiv_demo", "eicu_demo"]
+  },
+  "concepts": {
+    "sofa": {"stat": "max", "label": "SOFA, max. first 24 h", "unit": "points",
+             "bins": {"start": 0, "stop": 25, "width": 1}},
+    "hr": {"stat": "median", "label": "Heart rate, median first 24 h", "unit": "bpm",
+           "bins": {"start": 20, "stop": 200, "width": 5, "open_low": true, "open_high": true}},
+    "crea": {"stat": "max", "label": "Creatinine, max. first 24 h", "unit": "mg/dL",
+             "bins": {"start": 0, "stop": 6, "width": 0.2, "open_high": true}}
+  }
+}

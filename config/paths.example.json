@@ -1,0 +1,6 @@
+{
+  "pricu_data": {
+    "default": "/path/to/pricu/data",
+    "miiv_demo": "/path/to/other/pricu/data"
+  }
+}

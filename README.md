@@ -19,7 +19,8 @@ The repository is archived on Zenodo with the manuscript.
 ```
 external/pricu/        git submodule at the pinned pricu tag (benchmarks/, tests/comparison/r_scripts/)
 env/                   pinned Python requirements; R env = pricu's setup_ricu_env.sh (R 4.3.3, CRAN ricu 0.6.3)
-config/                sources and limits; paths.example.json (real paths stay in a git-ignored paths.local.json)
+config/                sources and limits; distributions.json (concepts, bins, small-cell threshold);
+                       paths.example.json (real paths stay in a git-ignored paths.local.json)
 bench/
   run_campaign.py      job list, one job at a time, resume, limits; measures both tools with pricu's measure.py
   r/                   bench_import.R, bench_load.R, bench_grid.R (thin; same workloads.json as the Python side)
@@ -27,11 +28,11 @@ bench/
 figures/
   safe_hist.py         only writer of aggregate files; enforces the small-cell rule
   make_aggregates.py   needs imported data; writes results/aggregates/ through safe_hist
-  plot_*.py            read results/ only, never data
+  plot_*.py            read results/ only, never data (plot_distributions.py so far)
 tables/make_tables.py
 results/
   bench/<machine-id>/<run-date>/*.json
-  aggregates/*.csv
+  aggregates/<set>/<source>_hist.csv, <source>_counts.csv    set = full | demo
   parity/parity_matrix.csv
   provenance.json
 out/                   figure PDFs and table .tex of the archived version
@@ -42,8 +43,12 @@ Makefile               demo | bench | aggregates | figures | tables | check
 ## Two ways to run it
 - **Demo path (anyone):** `make demo` downloads the three open demos, imports them with both tools, runs every
   workload and draws all figures from the demo results.
-- **Full path (credentialed data):** point `config/paths.local.json` at the raw files, then `make bench`,
-  `make aggregates`, `make figures`, `make tables`. The committed `results/` are from this path.
+- **Full path (credentialed data):** point `config/paths.local.json` at the raw files and the pricu imports, then
+  `make bench`, `make aggregates SET=full` (or `SOURCES=mimic`, one source at a time), `make figures`,
+  `make tables`. The committed `results/` are from this path.
+
+Python environment: `env/requirements.txt`. Until pricu is on PyPI, a pricu release tree is put on the path (see the
+comments in that file). `make check` runs the tests, including the small-cell scan of `results/`.
 
 ## Method in short
 - Same machine and raw files; each tool imports with its own importer (ricu to fst, pricu to Parquet).
@@ -57,7 +62,7 @@ Makefile               demo | bench | aggregates | figures | tables | check
 ## Data and privacy
 - No patient data in this repository. `results/` holds timings, row counts, statuses and binned aggregates only.
 - Histograms count one value per ICU stay. No published cell has 1–9 stays: small cells are merged with a neighbour,
-  totals are rounded to 10. `figures/safe_hist.py` enforces this and `tests/` re-checks every committed file.
+  and all counts (cells and totals) are rounded to 10. `figures/safe_hist.py` enforces this and `tests/` re-checks every committed file.
 - Access to the full datasets needs the providers' approval (PhysioNet credentialed access, AmsterdamUMCdb); the
   demos are open (ODbL).
 
@@ -65,6 +70,6 @@ Makefile               demo | bench | aggregates | figures | tables | check
 - [ ] pricu `benchmarks/` merged and tagged
 - [ ] skeleton + R stage scripts, end-to-end on demos
 - [ ] calibration run (demos + one full source)
-- [ ] aggregates and figure scripts
+- [x] aggregates and distribution figures (run on the demos; full sources pending)
 - [ ] full campaign on the tagged pricu version
 - [ ] figures and tables handed to the manuscript
