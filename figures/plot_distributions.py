@@ -101,10 +101,12 @@ def plot_overlay(hists: dict, cfg: dict, path: Path) -> None:
         label_axes(ax, ccfg)
     legend = {}  # from all panels: a source may have no curve in one of them
     for ax in axes:
-        legend.update(zip(*reversed(ax.get_legend_handles_labels())))
+        handles, labels = ax.get_legend_handles_labels()
+        legend.update(zip(labels, handles))
     order = [style.LABELS[s] for s in hists if style.LABELS[s] in legend]
-    fig.legend([legend[label] for label in order], order, loc="outside upper center",
-               ncol=len(order), frameon=False)
+    if order:
+        fig.legend([legend[label] for label in order], order, loc="outside upper center",
+                   ncol=len(order), frameon=False)
     fig.savefig(path)
     plt.close(fig)
 

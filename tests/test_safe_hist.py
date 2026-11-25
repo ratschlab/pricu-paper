@@ -90,12 +90,12 @@ def test_safe_kde():
     rng = np.random.default_rng(0)
     values = np.concatenate([rng.normal(90, 15, 2000), [250.0]])  # one far outlier
     grid = grid_points(0, 300, 1)
-    rows = safe_kde(values, grid, bandwidth=5, per=5, min_cell=K, round_to=10)
-    assert len(rows) == len(grid) and {r["n_stays"] for r in rows} == {2000}
+    rows = safe_kde(values, grid, bandwidth=5, per=5, min_cell=K)
+    assert len(rows) == len(grid) and set(rows[0]) == {"x", "share_per_bin"}
     y = [r["share_per_bin"] or 0 for r in rows]
     assert math.isclose(sum(y) / 5, 1, abs_tol=0.01)  # integrates to 1 (step 1, per 5)
     assert all(r["share_per_bin"] is None for r in rows if 235 <= r["x"] <= 265)
-    assert safe_kde(np.array([1.0] * 9), grid, 5, 5, K, 10) == []
+    assert safe_kde(np.array([1.0] * 9), grid, 5, 5, K) == []
 
 
 def test_write_tables_refuses_small_or_unrounded(tmp_path):

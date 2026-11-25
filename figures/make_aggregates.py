@@ -41,7 +41,7 @@ from figures import safe_hist, settings  # noqa: E402
 
 STATS = {"max": pl.Expr.max, "median": pl.Expr.median}
 HIST_COLUMNS = ["concept", "bin_lo", "bin_hi", "n_stays", "share"]
-KDE_COLUMNS = ["concept", "x", "share_per_bin", "n_stays"]
+KDE_COLUMNS = ["concept", "x", "share_per_bin"]
 
 
 def check_units(cfg: dict) -> None:
@@ -88,10 +88,12 @@ def write_source(source: str, cfg: dict) -> None:
         rows = safe_hist.safe_hist(values[c], settings.partitions(ccfg), k, r)
         hist_rows += [{"concept": c, **row} for row in rows]
         rows = safe_hist.safe_kde(values[c], settings.kde_grid(ccfg), ccfg["kde"]["bandwidth"],
-                                  settings.bar_width(ccfg), k, r)
+                                  settings.bar_width(ccfg), k)
         kde_rows += [{"concept": c, **row} for row in rows]
     del values
 
+    for kind in ("hist", "kde", "counts"):  # counts: files of an earlier layout
+        (out / f"{source}_{kind}.csv").unlink(missing_ok=True)
     safe_hist.write_tables({out / f"{source}_hist.csv": (HIST_COLUMNS, hist_rows),
                             out / f"{source}_kde.csv": (KDE_COLUMNS, kde_rows)}, k, r)
     adults = safe_hist.safe_total(n_adults, k, r)

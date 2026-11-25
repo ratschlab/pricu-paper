@@ -65,8 +65,9 @@ comments in that file). `make check` runs the tests, including the small-cell sc
   fixed partitions (config) in which every cell has 0 or at least 10 stays. Counts are rounded to 10; totals under 10
   are left blank. `figures/safe_hist.py` enforces this and `tests/` re-checks every committed file.
 - The curve over the bars is a Gaussian KDE of the per-stay values, with a fixed bandwidth per concept (one bin width
-  of the finest partition), on a fixed grid. Grid points with fewer than 10 stays within three bandwidths are left
-  blank and densities are rounded to 4 decimals.
+  of the finest partition), on a fixed grid, written without a count. Grid points with fewer than 10 stays within three
+  bandwidths are left blank and densities are rounded to 4 decimals. This hides isolated stays in the tails but is not
+  a formal guarantee.
 - Access to the full datasets needs the providers' approval (PhysioNet credentialed access, AmsterdamUMCdb); the
   demos are open (ODbL).
 

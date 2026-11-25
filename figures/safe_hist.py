@@ -5,16 +5,16 @@ Rule: no published count of stays lies between 1 and ``min_cell - 1``.
 1. Each concept has a fixed list of partitions in the config, finest first, never
    derived from the data. The histogram uses the first partition in which every
    cell has 0 or at least ``min_cell`` stays (none fits: nothing is published).
-   Cell boundaries therefore never depend on where a small cell was, and a cell
-   says nothing about whether a finer cell inside it was empty or small.
+   Cell boundaries do not show where a small cell was. The choice of partition
+   does show that a finer one had a small cell somewhere.
 2. Counts are rounded to the nearest ``round_to``, and shares are computed from
    the rounded counts, so exact totals cannot be recomputed.
 3. Totals below ``min_cell``, 0 included, are left blank: one marker for 0 to
    ``min_cell - 1``.
 4. :func:`safe_kde` writes a kernel density estimate of the per-stay values on a
-   fixed grid. Grid points with fewer than ``min_cell`` values within three
-   bandwidths are left blank, and densities are rounded, so that a single stay
-   leaves no visible trace.
+   fixed grid, without a count. Grid points with fewer than ``min_cell`` values
+   within three bandwidths are left blank, and densities are rounded to 4
+   decimals. This hides isolated stays in the tails; it is not a formal bound.
 5. :func:`write_tables` refuses any count column (name starting with ``n_``) that
    is negative, holds 1 to ``min_cell - 1`` or is not a multiple of ``round_to``.
 """
@@ -85,12 +85,13 @@ def grid_points(start: float, stop: float, step: float) -> list[float]:
 
 
 def safe_kde(values: np.ndarray, grid: list[float], bandwidth: float, per: float,
-             min_cell: int, round_to: int) -> list[dict]:
-    """Rows ``x, share_per_bin, n_stays``: a Gaussian KDE with a fixed bandwidth.
+             min_cell: int) -> list[dict]:
+    """Rows ``x, share_per_bin``: a Gaussian KDE with a fixed bandwidth.
 
     ``share_per_bin`` is the density times *per* (the bin width of the bars), so the
-    curve and the bars share one scale. ``n_stays`` is the rounded number of values.
-    Returns ``[]`` if there are fewer than *min_cell* values.
+    curve and the bars share one scale. No count is written: a second total next to
+    the histogram's would allow differencing. Returns ``[]`` if there are fewer than
+    *min_cell* values.
     """
     v = np.sort(np.asarray(values, dtype=float))
     if len(v) < min_cell:
@@ -100,9 +101,8 @@ def safe_kde(values: np.ndarray, grid: list[float], bandwidth: float, per: float
     density *= per / (len(v) * bandwidth * math.sqrt(2 * math.pi))
     near = (np.searchsorted(v, x + 3 * bandwidth, side="right")
             - np.searchsorted(v, x - 3 * bandwidth, side="left"))
-    n = round_count(len(v), round_to)
-    return [{"x": float(xi), "share_per_bin": round(float(d), 4) if k >= min_cell else None,
-             "n_stays": n} for xi, d, k in zip(x, density, near)]
+    return [{"x": float(xi), "share_per_bin": round(float(d), 4) if k >= min_cell else None}
+            for xi, d, k in zip(x, density, near)]
 
 
 def check_row(row: dict, min_cell: int, round_to: int) -> None:

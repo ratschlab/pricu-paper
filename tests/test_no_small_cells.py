@@ -14,6 +14,8 @@ ROOT = Path(__file__).resolve().parent.parent
 CFG = json.loads((ROOT / "config" / "distributions.json").read_text())
 AGGREGATE_FILES = sorted((ROOT / "results" / "aggregates").rglob("*.csv"))
 HIST_FILES = [p for p in AGGREGATE_FILES if p.name.endswith("_hist.csv")]
+HEADERS = {"_hist.csv": ["concept", "bin_lo", "bin_hi", "n_stays", "share"],
+           "_kde.csv": ["concept", "x", "share_per_bin"]}
 RESULT_FILES = sorted(p for p in (ROOT / "results").rglob("*") if p.is_file())
 
 
@@ -24,6 +26,14 @@ def ids(path):
 def read(path):
     with open(path, newline="") as f:
         return list(csv.DictReader(f))
+
+
+@pytest.mark.parametrize("path", AGGREGATE_FILES, ids=ids)
+def test_known_file_and_header(path):
+    suffix = next((s for s in HEADERS if path.name.endswith(s)), None)
+    assert suffix, "unknown aggregate file"
+    with open(path, newline="") as f:
+        assert next(csv.reader(f)) == HEADERS[suffix]
 
 
 @pytest.mark.parametrize("path", AGGREGATE_FILES, ids=ids)
@@ -51,6 +61,7 @@ def test_hist_cells_follow_a_partition(path):
         if not cells:
             continue
         edges = [float(cells[0]["bin_lo"])] + [float(r["bin_hi"]) for r in cells]
+        assert all(a["bin_hi"] == b["bin_lo"] for a, b in zip(cells, cells[1:]))
         assert any(len(edges) == len(p) and all(map(math.isclose, edges, p))
                    for p in settings.partitions(ccfg)), f"{concept}: not a config partition"
         total = sum(int(r["n_stays"]) for r in cells)
