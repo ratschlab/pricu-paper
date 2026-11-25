@@ -1,0 +1,70 @@
+# pricu-paper
+
+Draft skeleton (2026-11-24). No code yet; the layout and method below are proposals, still open for decisions.
+
+## Purpose
+Everything needed to reproduce the benchmark, figures and tables of the pricu Application Note that does not belong
+in the pricu package itself:
+
+- the ricu-vs-pricu head-to-head (import time, concept loading time, per-stay grid extraction time, peak memory per
+  stage) on MIMIC-III, MIMIC-IV 2.2, eICU, HiRID, AmsterdamUMCdb and the three open demos;
+- the paper figures (distributions of SOFA, heart rate and creatinine across datasets; benchmark; parity matrix);
+- the paper tables.
+
+It pins one pricu version. The Python side of the benchmark and the measuring code come from pricu's own
+`benchmarks/` folder, so the measurement code exists once. Only the R stage scripts live here.
+The repository is archived on Zenodo with the manuscript.
+
+## Planned layout
+```
+external/pricu/        git submodule at the pinned pricu tag (benchmarks/, tests/comparison/r_scripts/)
+env/                   pinned Python requirements; R env = pricu's setup_ricu_env.sh (R 4.3.3, CRAN ricu 0.6.3)
+config/                sources and limits; paths.example.json (real paths stay in a git-ignored paths.local.json)
+bench/
+  run_campaign.py      job list, one job at a time, resume, limits; measures both tools with pricu's measure.py
+  r/                   bench_import.R, bench_load.R, bench_grid.R (thin; same workloads.json as the Python side)
+  guard.sh             timeout and memory cap for one job
+figures/
+  safe_hist.py         only writer of aggregate files; enforces the small-cell rule
+  make_aggregates.py   needs imported data; writes results/aggregates/ through safe_hist
+  plot_*.py            read results/ only, never data
+tables/make_tables.py
+results/
+  bench/<machine-id>/<run-date>/*.json
+  aggregates/*.csv
+  parity/parity_matrix.csv
+  provenance.json
+out/                   figure PDFs and table .tex of the archived version
+tests/                 safe_hist on synthetic data; small-cell scan of results/; JSON schema
+Makefile               demo | bench | aggregates | figures | tables | check
+```
+
+## Two ways to run it
+- **Demo path (anyone):** `make demo` downloads the three open demos, imports them with both tools, runs every
+  workload and draws all figures from the demo results.
+- **Full path (credentialed data):** point `config/paths.local.json` at the raw files, then `make bench`,
+  `make aggregates`, `make figures`, `make tables`. The committed `results/` are from this path.
+
+## Method in short
+- Same machine and raw files; each tool imports with its own importer (ricu to fst, pricu to Parquet).
+- One fresh process per stage (import, load, grid); import is measured separately.
+- Wall time and peak resident memory per stage process; median and min–max over repeats.
+- Threads: 1 and 8 for both tools (Polars; data.table and fst on the R side), stated with every number.
+- ricu 0.6.3 from CRAN with the in-memory corrections of the pricu comparison harness (validated reference); stock
+  ricu as a sensitivity row; import always stock.
+- A job that exceeds its time or memory limit is reported as such (`> limit`), never left out.
+
+## Data and privacy
+- No patient data in this repository. `results/` holds timings, row counts, statuses and binned aggregates only.
+- Histograms count one value per ICU stay. No published cell has 1–9 stays: small cells are merged with a neighbour,
+  totals are rounded to 10. `figures/safe_hist.py` enforces this and `tests/` re-checks every committed file.
+- Access to the full datasets needs the providers' approval (PhysioNet credentialed access, AmsterdamUMCdb); the
+  demos are open (ODbL).
+
+## Status
+- [ ] pricu `benchmarks/` merged and tagged
+- [ ] skeleton + R stage scripts, end-to-end on demos
+- [ ] calibration run (demos + one full source)
+- [ ] aggregates and figure scripts
+- [ ] full campaign on the tagged pricu version
+- [ ] figures and tables handed to the manuscript
