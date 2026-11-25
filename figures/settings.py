@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from figures.safe_hist import bin_edges
+from figures.safe_hist import bin_edges, grid_points
 
 ROOT = Path(__file__).resolve().parent.parent
 AGGREGATES = ROOT / "results" / "aggregates"
@@ -15,8 +15,18 @@ def load() -> dict:
     return json.loads((ROOT / "config" / "distributions.json").read_text())
 
 
-def edges(concept_cfg: dict) -> list[float]:
-    return bin_edges(**concept_cfg["bins"])
+def partitions(concept_cfg: dict) -> list[list[float]]:
+    """Bin edges of the concept's partitions, finest first."""
+    return [bin_edges(**spec) for spec in concept_cfg["partitions"]]
+
+
+def bar_width(concept_cfg: dict) -> float:
+    """Width of the finest partition: the "per bin" of the y axis."""
+    return concept_cfg["partitions"][0]["width"]
+
+
+def kde_grid(concept_cfg: dict) -> list[float]:
+    return grid_points(**concept_cfg["kde"]["grid"])
 
 
 def source_set(cfg: dict, source: str) -> str:

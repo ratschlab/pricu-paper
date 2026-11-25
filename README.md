@@ -19,7 +19,7 @@ The repository is archived on Zenodo with the manuscript.
 ```
 external/pricu/        git submodule at the pinned pricu tag (benchmarks/, tests/comparison/r_scripts/)
 env/                   pinned Python requirements; R env = pricu's setup_ricu_env.sh (R 4.3.3, CRAN ricu 0.6.3)
-config/                sources and limits; distributions.json (concepts, bins, small-cell threshold);
+config/                sources and limits; distributions.json (concepts, partitions, KDE, small-cell threshold);
                        paths.example.json (real paths stay in a git-ignored paths.local.json)
 bench/
   run_campaign.py      job list, one job at a time, resume, limits; measures both tools with pricu's measure.py
@@ -32,7 +32,7 @@ figures/
 tables/make_tables.py
 results/
   bench/<machine-id>/<run-date>/*.json
-  aggregates/<set>/<source>_hist.csv, <source>_counts.csv    set = full | demo
+  aggregates/<set>/<source>_hist.csv, <source>_kde.csv    set = full | demo
   parity/parity_matrix.csv
   provenance.json
 out/                   figure PDFs and table .tex of the archived version
@@ -61,8 +61,12 @@ comments in that file). `make check` runs the tests, including the small-cell sc
 
 ## Data and privacy
 - No patient data in this repository. `results/` holds timings, row counts, statuses and binned aggregates only.
-- Histograms count one value per ICU stay. No published cell has 1–9 stays: small cells are merged with a neighbour,
-  and all counts (cells and totals) are rounded to 10. `figures/safe_hist.py` enforces this and `tests/` re-checks every committed file.
+- Histograms count one value per ICU stay. No published cell has 1–9 stays: each histogram uses the finest of a few
+  fixed partitions (config) in which every cell has 0 or at least 10 stays. Counts are rounded to 10; totals under 10
+  are left blank. `figures/safe_hist.py` enforces this and `tests/` re-checks every committed file.
+- The curve over the bars is a Gaussian KDE of the per-stay values, with a fixed bandwidth per concept (one bin width
+  of the finest partition), on a fixed grid. Grid points with fewer than 10 stays within three bandwidths are left
+  blank and densities are rounded to 4 decimals.
 - Access to the full datasets needs the providers' approval (PhysioNet credentialed access, AmsterdamUMCdb); the
   demos are open (ODbL).
 

@@ -3,9 +3,10 @@
     out/distributions_<set>.pdf      one panel per concept, the set's datasets overlaid
     out/distributions_by_source.pdf  one panel per concept and dataset, all sets found
 
-The y axis is the share of the dataset's stays with a value. A cell that was merged
-over several bins is spread evenly over them, so heights stay comparable; open
-tail bins are drawn one bin wide.
+Faint bars: the published histogram cells. Line: a Gaussian KDE of the per-stay
+values (fixed bandwidth per concept), computed by make_aggregates. The y axis is the
+share of the dataset's stays with a value per bin of the finest partition; coarser
+cells are scaled to that width, and open tail cells are drawn one cell wide.
 
     python -m figures.plot_distributions
 """
@@ -25,8 +26,8 @@ import matplotlib.pyplot as plt  # noqa: E402
 from figures import settings, style  # noqa: E402
 
 
-def read_hist(path: Path) -> dict[str, list[dict]]:
-    """{concept: rows} of one ``<source>_hist.csv``."""
+def read_rows(path: Path) -> dict[str, list[dict]]:
+    """{concept: rows} of one aggregate CSV."""
     out: dict[str, list[dict]] = {}
     with open(path, newline="") as f:
         for row in csv.DictReader(f):
@@ -34,31 +35,34 @@ def read_hist(path: Path) -> dict[str, list[dict]]:
     return out
 
 
-def stairs(rows: list[dict], width: float) -> tuple[list[float], list[float]]:
-    """Edges and heights for ``ax.stairs``."""
-    edges, heights = [], []
-    for row in rows:
-        lo, hi, k = float(row["bin_lo"]), float(row["bin_hi"]), int(row["merged_bins"])
-        if math.isinf(lo):
-            lo = hi - k * width
-        if math.isinf(hi):
-            hi = lo + k * width
-        if not edges:
-            edges.append(lo)
-        edges.append(hi)
-        heights.append(float(row["share"]) / k)
+def bars(rows: list[dict], per: float) -> tuple[list[float], list[float]]:
+    """Edges and heights (share per *per* units) for ``ax.stairs``."""
+    lo = [float(r["bin_lo"]) for r in rows]
+    hi = [float(r["bin_hi"]) for r in rows]
+    width = next(h - l for l, h in zip(lo, hi) if math.isfinite(h - l))
+    edges = [lo[0] if math.isfinite(lo[0]) else hi[0] - width]
+    edges += [h if math.isfinite(h) else lo[-1] + width for h in hi]
+    heights = [float(r["share"]) * per / width for r in rows]
     return edges, heights
 
 
+def curve(rows: list[dict]) -> tuple[list[float], list[float]]:
+    """x and y of the KDE line; blank points become gaps."""
+    x = [float(r["x"]) for r in rows]
+    y = [float(r["share_per_bin"]) if r["share_per_bin"] else math.nan for r in rows]
+    return x, y
+
+
 def available(cfg: dict) -> dict[str, dict[str, dict]]:
-    """{set: {source: hist}} for the sources with an aggregate file, in config order."""
+    """{set: {source: {"hist": ..., "kde": ...}}} for the sources with aggregates."""
     found = {}
     for name, sources in cfg["sets"].items():
         hists = {}
         for source in sources:
-            path = settings.AGGREGATES / name / f"{source}_hist.csv"
-            if path.exists():
-                hists[source] = read_hist(path)
+            paths = {kind: settings.AGGREGATES / name / f"{source}_{kind}.csv"
+                     for kind in ("hist", "kde")}
+            if all(p.exists() for p in paths.values()):
+                hists[source] = {kind: read_rows(p) for kind, p in paths.items()}
         if hists:
             found[name] = hists
             missing = [s for s in sources if s not in hists]
@@ -67,9 +71,19 @@ def available(cfg: dict) -> dict[str, dict[str, dict]]:
     return found
 
 
+def draw(ax, data: dict, concept: str, ccfg: dict, source: str) -> None:
+    colour = style.line_style(source)["color"]
+    if data["hist"].get(concept):  # empty if no partition fits
+        edges, heights = bars(data["hist"][concept], settings.bar_width(ccfg))
+        ax.stairs(heights, edges, fill=True, color=colour, alpha=0.15, linewidth=0)
+    if data["kde"].get(concept):
+        ax.plot(*curve(data["kde"][concept]), label=style.LABELS[source],
+                **style.line_style(source))
+
+
 def label_axes(ax, ccfg: dict, y: bool = True) -> None:
     """Call after drawing (sets the y limits)."""
-    width = ccfg["bins"]["width"]
+    width = settings.bar_width(ccfg)
     ax.set_xlabel(f"{ccfg['label']} ({ccfg['unit']})")
     if y:
         per = "" if width == 1 else f" per {width:g} {ccfg['unit']}"
@@ -77,41 +91,37 @@ def label_axes(ax, ccfg: dict, y: bool = True) -> None:
     ax.set_ylim(bottom=0)
 
 
-def draw(ax, hist: dict, concept: str, ccfg: dict, source: str) -> None:
-    rows = hist.get(concept)
-    if rows:  # empty if fewer than min_cell stays had a value
-        edges, heights = stairs(rows, ccfg["bins"]["width"])
-        ax.stairs(heights, edges, label=style.LABELS[source], **style.line_style(source))
-
-
 def plot_overlay(hists: dict, cfg: dict, path: Path) -> None:
     concepts = cfg["concepts"]
     fig, axes = plt.subplots(1, len(concepts), figsize=(style.DOUBLE_COLUMN_IN, 2.0),
                              layout="constrained")
     for ax, (concept, ccfg) in zip(axes, concepts.items()):
-        for source, hist in hists.items():
-            draw(ax, hist, concept, ccfg, source)
+        for source, data in hists.items():
+            draw(ax, data, concept, ccfg, source)
         label_axes(ax, ccfg)
-    handles, labels = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="outside upper center", ncol=len(labels), frameon=False)
+    legend = {}  # from all panels: a source may have no curve in one of them
+    for ax in axes:
+        legend.update(zip(*reversed(ax.get_legend_handles_labels())))
+    order = [style.LABELS[s] for s in hists if style.LABELS[s] in legend]
+    fig.legend([legend[label] for label in order], order, loc="outside upper center",
+               ncol=len(order), frameon=False)
     fig.savefig(path)
     plt.close(fig)
 
 
 def plot_by_source(found: dict, cfg: dict, path: Path) -> None:
     concepts = cfg["concepts"]
-    sources = [(s, h) for hists in found.values() for s, h in hists.items()]
+    sources = [(s, d) for hists in found.values() for s, d in hists.items()]
     fig, axes = plt.subplots(len(concepts), len(sources), squeeze=False, sharex="row",
                              sharey="row", layout="constrained",
                              figsize=(style.DOUBLE_COLUMN_IN, 1.3 * len(concepts) + 0.3))
     for i, (concept, ccfg) in enumerate(concepts.items()):
-        for j, (source, hist) in enumerate(sources):
-            ax = axes[i, j]
-            draw(ax, hist, concept, ccfg, source)
+        for j, (source, data) in enumerate(sources):
+            draw(axes[i, j], data, concept, ccfg, source)
             if i == 0:
-                ax.set_title(style.LABELS[source])
+                axes[i, j].set_title(style.LABELS[source])
             if j:
-                ax.tick_params(labelleft=False)
+                axes[i, j].tick_params(labelleft=False)
     for i, ccfg in enumerate(concepts.values()):
         for j in range(len(sources)):
             label_axes(axes[i, j], ccfg, y=j == 0)

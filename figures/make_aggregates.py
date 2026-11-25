@@ -14,9 +14,12 @@ Values are pricu's harmonised values in the concept dictionary's unit (e.g.
 ``crea`` in mg/dL; pricu converts the umol/L of HiRID and AmsterdamUMCdb), with no
 cleaning beyond the dictionary's valid range.
 
-Writes ``results/aggregates/<set>/<source>_hist.csv`` and ``<source>_counts.csv``
-through :mod:`figures.safe_hist` only. Per-stay values stay in memory; nothing
-prints or logs them.
+Writes ``results/aggregates/<set>/<source>_hist.csv`` (histogram cells) and
+``<source>_kde.csv`` (a KDE of the per-stay values on a fixed grid, fixed bandwidth
+per concept) through :mod:`figures.safe_hist` only. The number of stays with a value is the sum of a concept's cells; the cohort
+size is printed (rounded) but not written, so that no two independently rounded
+totals can be subtracted. Per-stay values stay in memory; nothing prints or logs
+them.
 
     python -m figures.make_aggregates --set demo
     python -m figures.make_aggregates --sources mimic
@@ -37,6 +40,8 @@ import polars as pl  # noqa: E402
 from figures import safe_hist, settings  # noqa: E402
 
 STATS = {"max": pl.Expr.max, "median": pl.Expr.median}
+HIST_COLUMNS = ["concept", "bin_lo", "bin_hi", "n_stays", "share"]
+KDE_COLUMNS = ["concept", "x", "share_per_bin", "n_stays"]
 
 
 def check_units(cfg: dict) -> None:
@@ -49,8 +54,8 @@ def check_units(cfg: dict) -> None:
             raise ValueError(f"{name}: config unit {ccfg['unit']!r}, dictionary {unit!r}")
 
 
-def per_stay_values(source: str, cfg: dict) -> tuple[int, int, dict]:
-    """Return (number of ICU stays, number of adult stays, {concept: values})."""
+def per_stay_values(source: str, cfg: dict) -> tuple[int, dict]:
+    """Return (number of adult stays, {concept: values of the adult stays})."""
     env = pricu.attach_src(source, data_dir=settings.data_dir(source))
     concepts = list(cfg["concepts"])
     window = timedelta(hours=cfg["window_hours"])
@@ -61,7 +66,7 @@ def per_stay_values(source: str, cfg: dict) -> tuple[int, int, dict]:
     if missing:
         raise ValueError(f"{source}: concepts not loaded: {missing}")
 
-    adults = sta.df.filter(pl.col("age") >= cfg["adult_age"]).select(stay)
+    adults = sta.df.filter(pl.col("age") >= cfg["adult_age"]).select(stay)  # sta: stays with an age
     # The grid starts at ICU admission; max_len includes the step at 24 h, drop it.
     first = (dyn.df.join(adults, on=stay, how="semi")
              .filter(pl.col("time") < pl.col("time").min().over(stay) + window))
@@ -70,28 +75,28 @@ def per_stay_values(source: str, cfg: dict) -> tuple[int, int, dict]:
         stat = STATS[cfg["concepts"][c]["stat"]]
         per_stay = first.group_by(stay).agg(stat(pl.col(c)))
         values[c] = per_stay.get_column(c).drop_nulls().to_numpy()
-    # sta only has stays with an age; the grid has every stay.
-    return dyn.df.get_column(stay).n_unique(), adults.height, values
+    return adults.height, values
 
 
 def write_source(source: str, cfg: dict) -> None:
-    n_stays, n_adults, values = per_stay_values(source, cfg)
+    n_adults, values = per_stay_values(source, cfg)
     k, r = cfg["min_cell"], cfg["round_to"]
     out = settings.AGGREGATES / settings.source_set(cfg, source)
 
-    hist_rows = []
-    counts = {"source": source,
-              "n_icu_stays": safe_hist.safe_total(n_stays, k, r),
-              "n_adult_stays": safe_hist.safe_total(n_adults, k, r)}
+    hist_rows, kde_rows = [], []
     for c, ccfg in cfg["concepts"].items():
-        rows = safe_hist.safe_hist(values[c], settings.edges(ccfg), k, r)
+        rows = safe_hist.safe_hist(values[c], settings.partitions(ccfg), k, r)
         hist_rows += [{"concept": c, **row} for row in rows]
-        counts[f"n_with_{c}"] = safe_hist.safe_total(len(values[c]), k, r)
+        rows = safe_hist.safe_kde(values[c], settings.kde_grid(ccfg), ccfg["kde"]["bandwidth"],
+                                  settings.bar_width(ccfg), k, r)
+        kde_rows += [{"concept": c, **row} for row in rows]
     del values
 
-    safe_hist.write_csv(out / f"{source}_hist.csv", hist_rows, k, r)
-    safe_hist.write_csv(out / f"{source}_counts.csv", [counts], k, r)
-    print(f"{source}: wrote {out.relative_to(settings.ROOT)}/{source}_{{hist,counts}}.csv")
+    safe_hist.write_tables({out / f"{source}_hist.csv": (HIST_COLUMNS, hist_rows),
+                            out / f"{source}_kde.csv": (KDE_COLUMNS, kde_rows)}, k, r)
+    adults = safe_hist.safe_total(n_adults, k, r)
+    print(f"{source}: {adults if adults is not None else f'<{k}'} adult stays "
+          f"(rounded, not written); wrote {out.relative_to(settings.ROOT)}/{source}_{{hist,kde}}.csv")
 
 
 def main() -> None:

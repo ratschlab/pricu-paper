@@ -2,22 +2,27 @@
 
 Rule: no published count of stays lies between 1 and ``min_cell - 1``.
 
-1. Bin edges are fixed in the config, never derived from the data.
-2. Cells with 1 to ``min_cell - 1`` stays are merged with a neighbour, from both
-   tails towards the largest cell, until every cell has 0 or at least ``min_cell``
-   stays. Merging instead of blanking means no cell can be recovered by
-   subtracting the others from a total.
-3. Counts are rounded to the nearest ``round_to`` (cells and totals), and shares
-   are computed from the rounded counts, so exact totals cannot be recomputed.
-4. :func:`write_csv` refuses any count column (name starting with ``n_``) that
-   holds 1 to ``min_cell - 1`` or is not a multiple of ``round_to``.
+1. Each concept has a fixed list of partitions in the config, finest first, never
+   derived from the data. The histogram uses the first partition in which every
+   cell has 0 or at least ``min_cell`` stays (none fits: nothing is published).
+   Cell boundaries therefore never depend on where a small cell was, and a cell
+   says nothing about whether a finer cell inside it was empty or small.
+2. Counts are rounded to the nearest ``round_to``, and shares are computed from
+   the rounded counts, so exact totals cannot be recomputed.
+3. Totals below ``min_cell``, 0 included, are left blank: one marker for 0 to
+   ``min_cell - 1``.
+4. :func:`safe_kde` writes a kernel density estimate of the per-stay values on a
+   fixed grid. Grid points with fewer than ``min_cell`` values within three
+   bandwidths are left blank, and densities are rounded, so that a single stay
+   leaves no visible trace.
+5. :func:`write_tables` refuses any count column (name starting with ``n_``) that
+   is negative, holds 1 to ``min_cell - 1`` or is not a multiple of ``round_to``.
 """
 
 from __future__ import annotations
 
 import csv
 import math
-from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
@@ -25,14 +30,6 @@ import numpy as np
 
 class SmallCellError(ValueError):
     """A count that must not be published."""
-
-
-@dataclass(frozen=True)
-class Cell:
-    lo: float
-    hi: float
-    merged_bins: int  # number of configured bins this cell spans
-    n: int
 
 
 def bin_edges(start: float, stop: float, width: float, open_low: bool = False,
@@ -56,86 +53,56 @@ def count_bins(values: np.ndarray, edges: list[float]) -> list[int]:
     return np.bincount(idx, minlength=len(edges) - 1).tolist()
 
 
-def _join(a: Cell, b: Cell) -> Cell:
-    return Cell(min(a.lo, b.lo), max(a.hi, b.hi), a.merged_bins + b.merged_bins, a.n + b.n)
-
-
-def merge_small_cells(cells: list[Cell], min_cell: int) -> list[Cell] | None:
-    """Merge cells with 1 to ``min_cell - 1`` stays into neighbours.
-
-    Returns cells with 0 or >= ``min_cell`` stays each, or ``None`` if the total
-    is below ``min_cell`` (nothing can be published).
-    """
-    if sum(c.n for c in cells) < min_cell:
-        return None
-
-    def small(c: Cell) -> bool:
-        return 0 < c.n < min_cell
-
-    def sweep(seq):
-        """Walk from a tail towards the largest cell; a small cell joins the next one."""
-        out, carry = [], None
-        for c in seq:
-            if carry is not None:
-                c, carry = _join(carry, c), None
-            if small(c):
-                carry = c
-            else:
-                out.append(c)
-        return out, carry
-
-    m = max(range(len(cells)), key=lambda i: cells[i].n)  # first largest cell
-    left, left_carry = sweep(cells[:m])
-    right, right_carry = sweep(reversed(cells[m + 1:]))
-    mid = cells[m]
-    for carry in (left_carry, right_carry):
-        if carry is not None:
-            mid = _join(carry, mid)
-    out = left + [mid] + right[::-1]
-
-    # Only possible when the largest cell itself is small: join it to its smaller
-    # neighbour until it is large enough (the total is >= min_cell, so this ends).
-    while any(small(c) for c in out):
-        i = next(i for i, c in enumerate(out) if small(c))
-        if i == 0:
-            j = 1
-        elif i == len(out) - 1:
-            j = i - 1
-        else:
-            j = i - 1 if out[i - 1].n <= out[i + 1].n else i + 1
-        a, b = sorted((i, j))
-        out[a:b + 1] = [_join(out[a], out[b])]
-    return out
-
-
 def round_count(n: int, base: int) -> int:
     """Round half up to a multiple of *base*."""
     return (n + base // 2) // base * base
 
 
 def safe_total(n: int, min_cell: int, round_to: int) -> int | None:
-    """A total for publication: rounded, or ``None`` (suppressed) if 1 to min_cell - 1."""
-    return None if 0 < n < min_cell else round_count(n, round_to)
+    """A total for publication: rounded, or ``None`` (blank) if below *min_cell*."""
+    return None if n < min_cell else round_count(n, round_to)
 
 
-def safe_hist(values: np.ndarray, edges: list[float], min_cell: int,
+def safe_hist(values: np.ndarray, partitions: list[list[float]], min_cell: int,
               round_to: int) -> list[dict]:
-    """Rows ``bin_lo, bin_hi, merged_bins, n_stays, share`` (one value per stay).
+    """Rows ``bin_lo, bin_hi, n_stays, share`` (one value per stay).
 
-    Returns ``[]`` if fewer than *min_cell* stays have a value.
+    *partitions*: bin edges, finest first. Returns ``[]`` if no partition fits.
     """
-    counts = count_bins(values, edges)
-    cells = [Cell(edges[i], edges[i + 1], 1, n) for i, n in enumerate(counts)]
-    merged = merge_small_cells(cells, min_cell)
-    if merged is None:
+    for edges in partitions:
+        counts = count_bins(values, edges)
+        if sum(counts) >= min_cell and all(n == 0 or n >= min_cell for n in counts):
+            rounded = [round_count(n, round_to) for n in counts]
+            total = sum(rounded)
+            return [{"bin_lo": edges[i], "bin_hi": edges[i + 1], "n_stays": r,
+                     "share": round(r / total, 4)} for i, r in enumerate(rounded)]
+    return []
+
+
+def grid_points(start: float, stop: float, step: float) -> list[float]:
+    """``start, start + step, ..., stop``."""
+    return [round(start + i * step, 9) for i in range(round((stop - start) / step) + 1)]
+
+
+def safe_kde(values: np.ndarray, grid: list[float], bandwidth: float, per: float,
+             min_cell: int, round_to: int) -> list[dict]:
+    """Rows ``x, share_per_bin, n_stays``: a Gaussian KDE with a fixed bandwidth.
+
+    ``share_per_bin`` is the density times *per* (the bin width of the bars), so the
+    curve and the bars share one scale. ``n_stays`` is the rounded number of values.
+    Returns ``[]`` if there are fewer than *min_cell* values.
+    """
+    v = np.sort(np.asarray(values, dtype=float))
+    if len(v) < min_cell:
         return []
-    rounded = [round_count(c.n, round_to) for c in merged]
-    total = sum(rounded)
-    return [
-        {"bin_lo": c.lo, "bin_hi": c.hi, "merged_bins": c.merged_bins,
-         "n_stays": r, "share": round(r / total, 4)}
-        for c, r in zip(merged, rounded)
-    ]
+    x = np.asarray(grid, dtype=float)
+    density = np.array([np.exp(-0.5 * ((xi - v) / bandwidth) ** 2).sum() for xi in x])
+    density *= per / (len(v) * bandwidth * math.sqrt(2 * math.pi))
+    near = (np.searchsorted(v, x + 3 * bandwidth, side="right")
+            - np.searchsorted(v, x - 3 * bandwidth, side="left"))
+    n = round_count(len(v), round_to)
+    return [{"x": float(xi), "share_per_bin": round(float(d), 4) if k >= min_cell else None,
+             "n_stays": n} for xi, d, k in zip(x, density, near)]
 
 
 def check_row(row: dict, min_cell: int, round_to: int) -> None:
@@ -145,7 +112,7 @@ def check_row(row: dict, min_cell: int, round_to: int) -> None:
             continue
         if not isinstance(value, int) or isinstance(value, bool):
             raise SmallCellError(f"{key}: counts must be int or None")
-        if 0 < value < min_cell or value % round_to:
+        if value < 0 or 0 < value < min_cell or value % round_to:
             raise SmallCellError(f"{key}: count not publishable")
 
 
@@ -157,15 +124,21 @@ def _fmt(value) -> str:
     return str(value)
 
 
-def write_csv(path: Path, rows: list[dict], min_cell: int, round_to: int) -> None:
-    """Write *rows* after checking every count; nothing is written if one fails."""
-    if not rows:
-        raise ValueError("no rows")
-    for row in rows:
-        check_row(row, min_cell, round_to)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "w", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=list(rows[0]), lineterminator="\n")
-        writer.writeheader()
+def write_tables(tables: dict[Path, tuple[list[str], list[dict]]], min_cell: int,
+                 round_to: int) -> None:
+    """Write ``{path: (columns, rows)}`` as CSV files.
+
+    Every count of every table is checked first; if one fails, nothing is written.
+    """
+    for columns, rows in tables.values():
         for row in rows:
-            writer.writerow({k: _fmt(v) for k, v in row.items()})
+            if list(row) != columns:
+                raise ValueError("row keys differ from the columns")
+            check_row(row, min_cell, round_to)
+    for path, (columns, rows) in tables.items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with open(path, "w", newline="") as f:
+            writer = csv.DictWriter(f, fieldnames=columns, lineterminator="\n")
+            writer.writeheader()
+            for row in rows:
+                writer.writerow({k: _fmt(v) for k, v in row.items()})
