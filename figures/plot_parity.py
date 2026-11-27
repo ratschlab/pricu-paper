@@ -26,20 +26,18 @@ from figures.make_parity import ROOT  # noqa: E402
 SOURCE_ORDER = ["mimic", "miiv", "eicu", "hirid", "aumc", "mimic_demo", "miiv_demo", "eicu_demo"]
 CATEGORY_ORDER = ["vitals", "blood gas", "chemistry", "hematology", "respiratory", "neurological",
                   "medications", "output", "microbiology", "demographics", "outcome"]
-# Status colours of the dataviz palette (good, warning, serious, critical); fail and no ricu
-# data also carry a glyph or hatch, so colour is never the only cue.
 STATES = {
-    "pass": {"color": "#0ca30c", "alpha": 0.75, "label": "pass"},
-    "fail": {"color": "#d03b3b", "label": "fail (×)"},
-    "no_r_data": {"color": "#fab219", "hatch": "//////", "label": "ricu returns no data"},
-    "skipped": {"color": "#ec835a", "label": "skipped (other reason)"},
-    "not_run": {"color": "white", "edge": "#c9c8c3", "label": "not part of this test"},
-    "not_defined": {"color": "#e4e3df", "label": "concept not defined for the dataset"},
+    "pass": {"color": style.STATE_COLOURS["pass"], "alpha": 0.8, "label": "pass"},
+    "fail": {"color": style.STATE_COLOURS["fail"], "label": "fail (×)"},
+    "no_r_data": {"color": style.STATE_COLOURS["no_r_data"], "hatch": "//////", "label": "ricu returns no data"},
+    "skipped": {"color": style.STATE_COLOURS["skipped"], "label": "skipped (other reason)"},
+    "not_run": {"color": "white", "edge": style.RULE, "label": "not part of this test"},
+    "not_defined": {"color": style.STATE_COLOURS["not_defined"], "label": "concept not defined for the dataset"},
 }
 SHORT = {"mimic": "MIMIC-III", "miiv": "MIMIC-IV", "eicu": "eICU", "hirid": "HiRID",
          "aumc": "AUMCdb", "mimic_demo": "MIMIC-III demo", "miiv_demo": "MIMIC-IV demo",
          "eicu_demo": "eICU demo"}
-INK, MUTED = "#0b0b0b", "#6b6a66"
+INK, MUTED = style.INK, style.MUTED
 
 
 def read(path: Path) -> list[dict]:

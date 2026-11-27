@@ -29,14 +29,11 @@ from matplotlib.ticker import FixedLocator, NullLocator  # noqa: E402
 from figures import bench_results as br  # noqa: E402
 from figures import style  # noqa: E402
 
-# Tool colours: outside the dataset palette (blue, orange, aqua, yellow, magenta), so they
-# do not read as datasets next to the distribution panels. Validated as a pair with the
-# dataviz palette checker (CVD dE 24, normal 32).
-TOOL_COLOURS = {"ricu": "#e34948", "pricu": "#6250d6"}
+TOOL_COLOURS = style.TOOL_COLOURS
 TOOL_LABELS = {"ricu": "ricu", "pricu": "pricu"}
 SETTING_MARKERS = {"default": "o", "single": "s", "pricu_w4": "D"}
 SHORT = {"mimic": "MIMIC-III", "miiv": "MIMIC-IV", "eicu": "eICU", "hirid": "HiRID", "aumc": "AUMCdb"}
-INK, MUTED = "#0b0b0b", "#6b6a66"
+INK, MUTED = style.INK, style.MUTED
 
 MAIN_WORKLOADS = ["import", "load_sofa", "grid"]
 MAIN_SERIES = [("ricu", "default"), ("pricu", "default")]
@@ -95,7 +92,7 @@ def draw(ax, run: br.Run, workload: str, metric: str, series: list[tuple[str, st
             vals = [c.value(metric) if c else None for c in vals]
             if all(vals):
                 ax.plot([x + o for o in offsets], [scale(metric, v.median) for v in vals],
-                        color="#c9c8c3", lw=0.6, zorder=2)
+                        color=style.RULE, lw=0.6, zorder=2)
         for off, (tool, setting) in zip(offsets, series):
             if not run.planned(src, tool, workload, setting):
                 continue
@@ -142,6 +139,7 @@ def draw(ax, run: br.Run, workload: str, metric: str, series: list[tuple[str, st
     for y in limits:
         ax.axhline(y, color=MUTED, lw=0.5, ls=(0, (3, 2)), zorder=1)
     ax.set_xticks(range(len(run.sources)), [SHORT.get(s, s) for s in run.sources])
+    ax.grid(False, axis="x")  # categorical x: no vertical grid
     ax.set_xlim(-0.6, len(run.sources) - 0.4)
     ax.grid(axis="y", which="major")
 
