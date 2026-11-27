@@ -1,3 +1,7 @@
+# make demo                       open demos: download + import (pricu), demo aggregates, figures,
+#                                 tables, checks; no benchmark (benchmarks run on the full datasets only)
+# make bench BENCH_ID=<machine>   benchmark campaign (config/bench.json, config/bench_paths.local.json);
+#                                 RUN_NAME=<name> resumes a run, SOURCES=... limits it, BENCH_ARGS=... passes more
 # make aggregates SET=demo|full   per-stay values -> results/aggregates/<set>/ (needs imported data)
 # make aggregates SOURCES=mimic   one source at a time
 # make parity JUNIT=<dir> TAG=<t>  validation JUnit XML -> results/parity/parity_matrix.csv
@@ -27,5 +31,12 @@ tables:
 check:
 	$(PYTHON) -m pytest -q
 
-demo bench:
-	@echo "make $@: not implemented yet"; exit 1
+demo:
+	$(PYTHON) -m figures.get_demos
+	$(MAKE) aggregates SET=demo SOURCES=
+	$(MAKE) figures tables check
+
+bench:
+	@test -n "$(BENCH_ID)" || { echo "make bench: set BENCH_ID=<machine label>, e.g. BENCH_ID=m3ultra-256g"; exit 1; }
+	$(PYTHON) bench/run_campaign.py --id $(BENCH_ID) $(if $(RUN_NAME),--run-name $(RUN_NAME)) \
+		$(if $(SOURCES),--sources $(SOURCES)) $(BENCH_ARGS)
