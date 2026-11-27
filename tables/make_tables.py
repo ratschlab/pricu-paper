@@ -1,0 +1,346 @@
+"""Supplement tables (LaTeX) from results/ (reads result files only, never data).
+
+    out/bench_time.tex      wall time per source x workload x setting, ricu vs pricu
+    out/bench_memory.tex    peak memory, same layout
+    out/bench_machine.tex   the full machine and software record of the run
+    out/bench_summary.csv   every cell in long form (for the numbers in the text)
+    out/parity_summary.tex  parity outcomes per source, from results/parity/parity_matrix.csv
+
+Cells: median (min--max) over the repeats; n is marked where it differs from the rest of
+the table. A job that hit a limit is printed as "> value"; ratios are then bounds.
+
+    python -m tables.make_tables [--run results/bench/<id>/<run>]
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+from collections import Counter
+from pathlib import Path
+
+from figures import bench_results as br
+from figures.plot_bench import fmt_gb, fmt_time
+
+COLUMNS = [  # (tool, setting, variant) ; variant "headline" = stock import, patched load/grid
+    ("ricu", "default", "headline"),
+    ("pricu", "default", "headline"),
+    ("ratio", "default", None),
+    ("ricu", "single", "headline"),
+    ("pricu", "single", "headline"),
+    ("ratio", "single", None),
+    ("pricu", "pricu_w4", "headline"),
+    ("ricu", "default", "stock"),
+]
+PARITY_FILE = br.ROOT / "results" / "parity" / "parity_matrix.csv"
+PARITY_OUTCOMES = ["pass", "fail", "no_r_data", "skipped", "not_defined"]
+PARITY_LABELS = {"pass": "pass", "fail": "fail", "no_r_data": "no ricu data",
+                 "skipped": "skipped", "not_defined": "not defined"}
+SOURCE_LABELS = {"mimic": "MIMIC-III", "miiv": "MIMIC-IV", "eicu": "eICU", "hirid": "HiRID",
+                 "aumc": "AmsterdamUMCdb", "mimic_demo": "MIMIC-III demo",
+                 "miiv_demo": "MIMIC-IV demo", "eicu_demo": "eICU demo"}
+
+
+def tex(s: str) -> str:
+    for a, b in (("\\", r"\textbackslash{}"), ("_", r"\_"), ("%", r"\%"), ("&", r"\&"),
+                 ("#", r"\#"), ("$", r"\$")):
+        s = s.replace(a, b)
+    return s
+
+
+def unit_of(metric: str, v: float) -> tuple[float, str]:
+    if metric == "peak_rss_bytes":
+        return 1e9, "GB"
+    if v < 60:
+        return 1.0, "s"
+    if v < 3600:
+        return 60.0, "min"
+    return 3600.0, "h"
+
+
+def decimals(x: float) -> int:
+    """Decimals for about three significant digits of *x*, used for its whole range."""
+    return 2 if x < 10 else 1 if x < 100 else 0
+
+
+def num(x: float, d: int | None = None) -> str:
+    return f"{x:.{decimals(x) if d is None else d}f}"
+
+
+def fmt_value(cell: br.Cell, metric: str, common_n: int) -> str:
+    """'45.8 (44.1--47.0) s', '> 12 h', 'error'; with n and flags where needed."""
+    v = cell.value(metric)
+    if v is None:
+        return "error"
+    if v.lower_bound:
+        bound = fmt_time(v.median) if metric == "wall_s" else fmt_gb(v.median)
+        text = f"$>$ {bound}"
+        if cell.n_limit < cell.n:
+            text += f" ({cell.n_limit}/{cell.n})"
+    else:
+        div, unit = unit_of(metric, v.median)
+        d = decimals(v.median / div)
+        text = num(v.median / div, d)
+        if len(cell.ok) > 1:
+            text += f" ({num(v.lo / div, d)}--{num(v.hi / div, d)})"
+        text += f" {unit}"
+        if cell.status == "partial":
+            text += f" ({len(cell.ok)}/{cell.n} ok)"
+    if len(cell.ok) != common_n and not v.lower_bound and cell.status != "partial":
+        text += f"$^{{n={len(cell.ok)}}}$"
+    if cell.noisy:
+        text += r"$^\dagger$"
+    return text
+
+
+def ratio(a: br.Cell | None, b: br.Cell | None, metric: str) -> str:
+    """ricu / pricu; a bound if one side hit a limit."""
+    if a is None or b is None:
+        return ""
+    va, vb = a.value(metric), b.value(metric)
+    if va is None or vb is None or (va.lower_bound and vb.lower_bound):
+        return "--"
+    r = va.median / vb.median
+    text = f"{r:.1f}" if r < 100 else f"{r:.0f}"
+    if va.lower_bound:
+        text = "$>$ " + text
+    elif vb.lower_bound:
+        text = "$<$ " + text
+    if a.rows is not None and b.rows is not None and a.rows != b.rows:
+        text += r"$^\ddagger$"
+    return text
+
+
+def common_n(run: br.Run) -> int:
+    counts = Counter(len(c.ok) for c in run.cells.values() if c.status in ("ok",))
+    return counts.most_common(1)[0][0] if counts else 0
+
+
+def bench_table(run: br.Run, metric: str) -> str:
+    n0 = common_n(run)
+    what = "Wall time" if metric == "wall_s" else "Peak memory (resident set size)"
+    reps = ("One run per cell unless marked." if n0 == 1
+            else f"Median (min--max) of $n = {n0}$ runs unless marked.")
+    head = [
+        r"\begin{table*}[p]",
+        r"\centering\footnotesize",
+        # AI scaffold: caption to be rewritten by the author.
+        rf"\caption{{{what} per stage, ricu vs pricu. {tex(br.machine_short(run.machine))}. "
+        rf"{reps}}}",
+        rf"\label{{tab:bench-{'time' if metric == 'wall_s' else 'memory'}}}",
+        r"\begin{tabular}{llllrllrll}",
+        r"\toprule",
+        r" & & \multicolumn{3}{c}{8 threads} & \multicolumn{3}{c}{1 thread} & "
+        r"8 threads, & ricu stock \\",
+        r"\cmidrule(lr){3-5}\cmidrule(lr){6-8}",
+        r"Dataset & Workload & ricu & pricu & ratio & ricu & pricu & ratio & 4 workers & 8 threads \\",
+        r"\midrule",
+    ]
+    body = []
+    for si, src in enumerate(run.sources):
+        if si:
+            body.append(r"\addlinespace")
+        for wl in br.WORKLOAD_LABELS:
+            cells = []
+            for tool, setting, variant in COLUMNS:
+                if tool == "ratio":
+                    cells.append(ratio(run.cell(src, "ricu", wl, setting),
+                                       run.cell(src, "pricu", wl, setting), metric))
+                    continue
+                if not run.planned(src, tool, wl, setting, variant):
+                    cells.append("")
+                    continue
+                if tool == "ricu" and variant == "stock" and wl == "import":
+                    cells.append("")  # import is always stock: already in the ricu column
+                    continue
+                cell = run.cell(src, tool, wl, setting, variant)
+                cells.append("not run" if cell is None else fmt_value(cell, metric, n0))
+            if not any(c for c in cells):
+                continue
+            label = tex(SOURCE_LABELS.get(src, src)) if wl == "import" else ""
+            body.append(f"{label} & {tex(br.WORKLOAD_LABELS[wl])} & " + " & ".join(cells) + r" \\")
+    notes = [
+        r"\bottomrule",
+        r"\end{tabular}",
+        r"\par\smallskip\parbox{\linewidth}{\scriptsize "
+        r"Threads: \texttt{POLARS\_MAX\_THREADS} (pricu); data.table, fst and readr threads (ricu). "
+        r"pricu \texttt{n\_workers} = 1 except in the 4-workers column. "
+        r"ricu import is stock ricu; ricu load and grid are the patched ricu used in the validation, "
+        r"stock ricu once at 8 threads in the last column (its row counts can differ, as the patches change results). "
+        r"Ratio: ricu / pricu median. "
+        r"$>$: the job hit its limit (12\,h import, 4\,h load, 8\,h grid; 180\,GB), "
+        r"the value is what it reached; (k/n): k of n runs hit it. "
+        r"$^\dagger$: a run was flagged noisy (load on the machine at its start). "
+        r"$^\ddagger$: ricu and pricu row counts differ. "
+        r"Empty: not part of the campaign. Memory in GB ($10^9$ bytes).}",
+        r"\end{table*}",
+        "",
+    ]
+    return "\n".join(head + body + notes)
+
+
+def _fmt_bytes_gib(n) -> str:
+    return "" if n is None else f"{n / 2**30:.0f} GiB"
+
+
+def machine_rows(run: br.Run) -> list[tuple[str, str]]:
+    m = run.machine
+    hw, os_ = m.get("hardware", {}), m.get("os", {})
+    cores = str(hw.get("physical_cores", ""))
+    if hw.get("core_types"):
+        cores += " (" + " + ".join(f"{c['cores']} {c['name']}" for c in hw["core_types"]) + ")"
+    rows = [
+        ("Machine id", m.get("id")),
+        ("Model", hw.get("model")),
+        ("CPU", hw.get("cpu_model")),
+        ("Sockets / NUMA nodes", f"{hw.get('sockets')} / {hw.get('numa_nodes')}"),
+        ("Physical cores", cores),
+        ("Logical CPUs / SMT", f"{hw.get('logical_cpus')} / {'on' if hw.get('smt') else 'off'}"),
+        ("Max clock", f"{hw['max_mhz']:.0f} MHz" if hw.get("max_mhz") else None),
+        ("L3 cache", _fmt_bytes_gib(hw.get("l3_cache_bytes")) if hw.get("l3_cache_bytes") else None),
+        ("RAM", _fmt_bytes_gib(hw.get("ram_bytes"))),
+        ("Firmware", hw.get("firmware")),
+        ("OS", " ".join(str(x) for x in (os_.get("name"), os_.get("version"),
+                                          f"({os_['build']})" if os_.get("build") else None) if x)),
+        ("Kernel / architecture", f"{os_.get('kernel')} / {os_.get('arch')}"),
+    ]
+    for role, st in (m.get("storage") or {}).items():
+        desc = ", ".join(str(x) for x in (
+            st.get("device_model"), st.get("fs_type"),
+            "SSD" if st.get("ssd") else ("HDD" if st.get("ssd") is False else None),
+            "network" if st.get("network") else None) if x)
+        rows.append((f"Storage ({role})", desc))
+    p = run.result("pricu")
+    if p:
+        d = p.get("deps", {})
+        rows += [
+            ("pricu", f"{p['pricu'].get('version')}" + (f" ({p['pricu']['commit'][:12]})"
+                                                        if p["pricu"].get("commit") else "")),
+            ("Python / Polars / PyArrow", f"{d.get('python')} / {d.get('polars')} / {d.get('pyarrow')}"),
+        ]
+        if d.get("polars_runtime"):
+            rows.append(("Polars runtime", d["polars_runtime"]))
+    r = run.result("ricu")
+    if r:
+        d = r.get("deps", {})
+        rows += [
+            ("R / ricu", f"{d.get('r')} / {d.get('ricu')}"),
+            ("data.table / fst / readr", f"{d.get('data.table')} / {d.get('fst')} / {d.get('readr')}"),
+            ("BLAS", d.get("blas")),
+        ]
+        omp = (r.get("r") or {}).get("openmp")
+        if omp:
+            rows.append(("OpenMP (data.table / fst)", " / ".join(
+                "yes" if omp.get(k) else "no" for k in ("datatable", "fst"))))
+    res = p or r
+    s = res.get("settings", {})
+    if s.get("page_cache"):
+        rows.append(("Page cache", s["page_cache"]))
+    if "low_power_mode" in s:
+        rows.append(("Low power mode", "on" if s["low_power_mode"] else "off"))
+    for key, label in (("cpu_governor", "CPU governor"), ("binding", "CPU/memory binding"),
+                       ("numactl", "numactl")):
+        if s.get(key):
+            rows.append((label, str(s[key])))
+    runs = [x for c in run.cells.values() for x in c.runs]
+    finished = sorted(x["finished"][:10] for x in runs if x.get("finished"))
+    if finished:
+        rows.append(("Runs", f"{len(runs)}, {finished[0]} to {finished[-1]}"))
+    rows.append(("Runs flagged noisy", str(sum(bool(x.get("noisy")) for x in runs))))
+    return [(k, str(v)) for k, v in rows if v not in (None, "", "None")]
+
+
+def machine_table(run: br.Run) -> str:
+    lines = [
+        r"\begin{table}[p]",
+        r"\centering\footnotesize",
+        # AI scaffold: caption to be rewritten by the author.
+        rf"\caption{{Machine and software of the benchmark run "
+        rf"({tex(br.machine_short(run.machine))}).}}",
+        r"\label{tab:bench-machine}",
+        r"\begin{tabular}{ll}",
+        r"\toprule",
+    ]
+    lines += [f"{tex(k)} & {tex(v)} \\\\" for k, v in machine_rows(run)]
+    lines += [r"\bottomrule", r"\end{tabular}", r"\end{table}", ""]
+    return "\n".join(lines)
+
+
+def summary_csv(run: br.Run, path: Path) -> None:
+    fields = ["source", "tool", "workload", "setting", "variant", "n", "n_ok", "status",
+              "wall_s_median", "wall_s_min", "wall_s_max", "peak_rss_gb_median",
+              "peak_rss_gb_min", "peak_rss_gb_max", "lower_bound", "noisy", "rows"]
+    with open(path, "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(fields)
+        for key in sorted(run.cells, key=lambda k: tuple(str(x) for x in k)):
+            c = run.cells[key]
+            t, m = c.value("wall_s"), c.value("peak_rss_bytes")
+            w.writerow([
+                c.source, c.tool, c.workload, c.setting, c.variant or "", c.n, len(c.ok), c.status,
+                *(("", "", "") if t is None else (f"{t.median:.4g}", f"{t.lo:.4g}", f"{t.hi:.4g}")),
+                *(("", "", "") if m is None else
+                  (f"{m.median / 1e9:.4g}", f"{m.lo / 1e9:.4g}", f"{m.hi / 1e9:.4g}")),
+                int(c.status == "limit"), int(c.noisy), c.rows if c.rows is not None else "",
+            ])
+
+
+def parity_table(path: Path = PARITY_FILE) -> str | None:
+    if not path.exists():
+        return None
+    with open(path, newline="") as f:
+        rows = list(csv.DictReader(f))
+    found = list(dict.fromkeys(r["source"] for r in rows))
+    sources = [s for s in SOURCE_LABELS if s in found] + [s for s in found if s not in SOURCE_LABELS]
+    counts = Counter((r["source"], r["outcome"]) for r in rows)
+    outcomes = [o for o in PARITY_OUTCOMES if any(counts[(s, o)] for s in sources)]
+    lines = [
+        r"\begin{table}[p]",
+        r"\centering\footnotesize",
+        # AI scaffold: caption to be rewritten by the author.
+        r"\caption{ricu vs pricu parity: concepts per dataset by outcome.}",
+        r"\label{tab:parity}",
+        r"\begin{tabular}{l" + "r" * len(outcomes) + "}",
+        r"\toprule",
+        "Dataset & " + " & ".join(PARITY_LABELS[o] for o in outcomes) + r" \\",
+        r"\midrule",
+    ]
+    for s in sources:
+        lines.append(tex(SOURCE_LABELS.get(s, s)) + " & "
+                     + " & ".join(str(counts[(s, o)]) for o in outcomes) + r" \\")
+    lines += [r"\bottomrule", r"\end{tabular}", r"\end{table}", ""]
+    return "\n".join(lines)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("--run", type=Path, help="results/bench/<id>/<run> (default: the only one)")
+    parser.add_argument("--parity", type=Path, default=PARITY_FILE)
+    parser.add_argument("--out-dir", type=Path, default=br.ROOT / "out")
+    args = parser.parse_args()
+    args.out_dir.mkdir(parents=True, exist_ok=True)
+    written = []
+    path = br.find_run(args.run)
+    if path is None:
+        print("make_tables: no results in results/bench/, no benchmark tables")
+    else:
+        run = br.load_run(path)
+        for name, text in (("bench_time", bench_table(run, "wall_s")),
+                           ("bench_memory", bench_table(run, "peak_rss_bytes")),
+                           ("bench_machine", machine_table(run))):
+            written.append(args.out_dir / f"{name}.tex")
+            written[-1].write_text(text)
+        written.append(args.out_dir / "bench_summary.csv")
+        summary_csv(run, written[-1])
+    parity = parity_table(args.parity)
+    if parity is None:
+        print(f"make_tables: no {args.parity.name}, no parity table")
+    else:
+        written.append(args.out_dir / "parity_summary.tex")
+        written[-1].write_text(parity)
+    for p in written:
+        print(f"wrote {p}")
+
+
+if __name__ == "__main__":
+    main()

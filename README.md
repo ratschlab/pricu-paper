@@ -28,8 +28,10 @@ bench/
 figures/
   safe_hist.py         only writer of aggregate files; enforces the small-cell rule
   make_aggregates.py   needs imported data; writes results/aggregates/ through safe_hist
-  plot_*.py            read results/ only, never data (plot_distributions.py so far)
-tables/make_tables.py
+  make_parity.py       validation JUnit XML -> results/parity/parity_matrix.csv (outcomes only)
+  bench_results.py     reads one benchmark run for the plot and table scripts
+  plot_*.py            read results/ only, never data: distributions, bench, parity
+tables/make_tables.py  benchmark time/memory, machine record and parity tables (LaTeX)
 results/
   bench/<machine-id>/<run-date>/*.json
   aggregates/<set>/<source>_hist.csv, <source>_kde.csv    set = full | demo
@@ -37,7 +39,7 @@ results/
   provenance.json
 out/                   figure PDFs and table .tex of the archived version
 tests/                 safe_hist on synthetic data; small-cell scan of results/; JSON schema
-Makefile               demo | bench | aggregates | figures | tables | check
+Makefile               demo | bench | aggregates | parity | figures | tables | check
 ```
 
 ## Two ways to run it
@@ -59,6 +61,20 @@ comments in that file). `make check` runs the tests, including the small-cell sc
   ricu as a sensitivity row; import always stock.
 - A job that exceeds its time or memory limit is reported as such (`> limit`), never left out.
 
+## Figures and tables
+| File | Where | Shows |
+|---|---|---|
+| `out/bench_main.pdf` | main figure, benchmark panel | import, `load_sofa`, grid at 8 threads: wall time and peak RSS, ricu vs pricu per dataset |
+| `out/bench_detail.pdf` | supplement | all workloads; 8 and 1 threads; pricu 8 threads + 4 workers |
+| `out/parity_matrix.pdf` | supplement | concepts x datasets, concept loading and per-stay grid, from the validation JUnit XML |
+| `out/bench_time.tex`, `bench_memory.tex` | supplement | median (min–max) per dataset x workload x setting, ratios, stock ricu |
+| `out/bench_machine.tex` | supplement | full machine and software record |
+| `out/parity_summary.tex` | main text or supplement | parity outcomes per dataset |
+
+Every benchmark figure and table states the machine (short form). A job that hit its time or memory limit is
+drawn as an open marker with an arrow at the value it reached and printed as `> value`; ratios are then bounds.
+Whiskers are min–max; n is stated, and n = 1 (ricu import) has no whisker. The tables need `booktabs`.
+
 ## Data and privacy
 - No patient data in this repository. `results/` holds timings, row counts, statuses and binned aggregates only.
 - Histograms count one value per ICU stay. No published cell has 1–9 stays: each histogram uses the finest of a few
@@ -77,4 +93,5 @@ comments in that file). `make check` runs the tests, including the small-cell sc
 - [ ] calibration run (demos + one full source)
 - [x] aggregates and distribution figures (run on the demos; full sources pending)
 - [ ] full campaign on the tagged pricu version
+- [x] benchmark and parity figures and tables (tested on synthetic results; previews from the calibration run)
 - [ ] figures and tables handed to the manuscript

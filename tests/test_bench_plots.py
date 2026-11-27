@@ -1,0 +1,202 @@
+"""Benchmark and parity figures and tables on synthetic result files (no data)."""
+
+import csv
+import json
+
+import pytest
+
+from figures import bench_results as br
+from figures import make_parity, plot_bench, plot_parity
+from tables import make_tables
+from tests.bench_fixtures import MACHINE, make_run
+
+SOURCES = ["mimic", "eicu", "aumc"]
+SPECIAL = {
+    ("aumc", "ricu", "import", "default", "stock", 0): "timeout",
+    ("eicu", "ricu", "grid", "default", "patched", 0): "killed_memory",
+    ("eicu", "ricu", "grid", "default", "patched", 1): "ok",
+    ("mimic", "ricu", "load_sofa", "single", "patched", 1): "error",
+    ("mimic", "pricu", "load_hr", "single", None, 0): "error",
+    ("mimic", "pricu", "load_hr", "single", None, 1): "error",
+    ("mimic", "pricu", "load_hr", "single", None, 2): "error",
+}
+DROP = {("aumc", "ricu", "grid", "single", "patched", r) for r in range(3)}
+
+
+@pytest.fixture
+def run(tmp_path):
+    return br.load_run(make_run(tmp_path / "m" / "r", SOURCES, SPECIAL, DROP))
+
+
+def test_cells_and_statuses(run):
+    assert run.sources == ["mimic", "eicu", "aumc"]  # config order
+    ok = run.cell("mimic", "pricu", "grid", "default")
+    assert ok.status == "ok" and ok.n == 3
+    v = ok.value("wall_s")
+    assert v.lo <= v.median <= v.hi and not v.lower_bound
+
+    timeout = run.cell("aumc", "ricu", "import", "default")  # headline variant: stock
+    assert timeout.variant == "stock" and timeout.status == "limit"
+    assert timeout.value("wall_s").median == 43200 and timeout.value("wall_s").lower_bound
+    assert timeout.value("peak_rss_bytes").lower_bound  # memory seen until the kill
+
+    mem = run.cell("eicu", "ricu", "grid", "default")  # 1 of 3 runs killed: still a limit cell
+    assert mem.status == "limit" and mem.n_limit == 1
+    assert mem.value("peak_rss_bytes").median == 180e9
+
+    assert run.cell("mimic", "ricu", "load_sofa", "single").status == "partial"
+    err = run.cell("mimic", "pricu", "load_hr", "single")
+    assert err.status == "error" and err.value("wall_s") is None
+
+    assert run.cell("aumc", "ricu", "grid", "single") is None  # not run yet
+    assert run.planned("aumc", "ricu", "grid", "single")
+    assert not run.planned("eicu", "pricu", "grid", "pricu_w4")  # excluded in config
+    assert not run.planned("mimic", "ricu", "load_leaf20", "pricu_w4")
+
+
+def test_machine_short():
+    assert br.machine_short(MACHINE) == "Mac Studio, Apple M3 Ultra, 256 GB, macOS 27.3"
+    two = {**MACHINE, "hardware": {**MACHINE["hardware"], "model": "", "sockets": 2,
+                                   "cpu_model": "Intel Xeon E5-2640 v4", "ram_bytes": 503 * 2**30},
+           "os": {"name": "Ubuntu", "version": "24.04.5 LTS"}}
+    assert br.machine_short(two) == "2 x Intel Xeon E5-2640 v4, 503 GB, Ubuntu 24.04.5 LTS"
+
+
+def test_rejects_demo_and_mixed_machines(tmp_path):
+    d = make_run(tmp_path / "a", ["mimic"])
+    res = json.loads((d / "pricu_mimic.json").read_text())
+    for r in res["runs"]:
+        r["source"] = "mimic_demo"
+    (d / "pricu_mimic_demo.json").write_text(json.dumps(res))
+    with pytest.raises(SystemExit, match="demos"):
+        br.load_run(d)
+
+    d = make_run(tmp_path / "b", ["mimic", "eicu"])
+    res = json.loads((d / "ricu_eicu.json").read_text())
+    res["machine"] = {**res["machine"], "id": "other"}
+    (d / "ricu_eicu.json").write_text(json.dumps(res))
+    with pytest.raises(SystemExit, match="different machines"):
+        br.load_run(d)
+
+
+def test_find_run(tmp_path):
+    assert br.find_run(base=tmp_path) is None
+    make_run(tmp_path / "m" / "r1", ["mimic"])
+    assert br.find_run(base=tmp_path) == tmp_path / "m" / "r1"
+    make_run(tmp_path / "m" / "r2", ["mimic"])
+    with pytest.raises(SystemExit, match="--run"):
+        br.find_run(base=tmp_path)
+
+
+def test_plots_write_files(run, tmp_path):
+    assert plot_bench.plot_main(run, tmp_path / "main.pdf")
+    assert plot_bench.plot_detail(run, tmp_path / "detail.pdf")
+    assert (tmp_path / "main.pdf").stat().st_size > 1000
+
+
+def test_plots_single_source(tmp_path):
+    run = br.load_run(make_run(tmp_path / "m" / "r", ["hirid"]))
+    assert plot_bench.plot_main(run, tmp_path / "main.pdf")
+
+
+def test_n_note_marks_single_runs(run, tmp_path):
+    notes = plot_bench.new_notes()
+    for wl in plot_bench.MAIN_WORKLOADS:
+        plot_bench.draw(plot_bench.plt.figure().gca(), run, wl, "wall_s",
+                        plot_bench.MAIN_SERIES, notes)
+    text = plot_bench.n_note(notes)
+    assert "n = 3" in text and "n = 1: ricu import (no whisker)" in text
+    assert notes["limit"]
+
+
+def test_bench_table(run):
+    t = make_tables.bench_table(run, "wall_s")
+    lines = {ln.split(" & ")[0] + "|" + ln.split(" & ")[1]: ln.removesuffix(r" \\").split(" & ")
+             for ln in t.splitlines() if ln.count(" & ") >= 9}
+    aumc = lines["AmsterdamUMCdb|Import"]
+    assert aumc[2] == "$>$ 12 h" and aumc[4].startswith("$>$ ")  # limit and ratio bound
+    assert "n=1" in lines["MIMIC-III|Import"][2]  # ricu import: one run
+    assert lines["MIMIC-III|Import"][9] == ""  # import is stock already
+    assert any("(2/3 ok)" in ln for ln in t.splitlines() if "Load SOFA" in ln)
+    assert any("not run" in ln for ln in t.splitlines() if "Per-stay grid" in ln)
+    assert any("error" in ln for ln in t.splitlines() if "Load hr" in ln)
+    m = make_tables.bench_table(run, "peak_rss_bytes")
+    assert "$>$ 180 GB (1/3)" in m
+
+
+def test_machine_table_and_summary(run, tmp_path):
+    t = make_tables.machine_table(run)
+    assert "Mac Studio, Apple M3 Ultra, 256 GB, macOS 27.3" in t and "R / ricu & 4.3.3 / 0.6.3" in t
+    make_tables.summary_csv(run, tmp_path / "s.csv")
+    rows = list(csv.DictReader(open(tmp_path / "s.csv")))
+    lim = [r for r in rows if r["source"] == "aumc" and r["workload"] == "import"
+           and r["tool"] == "ricu" and r["setting"] == "default"]
+    assert lim[0]["status"] == "limit" and lim[0]["lower_bound"] == "1"
+
+
+# Parity ---------------------------------------------------------------------------
+
+EXT = """<?xml version='1.0' encoding='utf-8'?>
+<testsuites><testsuite>
+<testcase classname="t" name="test_concept_comparison[hirid-hr]" />
+<testcase classname="t" name="test_concept_comparison[hirid-sep3]"><skipped message="no data in R for hirid/sep3" /></testcase>
+<testcase classname="t" name="test_concept_comparison[hirid-age]" />
+<testcase classname="t" name="test_concept_comparison[mimic_demo-hr]"><failure message="2 values differ" /></testcase>
+<testcase classname="t" name="test_concept_comparison[mimic_demo-sep3]" />
+</testsuite></testsuites>"""
+GRID = """<?xml version='1.0' encoding='utf-8'?>
+<testsuites><testsuite>
+<testcase classname="t" name="test_stay_windows_matches_r[hirid]" />
+<testcase classname="t" name="test_clipped_grid_matches_r[hirid-hr-1h]" />
+<testcase classname="t" name="test_clipped_grid_matches_r[hirid-sep3-1h]"><skipped message="R produced no clipped grid for hirid/sep3 @ 1.0h; R error: x" /></testcase>
+<testcase classname="t" name="test_clipped_grid_matches_r[hirid-cort-1h]"><skipped message="extract_ts(cort) not available for hirid: ValueError" /></testcase>
+<testcase classname="t" name="test_clipped_grid_matches_r[hirid-sofa-1h]" />
+<testcase classname="t" name="test_clipped_grid_matches_r[mimic_demo-cort-1h]"><skipped message="R produced no clipped grid for mimic_demo/cort @ 1.0h (R grid script timed out)" /></testcase>
+</testsuite></testsuites>"""
+
+
+@pytest.fixture
+def junit(tmp_path):
+    (tmp_path / "x_ext_patched_t1.xml").write_text(EXT)
+    (tmp_path / "x_grid_patched_t1.xml").write_text(GRID)
+    (tmp_path / "x_ext_stock_t1.xml").write_text(EXT)  # other variant: ignored
+    (tmp_path / "x_ext_patched_t2.xml").write_text(EXT)  # other run: ignored
+    return tmp_path
+
+
+def test_parity_matrix(junit):
+    files = make_parity.junit_files(junit, "t1")
+    assert [f.name for f in files] == ["x_ext_patched_t1.xml", "x_grid_patched_t1.xml"]
+    rows = {(r["concept"], r["source"]): r for r in make_parity.build(files)}
+    assert rows[("hr", "hirid")]["outcome"] == "pass"
+    assert rows[("sep3", "hirid")]["load"] == "no_r_data"
+    assert rows[("sep3", "hirid")]["grid"] == "no_r_data"
+    assert rows[("sep3", "hirid")]["outcome"] == "no_r_data"
+    assert rows[("cort", "hirid")]["grid"] == "not_available"
+    assert rows[("cort", "hirid")]["outcome"] == "not_defined"
+    assert rows[("sofa", "hirid")]["load"] == "not_tested"
+    assert rows[("sofa", "hirid")]["outcome"] == "pass"
+    assert rows[("age", "mimic_demo")]["outcome"] == "not_defined"
+    assert rows[("hr", "mimic_demo")]["outcome"] == "fail"
+    assert rows[("cort", "mimic_demo")]["grid"] == "skipped"  # timed out, not "no data"
+    assert rows[("cort", "mimic_demo")]["outcome"] == "skipped"
+
+
+def test_parity_rejects_duplicates_and_empty(junit, tmp_path):
+    (junit / "y_ext_patched_t1.xml").write_text(EXT)
+    with pytest.raises(SystemExit, match="more than one file"):
+        make_parity.build(make_parity.junit_files(junit, "t1"))
+    with pytest.raises(SystemExit, match="no <lane>"):
+        make_parity.junit_files(junit, "nope")
+
+
+def test_parity_csv_plot_and_table(junit, tmp_path):
+    rows = make_parity.build(make_parity.junit_files(junit, "t1"))
+    out = tmp_path / "parity" / "parity_matrix.csv"
+    make_parity.write(rows, out)
+    assert open(out).readline().strip() == ",".join(make_parity.FIELDS)
+    plot_parity.plot(plot_parity.read(out), tmp_path / "p.pdf")
+    assert (tmp_path / "p.pdf").stat().st_size > 1000
+    t = make_tables.parity_table(out)
+    assert t.index("HiRID") < t.index("MIMIC-III demo")
+    assert "fail" in t and "no ricu data" in t
