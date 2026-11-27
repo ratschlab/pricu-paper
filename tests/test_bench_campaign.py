@@ -127,6 +127,18 @@ def test_mirror_raw(tmp_path):
     assert not (dst / "b.parquet").exists() and not (dst / "parts").exists()
 
 
+def test_mirror_raw_follows_linked_dirs(tmp_path):
+    (tmp_path / "download" / "icu").mkdir(parents=True)
+    (tmp_path / "download" / "icu" / "a.csv.gz").write_text("x")
+    raw = tmp_path / "raw"
+    raw.mkdir()
+    (raw / "icu").symlink_to(tmp_path / "download" / "icu")
+    dst = tmp_path / "dst"
+    assert rc.mirror_raw(raw, dst) == 1
+    assert (dst / "icu").is_dir() and not (dst / "icu").is_symlink()
+    assert (dst / "icu" / "a.csv.gz").is_symlink()
+
+
 def test_demo_needs_smoke():
     with pytest.raises(SystemExit):
         rc.main(
