@@ -148,8 +148,11 @@ def draw(ax, run: br.Run, workload: str, metric: str, series: list[tuple[str, st
 
 def pad_log(axes_row, metric: str) -> None:
     """Common log range for a row/column of axes, padded so arrows fit."""
-    lo = min(a.dataLim.y0 for a in axes_row if a.has_data())
-    hi = max(a.dataLim.y1 for a in axes_row if a.has_data())
+    with_data = [a for a in axes_row if a.has_data()]
+    if not with_data:  # nothing drawn (all errors or not run)
+        return
+    lo = min(a.dataLim.y0 for a in with_data)
+    hi = max(a.dataLim.y1 for a in with_data)
     for a in axes_row:
         a.set_yscale("log")
         a.set_ylim(lo / 1.8, hi * 3.0)
