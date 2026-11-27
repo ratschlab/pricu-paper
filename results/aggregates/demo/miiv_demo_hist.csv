@@ -1,0 +1,10 @@
+concept,bin_lo,bin_hi,n_stays,share
+sofa,0,5,80,0.5333
+sofa,5,10,50,0.3333
+sofa,10,inf,20,0.1333
+hr,-inf,70,10,0.0714
+hr,70,100,90,0.6429
+hr,100,inf,40,0.2857
+crea,-inf,1,70,0.5
+crea,1,2,40,0.2857
+crea,2,inf,30,0.2143

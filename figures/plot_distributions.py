@@ -1,0 +1,157 @@
+"""Distribution figures from results/aggregates/ (reads no data).
+
+    out/distributions_<set>.pdf      one panel per concept, the set's datasets overlaid
+    out/distributions_by_source.pdf  one panel per concept and dataset, all sets found
+
+Faint bars: the published histogram cells. Line: a Gaussian KDE of the per-stay
+values (fixed bandwidth per concept), computed by make_aggregates. The y axis is the
+share of the dataset's stays with a value per bin of the finest partition; coarser
+cells are scaled to that width, and open tail cells are drawn one cell wide.
+
+    python -m figures.plot_distributions
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import math
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+
+from figures import settings, style  # noqa: E402
+
+
+def read_rows(path: Path) -> dict[str, list[dict]]:
+    """{concept: rows} of one aggregate CSV."""
+    out: dict[str, list[dict]] = {}
+    with open(path, newline="") as f:
+        for row in csv.DictReader(f):
+            out.setdefault(row["concept"], []).append(row)
+    return out
+
+
+def bars(rows: list[dict], per: float) -> tuple[list[float], list[float]]:
+    """Edges and heights (share per *per* units) for ``ax.stairs``."""
+    lo = [float(r["bin_lo"]) for r in rows]
+    hi = [float(r["bin_hi"]) for r in rows]
+    width = next(h - l for l, h in zip(lo, hi) if math.isfinite(h - l))
+    edges = [lo[0] if math.isfinite(lo[0]) else hi[0] - width]
+    edges += [h if math.isfinite(h) else lo[-1] + width for h in hi]
+    heights = [float(r["share"]) * per / width for r in rows]
+    return edges, heights
+
+
+def curve(rows: list[dict]) -> tuple[list[float], list[float]]:
+    """x and y of the KDE line; blank points become gaps."""
+    x = [float(r["x"]) for r in rows]
+    y = [float(r["share_per_bin"]) if r["share_per_bin"] else math.nan for r in rows]
+    return x, y
+
+
+def available(cfg: dict) -> dict[str, dict[str, dict]]:
+    """{set: {source: {"hist": ..., "kde": ...}}} for the sources with aggregates."""
+    found = {}
+    for name, sources in cfg["sets"].items():
+        hists = {}
+        for source in sources:
+            paths = {kind: settings.AGGREGATES / name / f"{source}_{kind}.csv"
+                     for kind in ("hist", "kde")}
+            if all(p.exists() for p in paths.values()):
+                hists[source] = {kind: read_rows(p) for kind, p in paths.items()}
+        if hists:
+            found[name] = hists
+            missing = [s for s in sources if s not in hists]
+            if missing:
+                print(f"{name}: no aggregates for {', '.join(missing)}")
+    return found
+
+
+def draw(ax, data: dict, concept: str, ccfg: dict, source: str) -> None:
+    colour = style.line_style(source)["color"]
+    if data["hist"].get(concept):  # empty if no partition fits
+        edges, heights = bars(data["hist"][concept], settings.bar_width(ccfg))
+        ax.stairs(heights, edges, fill=True, color=colour, alpha=0.15, linewidth=0)
+    if data["kde"].get(concept):
+        ax.plot(*curve(data["kde"][concept]), label=style.LABELS[source],
+                **style.line_style(source))
+
+
+def label_axes(ax, ccfg: dict, y: bool = True) -> None:
+    """Call after drawing (sets the y limits)."""
+    width = settings.bar_width(ccfg)
+    ax.set_xlabel(f"{ccfg['label']} ({ccfg['unit']})")
+    if y:
+        per = "" if width == 1 else f" per {width:g} {ccfg['unit']}"
+        ax.set_ylabel(f"Share of stays{per}")
+    ax.set_ylim(bottom=0)
+
+
+def plot_overlay(hists: dict, cfg: dict, path: Path) -> None:
+    concepts = cfg["concepts"]
+    fig, axes = plt.subplots(1, len(concepts), figsize=(style.DOUBLE_COLUMN_IN, 2.0),
+                             layout="constrained")
+    for ax, (concept, ccfg) in zip(axes, concepts.items()):
+        for source, data in hists.items():
+            draw(ax, data, concept, ccfg, source)
+        label_axes(ax, ccfg)
+    legend = {}  # from all panels: a source may have no curve in one of them
+    for ax in axes:
+        handles, labels = ax.get_legend_handles_labels()
+        legend.update(zip(labels, handles))
+    order = [style.LABELS[s] for s in hists if style.LABELS[s] in legend]
+    if order:
+        fig.legend([legend[label] for label in order], order, loc="outside upper center",
+                   ncol=len(order), frameon=False)
+    fig.savefig(path)
+    plt.close(fig)
+
+
+def plot_by_source(found: dict, cfg: dict, path: Path) -> None:
+    concepts = cfg["concepts"]
+    sources = [(s, d) for hists in found.values() for s, d in hists.items()]
+    fig, axes = plt.subplots(len(concepts), len(sources), squeeze=False, sharex="row",
+                             sharey="row", layout="constrained",
+                             figsize=(style.DOUBLE_COLUMN_IN, 1.3 * len(concepts) + 0.3))
+    for i, (concept, ccfg) in enumerate(concepts.items()):
+        for j, (source, data) in enumerate(sources):
+            draw(axes[i, j], data, concept, ccfg, source)
+            if i == 0:
+                axes[i, j].set_title(style.LABELS[source])
+            if j:
+                axes[i, j].tick_params(labelleft=False)
+    for i, ccfg in enumerate(concepts.values()):
+        for j in range(len(sources)):
+            label_axes(axes[i, j], ccfg, y=j == 0)
+    fig.savefig(path)
+    plt.close(fig)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("--out-dir", type=Path, default=settings.ROOT / "out")
+    parser.add_argument("--fmt", default="pdf")
+    args = parser.parse_args()
+
+    cfg = settings.load()
+    style.apply()
+    found = available(cfg)
+    if not found:
+        raise SystemExit("no aggregates in results/aggregates/; run `make aggregates` first")
+    args.out_dir.mkdir(parents=True, exist_ok=True)
+    written = []
+    for name, hists in found.items():
+        written.append(args.out_dir / f"distributions_{name}.{args.fmt}")
+        plot_overlay(hists, cfg, written[-1])
+    written.append(args.out_dir / f"distributions_by_source.{args.fmt}")
+    plot_by_source(found, cfg, written[-1])
+    for path in written:
+        print(f"wrote {path}")
+
+
+if __name__ == "__main__":
+    main()
