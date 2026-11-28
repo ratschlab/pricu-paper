@@ -105,7 +105,7 @@ Whiskers are min–max; n is stated, and n = 1 (ricu import) has no whisker. The
 - [x] calibration run on full MIMIC-III, both tools (demos not benchmarked)
 - [x] aggregates and distribution figures, demos and all five full datasets (release tree, before the tag)
 - [x] `make demo` end to end
-- [ ] pre-tag rehearsal of the campaign on the other four full datasets (limits, failures, run times)
+- [x] pre-tag rehearsal of the campaign on the other four full datasets (261 jobs ok, none over a limit; not committed)
 - [ ] full campaign on the tagged pricu version
 - [x] benchmark and parity figures and tables (tested on synthetic results; previews from the calibration run)
 - [ ] figures and tables handed to the manuscript
