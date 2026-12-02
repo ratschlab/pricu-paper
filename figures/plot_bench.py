@@ -5,10 +5,10 @@
     out/bench_detail.pdf   supplement: every workload, both thread settings and pricu's
                            8 threads + 4 workers
 
-Markers are medians, whiskers min-max over the repeats (none when n = 1). A job that
+Markers are means, whiskers +- one SD over the repeats (none when n = 1). A job that
 hit its time or memory limit is drawn as an open marker at the value it reached with an
 arrow up (the true value is higher), never dropped. ricu import is stock ricu; ricu
-load and grid are the patched (validated) ricu. Stock load/grid is in the tables only.
+load and grid are the patched (validated) ricu. Stock load/grid is not shown.
 
     python -m figures.plot_bench [--run results/bench/<id>/<run>]
 """
@@ -91,7 +91,7 @@ def draw(ax, run: br.Run, workload: str, metric: str, series: list[tuple[str, st
             vals = [run.cell(src, t, workload, st) for t, st in series]
             vals = [c.value(metric) if c else None for c in vals]
             if all(vals):
-                ax.plot([x + o for o in offsets], [scale(metric, v.median) for v in vals],
+                ax.plot([x + o for o in offsets], [scale(metric, v.mean) for v in vals],
                         color=style.RULE, lw=0.6, zorder=2)
         for off, (tool, setting) in zip(offsets, series):
             if not run.planned(src, tool, workload, setting):
@@ -111,7 +111,7 @@ def draw(ax, run: br.Run, workload: str, metric: str, series: list[tuple[str, st
                         ha="center", va="bottom", fontsize=4.5, color=INK)
                 notes["error"] = True
                 continue
-            y = scale(metric, value.median)
+            y = scale(metric, value.mean)
             if value.lower_bound:
                 ax.plot(xi, y, marker=marker, ms=4, mfc="white", mec=colour, mew=1.0,
                         linestyle="none", zorder=3)
@@ -127,8 +127,11 @@ def draw(ax, run: br.Run, workload: str, metric: str, series: list[tuple[str, st
                 ):
                     limits.add(y)
                 continue
-            err = [[y - scale(metric, value.lo)], [scale(metric, value.hi) - y]]
-            ax.errorbar(xi, y, yerr=err if cell.n > 1 else None, fmt=marker, ms=3.5,
+            err = None
+            if value.sd:  # mean +- SD, the lower end kept above zero for the log axis
+                lo = max(value.mean - value.sd, value.mean * 0.01)
+                err = [[y - scale(metric, lo)], [scale(metric, value.mean + value.sd) - y]]
+            ax.errorbar(xi, y, yerr=err, fmt=marker, ms=3.5,
                         color=colour, mec="white", mew=0.4, elinewidth=0.8, capsize=0,
                         zorder=3)
             notes["n"][(tool, workload, setting)].add(len(cell.ok))
@@ -167,7 +170,7 @@ def n_note(notes: dict) -> str:
         for n in ns:
             by_n[n].append((tool, workload, setting))
     common = max(by_n, key=lambda n: len(by_n[n]))
-    parts = [f"median of n = {common} runs, whiskers min–max"]
+    parts = [f"mean of n = {common} runs, whiskers ± SD"]
     for n in sorted(by_n):
         if n == common:
             continue

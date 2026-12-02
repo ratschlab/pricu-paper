@@ -41,7 +41,7 @@ the process also gets `R_DATATABLE_NUM_THREADS`, `OMP_NUM_THREADS`, `OPENBLAS_NU
 and `VROOM_THREADS`. The script reports the data.table, fst and readr threads before and
 after the work. These are the configured caps, not a count of threads a call used.
 
-Repeats: 3 for every pricu job and for ricu `load`/`grid`; 1 for a ricu import.
+Repeats: 3 for every job of both tools, ricu imports included.
 
 ricu variants:
 - `patched` (primary, `load`/`grid`): the stage script runs under the harness wrapper

@@ -6,7 +6,7 @@
     out/bench_summary.csv   every cell in long form (for the numbers in the text)
     out/parity_summary.tex  parity outcomes per source, from results/parity/parity_matrix.csv
 
-Cells: median (min--max) over the repeats; n is marked where it differs from the rest of
+Cells: mean +- SD over the repeats; n is marked where it differs from the rest of
 the table. A job that hit a limit is printed as "> value"; ratios are then bounds.
 
     python -m tables.make_tables [--run results/bench/<id>/<run>]
@@ -22,7 +22,7 @@ from pathlib import Path
 from figures import bench_results as br
 from figures.plot_bench import fmt_gb, fmt_time
 
-COLUMNS = [  # (tool, setting, variant) ; variant "headline" = stock import, patched load/grid
+COLUMNS = [  # (tool, setting, variant); "headline" = stock import, patched load/grid (stock load/grid not shown)
     ("ricu", "default", "headline"),
     ("pricu", "default", "headline"),
     ("ratio", "default", None),
@@ -30,7 +30,6 @@ COLUMNS = [  # (tool, setting, variant) ; variant "headline" = stock import, pat
     ("pricu", "single", "headline"),
     ("ratio", "single", None),
     ("pricu", "pricu_w4", "headline"),
-    ("ricu", "default", "stock"),
 ]
 PARITY_FILE = br.ROOT / "results" / "parity" / "parity_matrix.csv"
 PARITY_OUTCOMES = ["pass", "fail", "no_r_data", "skipped", "not_defined"]
@@ -78,11 +77,12 @@ def fmt_value(cell: br.Cell, metric: str, common_n: int) -> str:
         if cell.n_limit < cell.n:
             text += f" ({cell.n_limit}/{cell.n})"
     else:
-        div, unit = unit_of(metric, v.median)
-        d = decimals(v.median / div)
-        text = num(v.median / div, d)
-        if len(cell.ok) > 1:
-            text += f" ({num(v.lo / div, d)}--{num(v.hi / div, d)})"
+        mean = v.mean if v.mean is not None else v.median
+        div, unit = unit_of(metric, mean)
+        d = decimals(mean / div)
+        text = num(mean / div, d)
+        if v.sd is not None:
+            text += rf" $\pm$ {num(v.sd / div, d)}"
         text += f" {unit}"
         if cell.status == "partial":
             text += f" ({len(cell.ok)}/{cell.n} ok)"
@@ -93,6 +93,11 @@ def fmt_value(cell: br.Cell, metric: str, common_n: int) -> str:
     return text
 
 
+def _g(x: float | None, div: float = 1.0) -> str:
+    """4 significant digits, or empty."""
+    return "" if x is None else f"{x / div:.4g}"
+
+
 def ratio(a: br.Cell | None, b: br.Cell | None, metric: str) -> str:
     """ricu / pricu; a bound if one side hit a limit."""
     if a is None or b is None:
@@ -100,7 +105,7 @@ def ratio(a: br.Cell | None, b: br.Cell | None, metric: str) -> str:
     va, vb = a.value(metric), b.value(metric)
     if va is None or vb is None or (va.lower_bound and vb.lower_bound):
         return "--"
-    r = va.median / vb.median
+    r = (va.mean or va.median) / (vb.mean or vb.median)
     text = f"{r:.1f}" if r < 100 else f"{r:.0f}"
     if va.lower_bound:
         text = "$>$ " + text
@@ -120,7 +125,7 @@ def bench_table(run: br.Run, metric: str) -> str:
     n0 = common_n(run)
     what = "Wall time" if metric == "wall_s" else "Peak memory (resident set size)"
     reps = ("One run per cell unless marked." if n0 == 1
-            else f"Median (min--max) of $n = {n0}$ runs unless marked.")
+            else f"Mean $\\pm$ SD of $n = {n0}$ runs unless marked.")
     head = [
         r"\begin{table*}[p]",
         r"\centering\footnotesize",
@@ -128,12 +133,12 @@ def bench_table(run: br.Run, metric: str) -> str:
         rf"\caption{{{what} per stage, ricu vs pricu. {tex(br.machine_short(run.machine))}. "
         rf"{reps}}}",
         rf"\label{{tab:bench-{'time' if metric == 'wall_s' else 'memory'}}}",
-        r"\begin{tabular}{llllrllrll}",
+        r"\begin{tabular}{llllrllrl}",
         r"\toprule",
         r" & & \multicolumn{3}{c}{8 threads} & \multicolumn{3}{c}{1 thread} & "
-        r"8 threads, & ricu stock \\",
+        r"8 threads, \\",
         r"\cmidrule(lr){3-5}\cmidrule(lr){6-8}",
-        r"Dataset & Workload & ricu & pricu & ratio & ricu & pricu & ratio & 4 workers & 8 threads \\",
+        r"Dataset & Workload & ricu & pricu & ratio & ricu & pricu & ratio & 4 workers \\",
         r"\midrule",
     ]
     body = []
@@ -150,9 +155,6 @@ def bench_table(run: br.Run, metric: str) -> str:
                 if not run.planned(src, tool, wl, setting, variant):
                     cells.append("")
                     continue
-                if tool == "ricu" and variant == "stock" and wl == "import":
-                    cells.append("")  # import is always stock: already in the ricu column
-                    continue
                 cell = run.cell(src, tool, wl, setting, variant)
                 cells.append("not run" if cell is None else fmt_value(cell, metric, n0))
             if not any(c for c in cells):
@@ -165,9 +167,8 @@ def bench_table(run: br.Run, metric: str) -> str:
         r"\par\smallskip\parbox{\linewidth}{\scriptsize "
         r"Threads: \texttt{POLARS\_MAX\_THREADS} (pricu); data.table, fst and readr threads (ricu). "
         r"pricu \texttt{n\_workers} = 1 except in the 4-workers column. "
-        r"ricu import is stock ricu; ricu load and grid are the patched ricu used in the validation, "
-        r"stock ricu once at 8 threads in the last column (its row counts can differ, as the patches change results). "
-        r"Ratio: ricu / pricu median. "
+        r"ricu import is stock ricu; ricu load and grid are the patched ricu used in the validation. "
+        r"Ratio: ricu / pricu mean. "
         r"$>$: the job hit its limit (12\,h import, 4\,h load, 8\,h grid; 180\,GB), "
         r"the value is what it reached; (k/n): k of n runs hit it. "
         r"$^\dagger$: a run was flagged noisy (load on the machine at its start). "
@@ -268,8 +269,9 @@ def machine_table(run: br.Run) -> str:
 
 def summary_csv(run: br.Run, path: Path) -> None:
     fields = ["source", "tool", "workload", "setting", "variant", "n", "n_ok", "status",
-              "wall_s_median", "wall_s_min", "wall_s_max", "peak_rss_gb_median",
-              "peak_rss_gb_min", "peak_rss_gb_max", "lower_bound", "noisy", "rows"]
+              "wall_s_mean", "wall_s_sd", "wall_s_median", "wall_s_min", "wall_s_max",
+              "peak_rss_gb_mean", "peak_rss_gb_sd", "peak_rss_gb_median", "peak_rss_gb_min",
+              "peak_rss_gb_max", "lower_bound", "noisy", "rows"]
     with open(path, "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(fields)
@@ -278,9 +280,11 @@ def summary_csv(run: br.Run, path: Path) -> None:
             t, m = c.value("wall_s"), c.value("peak_rss_bytes")
             w.writerow([
                 c.source, c.tool, c.workload, c.setting, c.variant or "", c.n, len(c.ok), c.status,
-                *(("", "", "") if t is None else (f"{t.median:.4g}", f"{t.lo:.4g}", f"{t.hi:.4g}")),
-                *(("", "", "") if m is None else
-                  (f"{m.median / 1e9:.4g}", f"{m.lo / 1e9:.4g}", f"{m.hi / 1e9:.4g}")),
+                *(("",) * 5 if t is None else (
+                    _g(t.mean), _g(t.sd), f"{t.median:.4g}", f"{t.lo:.4g}", f"{t.hi:.4g}")),
+                *(("",) * 5 if m is None else (
+                    _g(m.mean, 1e9), _g(m.sd, 1e9), f"{m.median / 1e9:.4g}",
+                    f"{m.lo / 1e9:.4g}", f"{m.hi / 1e9:.4g}")),
                 int(c.status == "limit"), int(c.noisy), c.rows if c.rows is not None else "",
             ])
 
