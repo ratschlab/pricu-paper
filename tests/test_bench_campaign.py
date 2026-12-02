@@ -139,6 +139,16 @@ def test_mirror_raw_follows_linked_dirs(tmp_path):
     assert (dst / "icu" / "a.csv.gz").is_symlink()
 
 
+
+def test_mirror_raw_link_cycle(tmp_path):
+    raw = tmp_path / "raw"
+    (raw / "icu").mkdir(parents=True)
+    (raw / "icu" / "a.csv.gz").write_text("x")
+    (raw / "icu" / "back").symlink_to(raw)
+    dst = tmp_path / "dst"
+    assert rc.mirror_raw(raw, dst) == 1
+    assert not (dst / "icu" / "back").exists()
+
 def test_demo_needs_smoke():
     with pytest.raises(SystemExit):
         rc.main(

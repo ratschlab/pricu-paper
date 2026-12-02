@@ -269,12 +269,20 @@ def mirror_raw(src: Path, dst: Path) -> int:
 
     Skips import outputs (.parquet, .fst) and dot files, so that ricu writes only
     into *dst* and starts from raw files. Symlinked directories are followed (e.g.
-    MIMIC-IV's ``hosp`` and ``icu`` linked from a download tree). Returns the number
-    of links.
+    MIMIC-IV's ``hosp`` and ``icu`` linked from a download tree); a directory already
+    visited through another link is skipped, so a link cycle cannot loop. Returns the
+    number of links.
     """
     n = 0
+    seen = {Path(src).resolve()}
     for root, dirs, files in os.walk(src, followlinks=True):
-        dirs[:] = sorted(d for d in dirs if not d.startswith("."))
+        keep_dirs = []
+        for d in sorted(dirs):
+            real = Path(root, d).resolve()
+            if not d.startswith(".") and real not in seen:
+                seen.add(real)
+                keep_dirs.append(d)
+        dirs[:] = keep_dirs
         rel = Path(root).relative_to(src)
         keep = [
             f
