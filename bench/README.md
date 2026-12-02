@@ -41,7 +41,7 @@ the process also gets `R_DATATABLE_NUM_THREADS`, `OMP_NUM_THREADS`, `OPENBLAS_NU
 and `VROOM_THREADS`. The script reports the data.table, fst and readr threads before and
 after the work. These are the configured caps, not a count of threads a call used.
 
-Repeats: 3 for every pricu job and for ricu `load`/`grid`; 1 for a ricu import.
+Repeats: 3 for every job of both tools, ricu imports included.
 
 ricu variants:
 - `patched` (primary, `load`/`grid`): the stage script runs under the harness wrapper
@@ -85,6 +85,11 @@ the run, outside the measurement, from Parquet footers (pricu) and fst metadata 
   them, writing a small provenance file), which takes well under a second.
 - ricu is loaded with `RICU_SRC_LOAD=""`, so it attaches only the benchmarked source (inside
   `attach_s`), as pricu does.
+- Every job, and the campaign itself, runs with `TZ=UTC`: ricu builds the MIMIC-IV
+  patient-level time origin in the local time zone, so R must not depend on the machine's
+  setting. The result files record it as `settings.tz`. The `m3ultra-256g` ricu files of
+  `prerelease-full` were measured before this (local time); their workloads work at ICU stay
+  level, which the patient origin does not affect.
 - Inputs are read once before the first job of a source and tool in a session (warm page
   cache), not before every job. `--no-warm` skips this.
 - Within a cell the tools alternate, and which one goes first flips with each repeat.

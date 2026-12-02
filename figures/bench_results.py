@@ -52,6 +52,8 @@ class Bound:
     lo: float
     hi: float
     lower_bound: bool = False
+    mean: float | None = None
+    sd: float | None = None  # sample standard deviation; None for one run or a limit
 
 
 @dataclass
@@ -95,7 +97,7 @@ class Cell:
         return rows.pop() if len(rows) == 1 else None
 
     def value(self, metric: str) -> Bound | None:
-        """Median and min-max over the ok runs; for a limit cell, a lower bound.
+        """Mean, sample SD, median and min-max over the ok runs; for a limit cell, a lower bound.
 
         A job stopped at its time limit ran at least that long and used at least the
         peak memory seen until then. A job stopped at the memory limit (summed RSS of
@@ -117,11 +119,17 @@ class Cell:
                     for r in hits
                 ]
             v = max(vals)
-            return Bound(v, v, v, lower_bound=True)
+            return Bound(v, v, v, lower_bound=True, mean=v)
         vals = [r[metric] for r in self.ok if r.get(metric) is not None]
         if not vals:
             return None
-        return Bound(statistics.median(vals), min(vals), max(vals))
+        return Bound(
+            statistics.median(vals),
+            min(vals),
+            max(vals),
+            mean=statistics.fmean(vals),
+            sd=statistics.stdev(vals) if len(vals) > 1 else None,
+        )
 
     def limit_kind(self) -> str | None:
         """``timeout``, ``killed_memory`` or both (``timeout+killed_memory``)."""

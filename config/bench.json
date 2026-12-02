@@ -13,7 +13,7 @@
   },
   "repeats": {
     "pricu": {"import": 3, "load": 3, "grid": 3},
-    "ricu": {"import": 1, "load": 3, "grid": 3}
+    "ricu": {"import": 3, "load": 3, "grid": 3}
   },
   "ricu_stock": {"setting": "default", "repeats": 1},
   "limits": {

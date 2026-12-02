@@ -51,6 +51,7 @@ TOOLS = ("pricu", "ricu")
 STAGE_ORDER = {"import": 0, "load": 1, "grid": 2}
 VARIANT_ORDER = {None: 0, "patched": 0, "stock": 1}
 FINAL = {"ok", "error", "timeout", "killed_memory"}
+JOB_TZ = "UTC"  # time zone of every measured process (see Campaign.command)
 RICU_VERSION = "0.6.3"
 
 
@@ -497,6 +498,7 @@ class Campaign:
                 "repeats": self.cfg["repeats"][job.tool],
                 **self.policy(),
                 **m.speed_settings(),
+                "tz": JOB_TZ,
             },
             "workloads": self.workloads,
             "sessions": [
@@ -535,7 +537,9 @@ class Campaign:
     def command(self, job: Job, job_dir: Path) -> tuple[list[str], dict[str, str], Path | None]:
         """Command and environment of the measured process, and the import dir if any."""
         src = self.paths["sources"][job.source]
-        env = dict(os.environ)
+        # Every job runs in UTC: ricu builds the MIMIC-IV patient-level origin in the local
+        # time zone (pricu works in UTC), so R must not depend on the machine's setting.
+        env = dict(os.environ) | {"TZ": JOB_TZ}
         import_dir = None
         if job.stage == "import":
             env["TMPDIR"] = str(job_dir / "tmp")  # temp files of the import land in scratch
@@ -828,6 +832,11 @@ def main(argv: list[str] | None = None) -> int:
     demos = [s for s in args.sources or [] if s.endswith("_demo")]
     if demos and not args.smoke:
         raise SystemExit(f"demo sources only with --smoke (no demo numbers in results/): {demos}")
+    # The whole campaign runs in UTC, so R calls outside the measured jobs (probes,
+    # import counts) see the same time zone as the jobs.
+    os.environ["TZ"] = JOB_TZ
+    if hasattr(time, "tzset"):
+        time.tzset()
     camp = Campaign(args)
     sources = args.sources or camp.cfg["sources"]
     missing = [s for s in sources if s not in camp.paths["sources"]]

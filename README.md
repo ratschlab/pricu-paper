@@ -76,14 +76,14 @@ comments in that file). `make check` runs the tests, including the small-cell sc
 ## Method in short
 - Same machine and raw files; each tool imports with its own importer (ricu to fst, pricu to Parquet).
 - One fresh process per stage (import, load, grid); import is measured separately.
-- Wall time and peak resident memory per stage process; median and min–max over repeats.
+- Wall time and peak resident memory per stage process; mean ± SD over repeats (median and min–max in `bench_summary.csv`).
 - Full datasets only; the demos are not benchmarked (the campaign runs them only with `--smoke`, as a functional
   test that writes nothing to `results/`).
 - Threads: 8 vs 8 (headline) and 1 vs 1 for both tools (Polars; data.table, fst and readr on the R side), each with
   `n_workers=1`; plus a pricu-only row with 8 threads and `n_workers=4`. Stated with every number.
-- Repeats: 3 per job, 1 for a ricu import (hours).
-- ricu 0.6.3 from CRAN with the in-memory corrections of the pricu comparison harness (validated reference); stock
-  ricu as a sensitivity row; import always stock.
+- Repeats: 3 per job, ricu imports included, so every cell has a standard deviation.
+- ricu 0.6.3 from CRAN with the in-memory corrections of the pricu comparison harness (validated reference); import
+  always stock. The campaign also times stock ricu load/grid once (in the result files, not in the paper).
 - A job that exceeds its time or memory limit is reported as such (`> limit`), never left out.
 
 ## Figures and tables
@@ -92,7 +92,7 @@ comments in that file). `make check` runs the tests, including the small-cell sc
 | `out/bench_main.pdf` | main figure, benchmark panel | import, `load_sofa`, grid at 8 threads: wall time and peak RSS, ricu vs pricu per dataset |
 | `out/bench_detail.pdf` | supplement | all workloads; 8 and 1 threads; pricu 8 threads + 4 workers |
 | `out/parity_matrix.pdf` | supplement | concepts x datasets, concept loading and per-stay grid, from the validation JUnit XML |
-| `out/bench_time.tex`, `bench_memory.tex` | supplement | median (min–max) per dataset x workload x setting, ratios, stock ricu |
+| `out/bench_time.tex`, `bench_memory.tex` | supplement | mean ± SD per dataset x workload x setting, ratios |
 | `out/bench_machine.tex` | supplement | full machine and software record |
 | `out/parity_summary.tex` | main text or supplement | parity outcomes per dataset |
 | `out/concept_coverage.tex` | supplement (long table) | every concept: category, unit, recursive, OMOP id and match, datasets with a mapping |
@@ -102,7 +102,7 @@ comments in that file). `make check` runs the tests, including the small-cell sc
 
 Every benchmark figure and table states the machine (short form). A job that hit its time or memory limit is
 drawn as an open marker with an arrow at the value it reached and printed as `> value`; ratios are then bounds.
-Whiskers are min–max; n is stated, and n = 1 (ricu import) has no whisker. The tables need `booktabs`;
+Whiskers are ± one SD; n is stated. The tables need `booktabs`;
 the long tables also `longtable`. Generated table text (captions, residual wording) is a scaffold for the
 author to rewrite; open values print as `\PENDING{...}`.
 
