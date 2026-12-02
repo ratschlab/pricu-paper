@@ -1,7 +1,9 @@
 """Distribution figures from results/aggregates/ (reads no data).
 
     out/distributions_<set>.pdf      one panel per concept, the set's datasets overlaid
+                                     (KDE lines only: overlapping bars hide each other)
     out/distributions_by_source.pdf  one panel per concept and dataset, all sets found
+                                     (faint bars of the histogram cells plus the KDE line)
 
 Faint bars: the published histogram cells. Line: a Gaussian KDE of the per-stay
 values (fixed bandwidth per concept), computed by make_aggregates. The y axis is the
@@ -71,9 +73,9 @@ def available(cfg: dict) -> dict[str, dict[str, dict]]:
     return found
 
 
-def draw(ax, data: dict, concept: str, ccfg: dict, source: str) -> None:
+def draw(ax, data: dict, concept: str, ccfg: dict, source: str, bars_too: bool = True) -> None:
     colour = style.line_style(source)["color"]
-    if data["hist"].get(concept):  # empty if no partition fits
+    if bars_too and data["hist"].get(concept):  # empty if no partition fits
         edges, heights = bars(data["hist"][concept], settings.bar_width(ccfg))
         ax.stairs(heights, edges, fill=True, color=colour, alpha=0.15, linewidth=0)
     if data["kde"].get(concept):
@@ -97,7 +99,7 @@ def plot_overlay(hists: dict, cfg: dict, path: Path) -> None:
                              layout="constrained")
     for ax, (concept, ccfg) in zip(axes, concepts.items()):
         for source, data in hists.items():
-            draw(ax, data, concept, ccfg, source)
+            draw(ax, data, concept, ccfg, source, bars_too=False)
         label_axes(ax, ccfg)
     legend = {}  # from all panels: a source may have no curve in one of them
     for ax in axes:
