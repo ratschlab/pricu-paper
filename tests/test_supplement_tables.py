@@ -158,7 +158,7 @@ def test_residuals_latex():
          "status": "accepted", "evidence": ""},
         {"id": "b", "public": "1", "category": "ricu_patched", "residual": "100% sure",
          "concepts": "all", "sources": "all", "size": "", "status": "patched", "evidence": ""},
-        {"id": "c", "public": "0", "category": "pricu_fixed", "residual": "hidden row",
+        {"id": "c", "public": "0", "category": "design", "residual": "hidden row",
          "concepts": "", "sources": "hirid", "size": "", "status": "fixed", "evidence": ""},
     ]
     text = sp.residuals_table(rows)

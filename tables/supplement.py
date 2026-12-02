@@ -32,11 +32,10 @@ SHORT_LABELS = {"mimic": "III", "miiv": "IV", "eicu": "eICU", "hirid": "HiRID", 
 MAP_MARK = {"items": r"$\bullet$", "derived": r"$\circ$", "": ""}
 MATCH_MARK = {"exact": "", "broader": "$^b$", "related": "$^r$"}
 CATEGORIES = {  # key -> label, in table order
-    "ricu_patched": "ricu bug, patched in the reference",
+    "ricu_patched": "ricu bug, patched or worked around in the reference",
     "numeric": "Accepted floating-point or ordering difference",
     "design": "Deliberate design difference",
     "no_reference": "No reference data",
-    "pricu_fixed": "pricu bug found by the comparison, fixed before release",
 }
 RESIDUAL_FIELDS = ["id", "public", "category", "residual", "concepts", "sources", "size",
                    "status", "evidence"]
