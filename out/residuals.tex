@@ -1,0 +1,40 @@
+% AI scaffold -- rewrite: generated table text for the author to rewrite; not for submission.
+\providecommand{\PENDING}[1]{[PENDING: #1]}
+\begingroup\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{longtable}{p{4.6cm}p{2.6cm}p{2.0cm}p{3.6cm}p{2.2cm}}
+\caption{Differences between pricu and the ricu reference that remain after validation, and how they were handled.}\label{tab:residuals}\\
+\toprule
+Residual & Concepts & Datasets & Size & Status \\
+\midrule
+\endfirsthead
+\multicolumn{5}{l}{\emph{(continued)}}\\
+\toprule
+Residual & Concepts & Datasets & Size & Status \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\multicolumn{5}{l}{\textbf{ricu bug, patched or worked around in the reference}}\\
+ricu ignores the six-hour limit when it expands infusion rates into a time series (\texttt{trunc\_time}). & vasopressor rates, \texttt{*60}, \texttt{norepi\_equiv}, \texttt{sofa\_cardio}, \texttt{sofa} & MIMIC-III, eICU, HiRID, MIMIC-III demo, eICU demo & with the patched reference: same rows and values & patched in the reference \\
+ricu counts AmsterdamUMCdb times from the patient's first admission instead of the ICU stay. & time-indexed concepts & AmsterdamUMCdb & with the patched reference: same rows and values & patched in the reference \\
+ricu merges an infusion window only with the first window it overlaps, not transitively (\texttt{merge\_ranges}); pricu merges transitively. & \texttt{dobu60}, \texttt{dopa60}, \texttt{epi60}, \texttt{norepi60}, \texttt{sofa\_cardio}, \texttt{sofa} & AmsterdamUMCdb, MIMIC-IV, HiRID, MIMIC-III & with the patched reference: same rows and values, including the AmsterdamUMCdb \texttt{*60} and \texttt{sofa} grids & patched in the reference \\
+ricu's default grid limits in \texttt{fill\_gaps} take the window length for the end time, so a stay's grid is cut short or extended. & \texttt{sep3} (via the \texttt{sofa} grid) & MIMIC-IV & with the patched reference: identical \texttt{sep3} rows & patched in the reference (all datasets) \\
+ricu's \texttt{vaso\_ind} needs a dopamine duration, which HiRID does not map, and returns nothing. & \texttt{vaso\_ind} & HiRID & with the patched reference: identical rows, no value differences & patched in the reference \\
+ricu builds the MIMIC-IV patient-level time origin in the machine's local time zone; stay and admission origins are UTC. & patient-level origin (no concept values) & MIMIC-IV, MIMIC-IV demo & with the reference run in UTC: identical patient origins & the comparison harness and the benchmark run R with TZ=UTC; pricu uses UTC \\
+\addlinespace
+\multicolumn{5}{l}{\textbf{Accepted floating-point or ordering difference}}\\
+Fahrenheit-to-Celsius conversion can differ in the last bit (Polars divides by a constant through its reciprocal), so a few temperatures fall on the other side of a \texttt{mews} threshold. & \texttt{mews} (via \texttt{temp}) & MIMIC-III, MIMIC-IV & 2 (MIMIC-III) and 9 (MIMIC-IV) values beyond tolerance, within the 0.2 \% allowed & accepted, no workaround \\
+A negative stop time that is not a whole minute: ricu truncates towards zero, pricu rounds down. & \texttt{mech\_vent}, \texttt{vent\_ind} & AmsterdamUMCdb & 1 value each beyond tolerance & accepted \\
+In per-stay grids, the \texttt{first} value of overlapping windows with the same start depends on row order. & \texttt{mech\_vent} & MIMIC-IV, AmsterdamUMCdb, HiRID & 79 of 2.21 M (MIMIC-IV), 28 of 1.72 M (AmsterdamUMCdb), 5 of 0.82 M (HiRID) grid cells & accepted \\
+Values that differ only in the last digits, within the numeric tolerances (unit conversions, rates); for MIMIC-III temperatures, R's CSV reader also misparses some 17-digit values. & numeric concepts, mostly unit conversions and rates & all & concepts with any difference: MIMIC-III 38 of 116, MIMIC-IV 32 of 113, eICU 38 of 114, HiRID 28 of 98, AmsterdamUMCdb 31 of 112, MIMIC-III demo 12 of 114, eICU demo 17 of 114, MIMIC-IV demo 17 of 112; none beyond tolerance apart from the rows above & accepted \\
+\addlinespace
+\multicolumn{5}{l}{\textbf{Deliberate design difference}}\\
+pricu fills the gaps of derived concepts over at most one year per stay, counted from the stay start (\texttt{max\_grid\_span}); ricu's grid is unbounded. & \texttt{sofa}, \texttt{sep3} & all & no difference in the validation & documented; \texttt{max\_grid\_span=None} gives ricu's grid \\
+ricu 0.6.3 has no MIMIC-IV demo; pricu adds its configuration with the items of MIMIC-IV, as ricu does for its other demos. & all concepts & MIMIC-IV demo & compared with ricu on a generated configuration: 112 of 112 concept loads, all per-stay grids pass & documented \\
+\addlinespace
+\multicolumn{5}{l}{\textbf{No reference data}}\\
+ricu returns no data, so the concept is not compared. & \texttt{tri} (MIMIC-IV, MIMIC-IV demo), \texttt{methb} (MIMIC-IV demo), \texttt{epi60}, \texttt{etco2} (MIMIC-III demo) & MIMIC-IV, MIMIC-IV demo, MIMIC-III demo & 5 concept/dataset pairs & not compared \\
+Neither configuration maps microbiology samples (\texttt{samp}) for HiRID, so both tools return no \texttt{susp\_inf} and no \texttt{sep3}. & \texttt{susp\_inf}, \texttt{sep3} & HiRID & 2 concepts & not compared; empty in both \\
+\end{longtable}
+\par\smallskip\noindent Reference: CRAN ricu 0.6.3 with the listed ricu bugs patched in memory or worked around. Tolerances: at most 0.2\,\% of the values of a simple concept or a per-step score may differ beyond the numeric tolerance, 5\,\% for other recursive concepts.
+\endgroup

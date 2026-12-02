@@ -6,13 +6,18 @@
 # make aggregates SOURCES=mimic   one source at a time
 # make parity JUNIT=<dir> TAG=<t>  validation JUnit XML -> results/parity/parity_matrix.csv
 # make figures                    out/distributions_*.pdf, bench_*.pdf, parity_matrix.pdf from results/ only
-# make tables                     out/bench_*.tex, bench_summary.csv, parity_summary.tex from results/ only
+# make coverage PRICU=<tree>      pricu concept dictionary -> results/coverage/ (configuration only);
+#                                 also checks tables/datasets.csv against the configured download URLs
+# make tables                     out/bench_*.tex, bench_summary.csv, parity_summary.tex, and the concept,
+#                                 dataset and residual tables, from results/ and tables/*.csv only;
+#                                 RUN=results/bench/<id>/<run> picks the benchmark run if there are several
+# make supplement                 only the concept, dataset and residual tables
 # make check                      tests, including the small-cell scan of results/
 PYTHON ?= .venv/bin/python
 SET ?= demo
 export POLARS_MAX_THREADS ?= 8
 
-.PHONY: aggregates parity figures tables check demo bench
+.PHONY: aggregates parity coverage figures tables supplement check demo bench
 
 aggregates:
 	$(PYTHON) -m figures.make_aggregates $(if $(SOURCES),--sources $(SOURCES),--set $(SET))
@@ -26,8 +31,14 @@ figures:
 	$(PYTHON) -m figures.plot_bench
 	$(PYTHON) -m figures.plot_parity
 
+coverage:
+	$(PYTHON) -m tables.make_coverage $(if $(PRICU),--pricu $(PRICU))
+
 tables:
-	$(PYTHON) -m tables.make_tables
+	$(PYTHON) -m tables.make_tables $(if $(RUN),--run $(RUN))
+
+supplement:
+	$(PYTHON) -m tables.supplement
 
 check:
 	$(PYTHON) -m pytest -q
