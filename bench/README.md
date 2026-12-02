@@ -8,6 +8,8 @@ python bench/run_campaign.py --id m3ultra-256g --sources mimic       # one sourc
 python bench/run_campaign.py --id m3ultra-256g --run-name 2026-11-26 # resume that run
 ```
 
+To set it up and run it on a new machine (Linux), follow [RUNBOOK_linux.md](RUNBOOK_linux.md).
+
 Run it with a Python that has psutil (the memory cap needs it). Paths are in
 `config/bench_paths.local.json` (copy `config/bench_paths.example.json`); the campaign
 definition is `config/bench.json`. In the paths file, `raw`, `pricu` and `ricu` of a source

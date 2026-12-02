@@ -19,13 +19,15 @@ The repository is archived on Zenodo with the manuscript.
 
 ## Layout
 ```
-env/                   pinned Python requirements; R env = pricu's setup_ricu_env.sh (R 4.3.3, CRAN ricu 0.6.3)
+env/                   pinned Python requirements; r-environment.yml (R 4.3.3 and packages from conda-forge; CRAN
+                       ricu 0.6.3 on top, as in pricu's setup_ricu_env.sh)
 config/                bench.json (sources, workloads, settings, repeats, limits); distributions.json (concepts,
                        partitions, KDE, small-cell threshold); paths.example.json, bench_paths.example.json (real
                        paths stay in the git-ignored *.local.json)
 bench/
   run_campaign.py      job list, one job at a time, resume, time and memory limits; measures both tools with
                        pricu's measure.py (see bench/README.md)
+  RUNBOOK_linux.md     step-by-step runbook for the campaign on a Linux server
   r/                   bench_import.R, bench_load.R, bench_grid.R (thin; same workloads.json as the Python side)
 figures/
   safe_hist.py         only writer of aggregate files; enforces the small-cell rule
@@ -57,7 +59,8 @@ until the tag exists, `config/bench_paths.local.json` points at a pricu checkout
   `config/bench_paths.local.json` at the raw files, both imports and the R environment, then
   `make bench BENCH_ID=<machine label>` (`RUN_NAME=<name>` resumes a run, `SOURCES=...` limits it),
   `make aggregates SET=full` (or `SOURCES=mimic`, one source at a time), `make figures`, `make tables`.
-  The committed `results/` are from this path.
+  The committed `results/` are from this path. To run the campaign on another machine (Linux), follow
+  [bench/RUNBOOK_linux.md](bench/RUNBOOK_linux.md): setup, data preparation, run, checks and what to hand back.
 
 Python environment: `env/requirements.txt` (psutil for the campaign's memory cap). Until pricu is on PyPI, a pricu release tree is put on the path (see the
 comments in that file). `make check` runs the tests, including the small-cell scan of `results/`.
