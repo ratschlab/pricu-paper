@@ -290,8 +290,8 @@ automatically; you only have to make the conditions as good as the machine allow
 
 ## 7. Run
 
-Run the campaign script directly, as on the Mac (`make bench BENCH_ID=... RUN_NAME=... SOURCES=...` does the same
-but also sets `POLARS_MAX_THREADS=8` in the runner's environment, which then shows up in the record).
+Run the campaign script directly, as on the Mac. `make bench BENCH_ID=... RUN_NAME=... SOURCES=...` is equivalent
+(it unsets the Makefile's `POLARS_MAX_THREADS` for the runner, so the record matches the Mac run).
 
 ### 7.1 Dry run
 
