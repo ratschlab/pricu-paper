@@ -8,7 +8,7 @@
 Markers are means, whiskers +- one SD over the repeats (none when n = 1). A job that
 hit its time or memory limit is drawn as an open marker at the value it reached with an
 arrow up (the true value is higher), never dropped. ricu import is stock ricu; ricu
-load and grid are the patched (validated) ricu. Stock load/grid is in the tables only.
+load and grid are the patched (validated) ricu. Stock load/grid is not shown.
 
     python -m figures.plot_bench [--run results/bench/<id>/<run>]
 """

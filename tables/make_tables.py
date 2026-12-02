@@ -22,7 +22,7 @@ from pathlib import Path
 from figures import bench_results as br
 from figures.plot_bench import fmt_gb, fmt_time
 
-COLUMNS = [  # (tool, setting, variant) ; variant "headline" = stock import, patched load/grid
+COLUMNS = [  # (tool, setting, variant); "headline" = stock import, patched load/grid (stock load/grid not shown)
     ("ricu", "default", "headline"),
     ("pricu", "default", "headline"),
     ("ratio", "default", None),
@@ -30,7 +30,6 @@ COLUMNS = [  # (tool, setting, variant) ; variant "headline" = stock import, pat
     ("pricu", "single", "headline"),
     ("ratio", "single", None),
     ("pricu", "pricu_w4", "headline"),
-    ("ricu", "default", "stock"),
 ]
 PARITY_FILE = br.ROOT / "results" / "parity" / "parity_matrix.csv"
 PARITY_OUTCOMES = ["pass", "fail", "no_r_data", "skipped", "not_defined"]
@@ -134,12 +133,12 @@ def bench_table(run: br.Run, metric: str) -> str:
         rf"\caption{{{what} per stage, ricu vs pricu. {tex(br.machine_short(run.machine))}. "
         rf"{reps}}}",
         rf"\label{{tab:bench-{'time' if metric == 'wall_s' else 'memory'}}}",
-        r"\begin{tabular}{llllrllrll}",
+        r"\begin{tabular}{llllrllrl}",
         r"\toprule",
         r" & & \multicolumn{3}{c}{8 threads} & \multicolumn{3}{c}{1 thread} & "
-        r"8 threads, & ricu stock \\",
+        r"8 threads, \\",
         r"\cmidrule(lr){3-5}\cmidrule(lr){6-8}",
-        r"Dataset & Workload & ricu & pricu & ratio & ricu & pricu & ratio & 4 workers & 8 threads \\",
+        r"Dataset & Workload & ricu & pricu & ratio & ricu & pricu & ratio & 4 workers \\",
         r"\midrule",
     ]
     body = []
@@ -156,9 +155,6 @@ def bench_table(run: br.Run, metric: str) -> str:
                 if not run.planned(src, tool, wl, setting, variant):
                     cells.append("")
                     continue
-                if tool == "ricu" and variant == "stock" and wl == "import":
-                    cells.append("")  # import is always stock: already in the ricu column
-                    continue
                 cell = run.cell(src, tool, wl, setting, variant)
                 cells.append("not run" if cell is None else fmt_value(cell, metric, n0))
             if not any(c for c in cells):
@@ -171,9 +167,8 @@ def bench_table(run: br.Run, metric: str) -> str:
         r"\par\smallskip\parbox{\linewidth}{\scriptsize "
         r"Threads: \texttt{POLARS\_MAX\_THREADS} (pricu); data.table, fst and readr threads (ricu). "
         r"pricu \texttt{n\_workers} = 1 except in the 4-workers column. "
-        r"ricu import is stock ricu; ricu load and grid are the patched ricu used in the validation, "
-        r"stock ricu once at 8 threads in the last column (its row counts can differ, as the patches change results). "
-        r"Ratio: ricu / pricu median. "
+        r"ricu import is stock ricu; ricu load and grid are the patched ricu used in the validation. "
+        r"Ratio: ricu / pricu mean. "
         r"$>$: the job hit its limit (12\,h import, 4\,h load, 8\,h grid; 180\,GB), "
         r"the value is what it reached; (k/n): k of n runs hit it. "
         r"$^\dagger$: a run was flagged noisy (load on the machine at its start). "

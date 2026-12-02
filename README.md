@@ -74,8 +74,8 @@ comments in that file). `make check` runs the tests, including the small-cell sc
 - Threads: 8 vs 8 (headline) and 1 vs 1 for both tools (Polars; data.table, fst and readr on the R side), each with
   `n_workers=1`; plus a pricu-only row with 8 threads and `n_workers=4`. Stated with every number.
 - Repeats: 3 per job, ricu imports included, so every cell has a standard deviation.
-- ricu 0.6.3 from CRAN with the in-memory corrections of the pricu comparison harness (validated reference); stock
-  ricu as a sensitivity row; import always stock.
+- ricu 0.6.3 from CRAN with the in-memory corrections of the pricu comparison harness (validated reference); import
+  always stock. The campaign also times stock ricu load/grid once (in the result files, not in the paper).
 - A job that exceeds its time or memory limit is reported as such (`> limit`), never left out.
 
 ## Figures and tables
@@ -84,7 +84,7 @@ comments in that file). `make check` runs the tests, including the small-cell sc
 | `out/bench_main.pdf` | main figure, benchmark panel | import, `load_sofa`, grid at 8 threads: wall time and peak RSS, ricu vs pricu per dataset |
 | `out/bench_detail.pdf` | supplement | all workloads; 8 and 1 threads; pricu 8 threads + 4 workers |
 | `out/parity_matrix.pdf` | supplement | concepts x datasets, concept loading and per-stay grid, from the validation JUnit XML |
-| `out/bench_time.tex`, `bench_memory.tex` | supplement | mean ± SD per dataset x workload x setting, ratios, stock ricu |
+| `out/bench_time.tex`, `bench_memory.tex` | supplement | mean ± SD per dataset x workload x setting, ratios |
 | `out/bench_machine.tex` | supplement | full machine and software record |
 | `out/parity_summary.tex` | main text or supplement | parity outcomes per dataset |
 
