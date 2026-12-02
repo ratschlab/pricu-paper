@@ -107,7 +107,7 @@ def plot_overlay(hists: dict, cfg: dict, path: Path) -> None:
     if order:
         fig.legend([legend[label] for label in order], order, loc="outside upper center",
                    ncol=len(order), frameon=False)
-    fig.savefig(path)
+    fig.savefig(path, metadata=style.metadata(path))
     plt.close(fig)
 
 
@@ -127,7 +127,7 @@ def plot_by_source(found: dict, cfg: dict, path: Path) -> None:
     for i, ccfg in enumerate(concepts.values()):
         for j in range(len(sources)):
             label_axes(axes[i, j], ccfg, y=j == 0)
-    fig.savefig(path)
+    fig.savefig(path, metadata=style.metadata(path))
     plt.close(fig)
 
 

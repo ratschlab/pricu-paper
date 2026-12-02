@@ -230,7 +230,7 @@ def plot_main(run: br.Run, path: Path) -> bool:
     legend(fig, MAIN_SERIES, notes)
     footer(fig, run, "8 threads, pricu n_workers = 1; ricu import stock, load and grid patched",
            notes)
-    fig.savefig(path, dpi=200)
+    fig.savefig(path, dpi=200, metadata=style.metadata(path))
     plt.close(fig)
     return True
 
@@ -256,7 +256,7 @@ def plot_detail(run: br.Run, path: Path) -> bool:
     legend(fig, DETAIL_SERIES, notes)
     footer(fig, run, "threads = POLARS_MAX_THREADS (pricu), data.table/fst/readr threads (ricu); "
            "ricu import stock, load and grid patched", notes)
-    fig.savefig(path, dpi=200)
+    fig.savefig(path, dpi=200, metadata=style.metadata(path))
     plt.close(fig)
     return True
 

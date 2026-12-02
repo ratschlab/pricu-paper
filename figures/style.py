@@ -7,7 +7,14 @@ Colours were checked with a colour-vision-deficiency validator (adjacent pairs
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import seaborn as sns
+
+def metadata(path: Path) -> dict | None:
+    """savefig metadata: PDFs without a creation date, so that a rerun gives the same file."""
+    return {"CreationDate": None} if Path(path).suffix.lower() == ".pdf" else None
+
 
 # One colour per dataset family (a demo takes its parent's), in this fixed order.
 FAMILY_COLOURS = {

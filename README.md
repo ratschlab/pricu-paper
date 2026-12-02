@@ -1,13 +1,15 @@
 # pricu-paper
 
-Draft skeleton (2026-11-24). No code yet; the layout and method below are proposals, still open for decisions.
+Code for the benchmark campaign, the distribution aggregates, the figures and the tables. pricu is not tagged yet:
+the committed aggregates and figures come from the release tree, and the final benchmark numbers will come from the
+tagged version (see Status).
 
 ## Purpose
 Everything needed to reproduce the benchmark, figures and tables of the pricu Application Note that does not belong
 in the pricu package itself:
 
 - the ricu-vs-pricu head-to-head (import time, concept loading time, per-stay grid extraction time, peak memory per
-  stage) on MIMIC-III, MIMIC-IV 2.2, eICU, HiRID, AmsterdamUMCdb and the three open demos;
+  stage) on MIMIC-III, MIMIC-IV 2.2, eICU, HiRID and AmsterdamUMCdb (full datasets only);
 - the paper figures (distributions of SOFA, heart rate and creatinine across datasets; benchmark; parity matrix);
 - the paper tables.
 
@@ -15,48 +17,57 @@ It pins one pricu version. The Python side of the benchmark and the measuring co
 `benchmarks/` folder, so the measurement code exists once. Only the R stage scripts live here.
 The repository is archived on Zenodo with the manuscript.
 
-## Planned layout
+## Layout
 ```
-external/pricu/        git submodule at the pinned pricu tag (benchmarks/, tests/comparison/r_scripts/)
 env/                   pinned Python requirements; R env = pricu's setup_ricu_env.sh (R 4.3.3, CRAN ricu 0.6.3)
-config/                sources and limits; distributions.json (concepts, partitions, KDE, small-cell threshold);
-                       paths.example.json (real paths stay in a git-ignored paths.local.json)
+config/                bench.json (sources, workloads, settings, repeats, limits); distributions.json (concepts,
+                       partitions, KDE, small-cell threshold); paths.example.json, bench_paths.example.json (real
+                       paths stay in the git-ignored *.local.json)
 bench/
-  run_campaign.py      job list, one job at a time, resume, limits; measures both tools with pricu's measure.py
+  run_campaign.py      job list, one job at a time, resume, time and memory limits; measures both tools with
+                       pricu's measure.py (see bench/README.md)
   r/                   bench_import.R, bench_load.R, bench_grid.R (thin; same workloads.json as the Python side)
-  guard.sh             timeout and memory cap for one job
 figures/
   safe_hist.py         only writer of aggregate files; enforces the small-cell rule
+  get_demos.py         downloads and imports the open demos with pricu
   make_aggregates.py   needs imported data; writes results/aggregates/ through safe_hist
   make_parity.py       validation JUnit XML -> results/parity/parity_matrix.csv (outcomes only)
   bench_results.py     reads one benchmark run for the plot and table scripts
   plot_*.py            read results/ only, never data: distributions, bench, parity
 tables/make_tables.py  benchmark time/memory, machine record and parity tables (LaTeX)
 results/
-  bench/<machine-id>/<run-date>/*.json
+  bench/<machine-id>/<run-name>/<tool>_<source>.json   (from the tagged version; none committed yet)
   aggregates/<set>/<source>_hist.csv, <source>_kde.csv    set = full | demo
   parity/parity_matrix.csv
-  provenance.json
 out/                   figure PDFs and table .tex of the archived version
-tests/                 safe_hist on synthetic data; small-cell scan of results/; JSON schema
+tests/                 safe_hist on synthetic data; small-cell scan of results/; campaign and plots on fixtures
 Makefile               demo | bench | aggregates | parity | figures | tables | check
 ```
+Planned: the git submodule `external/pricu/` at the pinned tag (for `benchmarks/` and the ricu harness scripts);
+until the tag exists, `config/bench_paths.local.json` points at a pricu checkout.
 
 ## Two ways to run it
-- **Demo path (anyone):** `make demo` downloads the three open demos, imports them with both tools, runs every
-  workload and draws all figures from the demo results.
-- **Full path (credentialed data):** point `config/paths.local.json` at the raw files and the pricu imports, then
-  `make bench`, `make aggregates SET=full` (or `SOURCES=mimic`, one source at a time), `make figures`,
-  `make tables`. The committed `results/` are from this path.
+- **Demo path (anyone):** `make demo` downloads the three open demos (MIMIC-III, MIMIC-IV and eICU), imports them
+  with pricu, writes the demo aggregates, draws the figures, writes the tables from whatever is in `results/`, and
+  runs the checks. The demos are not benchmarked: they are too small to say anything about speed.
+- **Full path (credentialed data):** point `config/paths.local.json` at the pricu imports and
+  `config/bench_paths.local.json` at the raw files, both imports and the R environment, then
+  `make bench BENCH_ID=<machine label>` (`RUN_NAME=<name>` resumes a run, `SOURCES=...` limits it),
+  `make aggregates SET=full` (or `SOURCES=mimic`, one source at a time), `make figures`, `make tables`.
+  The committed `results/` are from this path.
 
-Python environment: `env/requirements.txt`. Until pricu is on PyPI, a pricu release tree is put on the path (see the
+Python environment: `env/requirements.txt` (psutil for the campaign's memory cap). Until pricu is on PyPI, a pricu release tree is put on the path (see the
 comments in that file). `make check` runs the tests, including the small-cell scan of `results/`.
 
 ## Method in short
 - Same machine and raw files; each tool imports with its own importer (ricu to fst, pricu to Parquet).
 - One fresh process per stage (import, load, grid); import is measured separately.
 - Wall time and peak resident memory per stage process; median and min–max over repeats.
-- Threads: 1 and 8 for both tools (Polars; data.table and fst on the R side), stated with every number.
+- Full datasets only; the demos are not benchmarked (the campaign runs them only with `--smoke`, as a functional
+  test that writes nothing to `results/`).
+- Threads: 8 vs 8 (headline) and 1 vs 1 for both tools (Polars; data.table, fst and readr on the R side), each with
+  `n_workers=1`; plus a pricu-only row with 8 threads and `n_workers=4`. Stated with every number.
+- Repeats: 3 per job, 1 for a ricu import (hours).
 - ricu 0.6.3 from CRAN with the in-memory corrections of the pricu comparison harness (validated reference); stock
   ricu as a sensitivity row; import always stock.
 - A job that exceeds its time or memory limit is reported as such (`> limit`), never left out.
@@ -88,10 +99,13 @@ Whiskers are min–max; n is stated, and n = 1 (ricu import) has no whisker. The
   demos are open (ODbL).
 
 ## Status
-- [ ] pricu `benchmarks/` merged and tagged
-- [ ] skeleton + R stage scripts, end-to-end on demos
-- [ ] calibration run (demos + one full source)
-- [x] aggregates and distribution figures (run on the demos; full sources pending)
+- [x] pricu `benchmarks/` merged
+- [ ] pricu tagged (then `external/pricu/` as a submodule)
+- [x] R stage scripts and campaign runner; functional smoke test on a demo
+- [x] calibration run on full MIMIC-III, both tools (demos not benchmarked)
+- [x] aggregates and distribution figures, demos and all five full datasets (release tree, before the tag)
+- [x] `make demo` end to end
+- [x] pre-tag rehearsal of the campaign on the other four full datasets (261 jobs ok, none over a limit; not committed)
 - [ ] full campaign on the tagged pricu version
 - [x] benchmark and parity figures and tables (tested on synthetic results; previews from the calibration run)
 - [ ] figures and tables handed to the manuscript
