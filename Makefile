@@ -38,5 +38,5 @@ demo:
 
 bench:
 	@test -n "$(BENCH_ID)" || { echo "make bench: set BENCH_ID=<machine label>, e.g. BENCH_ID=m3ultra-256g"; exit 1; }
-	$(PYTHON) bench/run_campaign.py --id $(BENCH_ID) $(if $(RUN_NAME),--run-name '$(RUN_NAME)') \
+	env -u POLARS_MAX_THREADS $(PYTHON) bench/run_campaign.py --id $(BENCH_ID) $(if $(RUN_NAME),--run-name '$(RUN_NAME)') \
 		$(if $(SOURCES),--sources $(SOURCES)) $(BENCH_ARGS)
