@@ -21,6 +21,7 @@ parity:
 	$(PYTHON) -m figures.make_parity $(JUNIT) --tag $(TAG)
 
 figures:
+	$(PYTHON) -m figures.plot_pipeline
 	$(PYTHON) -m figures.plot_distributions
 	$(PYTHON) -m figures.plot_bench
 	$(PYTHON) -m figures.plot_parity
