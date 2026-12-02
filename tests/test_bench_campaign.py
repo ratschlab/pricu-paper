@@ -198,3 +198,24 @@ def test_check_run():
     with pytest.warns(UserWarning):
         rc.check_run(imp, run)
     assert run["detail"]["check_failed"] == ["tables"]
+
+
+def test_jobs_run_in_utc(tmp_path, monkeypatch):
+    # ricu's MIMIC-IV patient origin depends on the local time zone: every measured
+    # process gets TZ=UTC, whatever the caller has, for both tools.
+    from types import SimpleNamespace
+
+    monkeypatch.setenv("TZ", "Europe/Zurich")
+    stub = SimpleNamespace(
+        paths={"sources": {"mimic": {"raw": str(tmp_path), "pricu": str(tmp_path),
+                                     "ricu": str(tmp_path)}}},
+        python="python", rscript="Rscript", r_scripts=tmp_path,
+        workloads_file=tmp_path / "workloads.json", workloads={"load_hr": {"interval_h": 1}},
+    )
+    for i, tool in enumerate(("pricu", "ricu")):
+        job = rc.Job("mimic", tool, "load_hr", "load", "default", 8, 1,
+                     None if tool == "pricu" else "stock", 0)
+        job_dir = tmp_path / f"job{i}"
+        job_dir.mkdir()
+        _, env, _ = rc.Campaign.command(stub, job, job_dir)
+        assert env["TZ"] == rc.JOB_TZ == "UTC"

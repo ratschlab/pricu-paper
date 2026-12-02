@@ -85,6 +85,11 @@ the run, outside the measurement, from Parquet footers (pricu) and fst metadata 
   them, writing a small provenance file), which takes well under a second.
 - ricu is loaded with `RICU_SRC_LOAD=""`, so it attaches only the benchmarked source (inside
   `attach_s`), as pricu does.
+- Every job, and the campaign itself, runs with `TZ=UTC`: ricu builds the MIMIC-IV
+  patient-level time origin in the local time zone, so R must not depend on the machine's
+  setting. The result files record it as `settings.tz`. The `m3ultra-256g` ricu files of
+  `prerelease-full` were measured before this (local time); their workloads work at ICU stay
+  level, which the patient origin does not affect.
 - Inputs are read once before the first job of a source and tool in a session (warm page
   cache), not before every job. `--no-warm` skips this.
 - Within a cell the tools alternate, and which one goes first flips with each repeat.
