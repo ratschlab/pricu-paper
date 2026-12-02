@@ -6,7 +6,7 @@
     out/bench_summary.csv   every cell in long form (for the numbers in the text)
     out/parity_summary.tex  parity outcomes per source, from results/parity/parity_matrix.csv
 
-Cells: median (min--max) over the repeats; n is marked where it differs from the rest of
+Cells: mean +- SD over the repeats; n is marked where it differs from the rest of
 the table. A job that hit a limit is printed as "> value"; ratios are then bounds.
 
     python -m tables.make_tables [--run results/bench/<id>/<run>]
@@ -78,11 +78,12 @@ def fmt_value(cell: br.Cell, metric: str, common_n: int) -> str:
         if cell.n_limit < cell.n:
             text += f" ({cell.n_limit}/{cell.n})"
     else:
-        div, unit = unit_of(metric, v.median)
-        d = decimals(v.median / div)
-        text = num(v.median / div, d)
-        if len(cell.ok) > 1:
-            text += f" ({num(v.lo / div, d)}--{num(v.hi / div, d)})"
+        mean = v.mean if v.mean is not None else v.median
+        div, unit = unit_of(metric, mean)
+        d = decimals(mean / div)
+        text = num(mean / div, d)
+        if v.sd is not None:
+            text += rf" $\pm$ {num(v.sd / div, d)}"
         text += f" {unit}"
         if cell.status == "partial":
             text += f" ({len(cell.ok)}/{cell.n} ok)"
@@ -93,6 +94,11 @@ def fmt_value(cell: br.Cell, metric: str, common_n: int) -> str:
     return text
 
 
+def _g(x: float | None, div: float = 1.0) -> str:
+    """4 significant digits, or empty."""
+    return "" if x is None else f"{x / div:.4g}"
+
+
 def ratio(a: br.Cell | None, b: br.Cell | None, metric: str) -> str:
     """ricu / pricu; a bound if one side hit a limit."""
     if a is None or b is None:
@@ -100,7 +106,7 @@ def ratio(a: br.Cell | None, b: br.Cell | None, metric: str) -> str:
     va, vb = a.value(metric), b.value(metric)
     if va is None or vb is None or (va.lower_bound and vb.lower_bound):
         return "--"
-    r = va.median / vb.median
+    r = (va.mean or va.median) / (vb.mean or vb.median)
     text = f"{r:.1f}" if r < 100 else f"{r:.0f}"
     if va.lower_bound:
         text = "$>$ " + text
@@ -120,7 +126,7 @@ def bench_table(run: br.Run, metric: str) -> str:
     n0 = common_n(run)
     what = "Wall time" if metric == "wall_s" else "Peak memory (resident set size)"
     reps = ("One run per cell unless marked." if n0 == 1
-            else f"Median (min--max) of $n = {n0}$ runs unless marked.")
+            else f"Mean $\\pm$ SD of $n = {n0}$ runs unless marked.")
     head = [
         r"\begin{table*}[p]",
         r"\centering\footnotesize",
@@ -268,8 +274,9 @@ def machine_table(run: br.Run) -> str:
 
 def summary_csv(run: br.Run, path: Path) -> None:
     fields = ["source", "tool", "workload", "setting", "variant", "n", "n_ok", "status",
-              "wall_s_median", "wall_s_min", "wall_s_max", "peak_rss_gb_median",
-              "peak_rss_gb_min", "peak_rss_gb_max", "lower_bound", "noisy", "rows"]
+              "wall_s_mean", "wall_s_sd", "wall_s_median", "wall_s_min", "wall_s_max",
+              "peak_rss_gb_mean", "peak_rss_gb_sd", "peak_rss_gb_median", "peak_rss_gb_min",
+              "peak_rss_gb_max", "lower_bound", "noisy", "rows"]
     with open(path, "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(fields)
@@ -278,9 +285,11 @@ def summary_csv(run: br.Run, path: Path) -> None:
             t, m = c.value("wall_s"), c.value("peak_rss_bytes")
             w.writerow([
                 c.source, c.tool, c.workload, c.setting, c.variant or "", c.n, len(c.ok), c.status,
-                *(("", "", "") if t is None else (f"{t.median:.4g}", f"{t.lo:.4g}", f"{t.hi:.4g}")),
-                *(("", "", "") if m is None else
-                  (f"{m.median / 1e9:.4g}", f"{m.lo / 1e9:.4g}", f"{m.hi / 1e9:.4g}")),
+                *(("",) * 5 if t is None else (
+                    _g(t.mean), _g(t.sd), f"{t.median:.4g}", f"{t.lo:.4g}", f"{t.hi:.4g}")),
+                *(("",) * 5 if m is None else (
+                    _g(m.mean, 1e9), _g(m.sd, 1e9), f"{m.median / 1e9:.4g}",
+                    f"{m.lo / 1e9:.4g}", f"{m.hi / 1e9:.4g}")),
                 int(c.status == "limit"), int(c.noisy), c.rows if c.rows is not None else "",
             ])
 

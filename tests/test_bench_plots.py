@@ -99,7 +99,14 @@ def test_plots_single_source(tmp_path):
     assert plot_bench.plot_main(run, tmp_path / "main.pdf")
 
 
-def test_n_note_marks_single_runs(run, tmp_path):
+def test_n_note_marks_single_runs(tmp_path):
+    # Every job has 3 repeats; a cell with one run (here: ricu imports whose other
+    # repeats are missing) is still marked and drawn without a whisker.
+    single = {
+        (s, "ricu", "import", st, "stock", r)
+        for s in SOURCES for st in ("default", "single") for r in (1, 2)
+    }
+    run = br.load_run(make_run(tmp_path / "m" / "r", SOURCES, SPECIAL, DROP | single))
     notes = plot_bench.new_notes()
     for wl in plot_bench.MAIN_WORKLOADS:
         plot_bench.draw(plot_bench.plt.figure().gca(), run, wl, "wall_s",
@@ -114,8 +121,8 @@ def test_bench_table(run):
     lines = {ln.split(" & ")[0] + "|" + ln.split(" & ")[1]: ln.removesuffix(r" \\").split(" & ")
              for ln in t.splitlines() if ln.count(" & ") >= 9}
     aumc = lines["AmsterdamUMCdb|Import"]
-    assert aumc[2] == "$>$ 12 h" and aumc[4].startswith("$>$ ")  # limit and ratio bound
-    assert "n=1" in lines["MIMIC-III|Import"][2]  # ricu import: one run
+    assert aumc[2] == "$>$ 12 h (1/3)" and aumc[4].startswith("$>$ ")  # limit and ratio bound
+    assert "n=" not in lines["MIMIC-III|Import"][2]  # ricu import: three runs, like the rest
     assert lines["MIMIC-III|Import"][9] == ""  # import is stock already
     assert any("(2/3 ok)" in ln for ln in t.splitlines() if "Load SOFA" in ln)
     assert any("not run" in ln for ln in t.splitlines() if "Per-stay grid" in ln)
