@@ -13,7 +13,7 @@ import seaborn as sns
 
 def metadata(path: Path) -> dict | None:
     """savefig metadata: PDFs without a creation date, so that a rerun gives the same file."""
-    return {"CreationDate": None} if Path(path).suffix == ".pdf" else None
+    return {"CreationDate": None} if Path(path).suffix.lower() == ".pdf" else None
 
 
 # One colour per dataset family (a demo takes its parent's), in this fixed order.
