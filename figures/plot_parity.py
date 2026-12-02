@@ -143,7 +143,7 @@ def plot(rows: list[dict], path: Path, parts: int = 2) -> None:
              f"pairs: {summary} (pass: a test passed and none failed). L: concept loading; "
              "G: per-stay grid (1 h, clipped to the stay).", ha="center", va="top",
              fontsize=4.5, color=MUTED)
-    fig.savefig(path, dpi=200)
+    fig.savefig(path, dpi=200, metadata=style.metadata(path))
     plt.close(fig)
 
 
