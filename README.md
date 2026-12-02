@@ -37,6 +37,12 @@ figures/
   bench_results.py     reads one benchmark run for the plot and table scripts
   plot_*.py            read results/ only, never data: distributions, bench, parity
 tables/make_tables.py  benchmark time/memory, machine record and parity tables (LaTeX)
+tables/make_coverage.py
+                       pricu concept dictionary -> results/coverage/ (configuration only, no data);
+                       checks datasets.csv against the configured download URLs
+tables/supplement.py   concept coverage, dataset and residual tables (LaTeX)
+tables/datasets.csv    dataset versions, DOIs, access and licence (curated, checked against the public pages)
+tables/residuals.csv   public residuals of the ricu comparison (curated; aggregate sizes only)
 results/
   bench/<machine-id>/<run-name>/<tool>_<source>.json
                        committed so far (pre-release, pricu untagged; the paper numbers come from the run on
@@ -44,9 +50,11 @@ results/
                        (rehearsal on miiv, eicu, hirid, aumc; all 261 jobs ok)
   aggregates/<set>/<source>_hist.csv, <source>_kde.csv    set = full | demo
   parity/parity_matrix.csv
+  coverage/concept_coverage.csv, coverage_summary.csv, provenance.json
+                       concepts x datasets from the concept dictionary of the pricu tree
 out/                   figure PDFs and table .tex of the archived version
 tests/                 safe_hist on synthetic data; small-cell scan of results/; campaign and plots on fixtures
-Makefile               demo | bench | aggregates | parity | figures | tables | check
+Makefile               demo | bench | aggregates | parity | coverage | figures | tables | supplement | check
 ```
 Planned: the git submodule `external/pricu/` at the pinned tag (for `benchmarks/` and the ricu harness scripts);
 until the tag exists, `config/bench_paths.local.json` points at a pricu checkout.
@@ -87,10 +95,21 @@ comments in that file). `make check` runs the tests, including the small-cell sc
 | `out/bench_time.tex`, `bench_memory.tex` | supplement | median (min–max) per dataset x workload x setting, ratios, stock ricu |
 | `out/bench_machine.tex` | supplement | full machine and software record |
 | `out/parity_summary.tex` | main text or supplement | parity outcomes per dataset |
+| `out/concept_coverage.tex` | supplement (long table) | every concept: category, unit, recursive, OMOP id and match, datasets with a mapping |
+| `out/concept_coverage_summary.tex` | supplement | concepts per category and per dataset |
+| `out/datasets.tex` | supplement | dataset versions, DOIs, access and licence |
+| `out/residuals.tex` | supplement (long table) | remaining differences to the ricu reference, by category, with size and status |
 
 Every benchmark figure and table states the machine (short form). A job that hit its time or memory limit is
 drawn as an open marker with an arrow at the value it reached and printed as `> value`; ratios are then bounds.
-Whiskers are min–max; n is stated, and n = 1 (ricu import) has no whisker. The tables need `booktabs`.
+Whiskers are min–max; n is stated, and n = 1 (ricu import) has no whisker. The tables need `booktabs`;
+the long tables also `longtable`. Generated table text (captions, residual wording) is a scaffold for the
+author to rewrite; open values print as `\PENDING{...}`.
+
+The concept tables come from the configuration alone: `make coverage PRICU=/path/to/pricu` (default
+`external/pricu`) rewrites `results/coverage/`, then `make supplement` (or `make tables`) writes the LaTeX.
+`tables/datasets.csv` and `tables/residuals.csv` are edited by hand; `make coverage` fails if a configured
+download URL names another version than `datasets.csv`.
 
 ## Data and privacy
 - No patient data in this repository. `results/` holds timings, row counts, statuses and binned aggregates only.

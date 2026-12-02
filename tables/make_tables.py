@@ -5,11 +5,14 @@
     out/bench_machine.tex   the full machine and software record of the run
     out/bench_summary.csv   every cell in long form (for the numbers in the text)
     out/parity_summary.tex  parity outcomes per source, from results/parity/parity_matrix.csv
+    out/concept_coverage*.tex, datasets.tex, residuals.tex
+                            concepts, datasets and residuals (tables/supplement.py)
 
 Cells: median (min--max) over the repeats; n is marked where it differs from the rest of
 the table. A job that hit a limit is printed as "> value"; ratios are then bounds.
 
     python -m tables.make_tables [--run results/bench/<id>/<run>]
+    python -m tables.supplement           (only the concept, dataset and residual tables)
 """
 
 from __future__ import annotations
@@ -21,6 +24,7 @@ from pathlib import Path
 
 from figures import bench_results as br
 from figures.plot_bench import fmt_gb, fmt_time
+from tables import supplement
 
 COLUMNS = [  # (tool, setting, variant) ; variant "headline" = stock import, patched load/grid
     ("ricu", "default", "headline"),
@@ -338,6 +342,7 @@ def main() -> None:
     else:
         written.append(args.out_dir / "parity_summary.tex")
         written[-1].write_text(parity)
+    written += supplement.write_all(args.out_dir)
     for p in written:
         print(f"wrote {p}")
 

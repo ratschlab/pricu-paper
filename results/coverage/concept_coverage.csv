@@ -1,0 +1,122 @@
+concept,category,description,type,unit,levels,recursive,components,omop_concept_id,omop_vocabulary,omop_code,omop_name,omop_match,mimic,miiv,eicu,hirid,aumc,mimic_demo,miiv_demo,eicu_demo
+dbp,vitals,diastolic blood pressure,numeric,mmHg | mm Hg,,0,,4154790,SNOMED,271650006,Diastolic blood pressure,exact,items,items,items,items,items,items,items,items
+etco2,vitals,endtidal CO2,numeric,mmHg | mm Hg,,0,,4353940,SNOMED,250790007,End tidal carbon dioxide partial pressure,exact,items,items,,items,items,items,items,
+hr,vitals,heart rate,numeric,bpm | /min,,0,,3027018,LOINC,8867-4,Heart rate,exact,items,items,items,items,items,items,items,items
+map,vitals,mean arterial pressure,numeric,mmHg | mm Hg,,0,,4239021,SNOMED,6797001,Mean blood pressure,exact,items,items,items,items,items,items,items,items
+sbp,vitals,systolic blood pressure,numeric,mmHg | mm Hg,,0,,4152194,SNOMED,271649006,Systolic blood pressure,exact,items,items,items,items,items,items,items,items
+temp,vitals,temperature,numeric,C | °C,,0,,4302666,SNOMED,386725007,Body temperature,exact,items,items,items,items,items,items,items,items
+ett_gcs,respiratory,tracheostomy,"logical, window",,,0,,4097216,SNOMED,26412008,Endotracheal tube,related,items,items,items,items,items,items,items,items
+mech_vent,respiratory,mechanical ventilation windows,"factor, window",,invasive | noninvasive,0,,4230167,SNOMED,40617009,Artificial ventilation,exact,,items,,items,items,,items,
+o2sat,respiratory,oxygen saturation,numeric,% | % Sat.,,0,,4011919,SNOMED,103228002,Hemoglobin saturation with oxygen,exact,items,items,items,items,items,items,items,items
+pafi,respiratory,Horowitz index,derived,,,1,po2 fio2,3029880,LOINC,50982-8,Horowitz index in Blood,exact,derived,derived,derived,derived,derived,derived,derived,derived
+resp,respiratory,respiratory rate,numeric,insp/min | /min,,0,,4313591,SNOMED,86290005,Respiratory rate,exact,items,items,items,items,items,items,items,items
+safi,respiratory,SaO2/FiO2,derived,,,1,o2sat fio2,,,,,none,derived,derived,derived,derived,derived,derived,derived,derived
+sao2,respiratory,arterial oxygen saturation,numeric,% | % Sat.,,0,,40483579,SNOMED,442476006,Arterial oxygen saturation,exact,items,items,items,items,items,items,items,items
+spo2,respiratory,oxygen saturation,numeric,% | % Sat.,,0,,4196147,SNOMED,431314004,Peripheral oxygen saturation,exact,items,items,items,items,items,items,items,items
+supp_o2,respiratory,supplemental oxygen,derived,,,1,vent_ind fio2,36304401,LOINC,88658-0,Use of supplemental oxygen,exact,derived,derived,derived,derived,derived,derived,derived,derived
+vent_end,respiratory,ventilation end,logical,,,0,,4148972,SNOMED,309812005,Extubation of trachea,related,items,,items,,,items,,items
+vent_ind,respiratory,ventilation durations,"derived, window",,,1,vent_start vent_end mech_vent,4230167,SNOMED,40617009,Artificial ventilation,exact,derived,derived,derived,derived,derived,derived,derived,derived
+vent_start,respiratory,ventilation start,logical,,,0,,4230167,SNOMED,40617009,Artificial ventilation,broader,items,,items,,,items,,items
+be,blood gas,base excess,numeric,mEq/L | mmol/l,,0,,4284393,SNOMED,67487000,"Delta base, blood",exact,items,items,items,items,items,items,items,items
+cai,blood gas,calcium ionized,numeric,mmol/L,,0,,46272910,SNOMED,711359007,Measurement of ionized calcium in blood specimen,exact,items,items,items,items,items,items,items,items
+fio2,blood gas,fraction of inspired oxygen,numeric,%,,0,,4353936,SNOMED,250774007,Inspired oxygen concentration,exact,items,items,items,items,items,items,items,items
+hbco,blood gas,carboxyhemoglobin,numeric,,,0,,4056787,SNOMED,19821003,Carboxyhemoglobin measurement,exact,,,items,items,items,,,items
+lact,blood gas,lactate,numeric,mmol/L,,0,,4213582,SNOMED,3926003,Lactic acid measurement,exact,items,items,items,items,items,items,items,items
+methb,blood gas,methemoglobin,numeric,%,,0,,4204561,SNOMED,54937007,"Methemoglobin measurement, quantitative",exact,items,items,items,items,items,items,items,items
+pco2,blood gas,CO2 partial pressure,numeric,mmHg | mm Hg,,0,,4097882,SNOMED,250564007,Measurement of partial pressure of carbon dioxide in blood,exact,items,items,items,items,items,items,items,items
+ph,blood gas,pH of blood,numeric,,,0,,4215028,SNOMED,81065003,pH measurement,broader,items,items,items,items,items,items,items,items
+po2,blood gas,O2 partial pressure,numeric,mmHg | mm Hg,,0,,4094581,SNOMED,250546000,Measurement of partial pressure of oxygen in blood,exact,items,items,items,items,items,items,items,items
+tco2,blood gas,totcal CO2,numeric,mEq/L,,0,,4193415,SNOMED,391396001,Blood total carbon dioxide (calculated),exact,items,items,items,,,items,items,items
+alb,chemistry,albumin,numeric,g/dL,,0,,4017497,SNOMED,104485008,"Albumin measurement, serum",exact,items,items,items,items,items,items,items,items
+alp,chemistry,alkaline phosphatase,numeric,IU/L | U/l,,0,,4230636,SNOMED,88810008,Alkaline phosphatase measurement,exact,items,items,items,items,items,items,items,items
+alt,chemistry,alanine aminotransferase,numeric,IU/L | U/l,,0,,4146380,SNOMED,34608000,Alanine aminotransferase measurement,exact,items,items,items,items,items,items,items,items
+ast,chemistry,aspartate aminotransferase,numeric,IU/L | U/l,,0,,4263457,SNOMED,45896001,Aspartate aminotransferase measurement,exact,items,items,items,items,items,items,items,items
+bicar,chemistry,bicarbonate,numeric,mEq/L | mmol/l,,0,,4194291,SNOMED,312471006,Blood bicarbonate measurement,exact,items,items,items,items,items,items,items,items
+bili,chemistry,total bilirubin,numeric,mg/dL,,0,,4118986,SNOMED,302787001,Bilirubin measurement,exact,items,items,items,items,items,items,items,items
+bili_dir,chemistry,bilirubin direct,numeric,mg/dL,,0,,4216632,SNOMED,39748002,"Bilirubin, direct measurement",exact,items,items,items,items,items,items,items,items
+bun,chemistry,blood urea nitrogen,numeric,mg/dL,,0,,4017361,SNOMED,105011006,Blood urea nitrogen measurement,exact,items,items,items,items,items,items,items,items
+ca,chemistry,calcium,numeric,mg/dL,,0,,4216722,SNOMED,71878006,Calcium measurement,exact,items,items,items,items,items,items,items,items
+ck,chemistry,creatine kinase,numeric,IU/L | U/l,,0,,4265595,SNOMED,397798009,Creatine kinase measurement,exact,items,items,items,items,items,items,items,items
+ckmb,chemistry,creatine kinase MB,numeric,ng/mL,,0,,4017058,SNOMED,104613001,Creatine kinase MB measurement,exact,items,items,items,items,items,items,items,items
+cl,chemistry,chloride,numeric,mEq/L | mmol/l,,0,,4188066,SNOMED,46511006,Chloride measurement,exact,items,items,items,items,items,items,items,items
+crea,chemistry,creatinine,numeric,mg/dL,,0,,4013964,SNOMED,113075003,"Creatinine measurement, serum",exact,items,items,items,items,items,items,items,items
+crp,chemistry,C-reactive protein,numeric,mg/L,,0,,4208414,SNOMED,55235003,C-reactive protein measurement,exact,items,items,items,items,items,items,items,items
+glu,chemistry,glucose,numeric,mg/dL,,0,,4144235,SNOMED,33747003,"Glucose measurement, blood",exact,items,items,items,items,items,items,items,items
+k,chemistry,potassium,numeric,mEq/L | mmol/l,,0,,4207483,SNOMED,312468003,Blood potassium measurement,exact,items,items,items,items,items,items,items,items
+mg,chemistry,magnesium,numeric,mg/dL,,0,,4243005,SNOMED,38151008,Magnesium measurement,exact,items,items,items,items,items,items,items,items
+na,chemistry,sodium,numeric,mEq/L | mmol/l,,0,,4208938,SNOMED,312469006,"Sodium measurement, blood",exact,items,items,items,items,items,items,items,items
+phos,chemistry,phosphate,numeric,mg/dL,,0,,4017907,SNOMED,104866001,Phosphate measurement,exact,items,items,items,items,items,items,items,items
+tnt,chemistry,troponin t,numeric,ng/mL,,0,,4005525,SNOMED,121871002,Troponin T measurement,exact,items,items,items,items,items,items,items,items
+tri,chemistry,troponin I,numeric,ng/mL,,0,,4007805,SNOMED,121870001,Troponin I measurement,exact,items,items,items,,,items,items,items
+basos,hematology,basophils,numeric,%,,0,,3022096,LOINC,30180-4,Basophils/100 leukocytes in Blood,exact,items,items,items,,items,items,items,items
+bnd,hematology,band form neutrophils,numeric,%,,0,,3004809,LOINC,26508-2,Band form neutrophils/100 leukocytes in Blood,exact,items,items,items,items,items,items,items,items
+eos,hematology,eosinophils,numeric,%,,0,,3006504,LOINC,26450-7,Eosinophils/100 leukocytes in Blood,exact,items,items,items,,items,items,items,items
+esr,hematology,erythrocyte sedimentation rate,numeric,mm/hr | mm/1h,,0,,4212065,SNOMED,416838001,Erythrocyte sedimentation rate measurement,exact,items,items,,items,items,items,items,
+fgn,hematology,fibrinogen,numeric,mg/dL,,0,,4094436,SNOMED,250346004,Fibrinogen measurement,exact,items,items,items,items,items,items,items,items
+hba1c,hematology,Hemoglobin A1C,numeric,%,,0,,4184637,SNOMED,43396009,Hemoglobin A1c measurement,exact,items,items,,,items,items,items,
+hct,hematology,hematocrit,numeric,%,,0,,4151358,SNOMED,28317006,Hematocrit determination,exact,items,items,items,,items,items,items,items
+hgb,hematology,hemoglobin,numeric,g/dL,,0,,4153000,SNOMED,271026005,Hemoglobin level estimation,exact,items,items,items,items,items,items,items,items
+inr_pt,hematology,prothrombin time/international normalized ratio,numeric,,,0,,4306239,SNOMED,165581004,International normalized ratio,exact,items,items,items,items,items,items,items,items
+lymph,hematology,lymphocytes,numeric,%,,0,,3002030,LOINC,26478-8,Lymphocytes/100 leukocytes in Blood,exact,items,items,items,items,items,items,items,items
+mch,hematology,mean corpuscular hemoglobin,numeric,pg,,0,,4182871,SNOMED,54706004,Mean corpuscular hemoglobin determination,exact,items,items,items,items,items,items,items,items
+mchc,hematology,mean corpuscular hemoglobin concentration,numeric,%,,0,,4290193,SNOMED,37254006,Mean corpuscular hemoglobin concentration determination,exact,items,items,items,items,items,items,items,items
+mcv,hematology,mean corpuscular volume,numeric,fL,,0,,4016239,SNOMED,104133003,Erythrocyte mean corpuscular volume determination,exact,items,items,items,items,items,items,items,items
+neut,hematology,neutrophils,numeric,%,,0,,3018010,LOINC,26511-6,Neutrophils/100 leukocytes in Blood,exact,items,items,items,items,items,items,items,items
+plt,hematology,platelet count,numeric,K/uL | G/l,,0,,4267147,SNOMED,61928009,Platelet count,exact,items,items,items,items,items,items,items,items
+pt,hematology,prothrombine time,numeric,sec,,0,,4245261,SNOMED,396451008,Prothrombin time,exact,items,items,items,,items,items,items,items
+ptt,hematology,partial thromboplastin time,numeric,sec,,0,,4175016,SNOMED,42525009,"Partial thromboplastin time, activated",exact,items,items,items,items,items,items,items,items
+rbc,hematology,red blood cell count,numeric,m/uL,,0,,4030871,SNOMED,14089001,Red blood cell count,exact,items,items,items,,items,items,items,items
+rdw,hematology,erythrocyte distribution width,numeric,%,,0,,4281085,SNOMED,66842004,Red cell distribution width determination,exact,items,items,items,,items,items,items,items
+wbc,hematology,white blood cell count,numeric,K/uL | G/l,,0,,4298431,SNOMED,767002,White blood cell count,exact,items,items,items,items,items,items,items,items
+avpu,neurological,AVPU scale,derived,,,1,gcs,40493498,SNOMED,449159002,AVPU - alert voice pain unresponsive scale,exact,derived,derived,derived,derived,derived,derived,derived,derived
+egcs,neurological,GCS eye,numeric,,,0,,3016335,LOINC,9267-6,Glasgow coma score eye opening,exact,items,items,items,items,items,items,items,items
+gcs,neurological,Glasgow coma scale (non-sedated),derived,,,1,egcs mgcs vgcs tgcs ett_gcs,3032652,LOINC,35088-4,Glasgow coma scale,exact,derived,derived,derived,derived,derived,derived,derived,derived
+mgcs,neurological,GCS motor,numeric,,,0,,3008223,LOINC,9268-4,Glasgow coma score motor,exact,items,items,items,items,items,items,items,items
+rass,neurological,Richmond agitation sedation scale,numeric,,,0,,36684829,SNOMED,457441000124102,Richmond Agitation-Sedation Scale,exact,items,items,items,items,items,items,items,items
+tgcs,neurological,GCS total,numeric,,,0,,3032652,LOINC,35088-4,Glasgow coma scale,exact,items,,items,,,items,,items
+vgcs,neurological,GCS verbal,numeric,,,0,,3009094,LOINC,9270-0,Glasgow coma score verbal,exact,items,items,items,items,items,items,items,items
+urine,output,urine output,numeric,mL,,0,,4264378,SNOMED,364202003,Measure of urine output,exact,items,items,items,items,items,items,items,items
+urine24,output,urine output per 24h,derived,,,1,urine,4191836,SNOMED,395060000,24 hour urine output,exact,derived,derived,derived,derived,derived,derived,derived,derived
+abx,medications,antibiotics,logical,,,0,,4085730,SNOMED,281789004,Antibiotic therapy,exact,items,items,items,items,items,items,items,items
+adh_rate,medications,vasopressin rate,numeric,units/min | U/min,,0,,1507835,RxNorm,11149,vasopressin (USP),broader,items,items,items,items,items,items,items,items
+cort,medications,corticosteroids,logical,,,0,,1243048,SNOMED,1290388005,Systemic corticosteroid therapy,exact,,,,items,items,,,
+dex,medications,dextrose (as D10),"numeric, window",ml/hr,,0,,1560524,RxNorm,4850,glucose,broader,items,items,items,items,items,items,items,items
+dobu60,medications,dobutamine administration for min 1h,derived,,,1,dobu_rate dobu_dur,1337720,RxNorm,3616,dobutamine,related,derived,derived,derived,derived,derived,derived,derived,derived
+dobu_dur,medications,dobutamine duration,numeric,,,0,,1337720,RxNorm,3616,dobutamine,related,items,items,items,items,items,items,items,items
+dobu_rate,medications,dobutamine rate,numeric,mcg/kg/min | mcgkgmin,,0,,1337720,RxNorm,3616,dobutamine,broader,items,items,items,items,items,items,items,items
+dopa_dur,medications,dopamine duration,numeric,,,0,,1337860,RxNorm,3628,dopamine,related,items,items,items,,items,items,items,items
+dopa_rate,medications,dopamine rate,numeric,mcg/kg/min | mcgkgmin,,0,,1337860,RxNorm,3628,dopamine,broader,items,items,items,,items,items,items,items
+epi_dur,medications,epinephrine duration,numeric,,,0,,1343916,RxNorm,3992,epinephrine,related,items,items,items,items,items,items,items,items
+epi_rate,medications,epinephrine rate,numeric,mcg/kg/min | mcgkgmin,,0,,1343916,RxNorm,3992,epinephrine,broader,items,items,items,items,items,items,items,items
+ins,medications,insulin,numeric,units/hr,,0,,42537007,SNOMED,736101003,Insulin infusion rate,exact,items,items,items,items,items,items,items,items
+norepi_dur,medications,norepinephrine duration,numeric,,,0,,1321341,RxNorm,7512,norepinephrine,related,items,items,items,items,items,items,items,items
+norepi_equiv,medications,norepinephrine equivalents,derived,,,1,epi_rate norepi_rate dopa_rate adh_rate phn_rate,3655896,SNOMED,870386000,Vasopressor therapy,related,derived,derived,derived,derived,derived,derived,derived,derived
+norepi_rate,medications,norepinephrine rate,numeric,mcg/kg/min | mcgkgmin,,0,,1321341,RxNorm,7512,norepinephrine,broader,items,items,items,items,items,items,items,items
+phn_rate,medications,phenylephrine rate,numeric,mcg/kg/min,,0,,1135766,RxNorm,8163,phenylephrine,broader,items,items,items,,,items,items,items
+vaso_ind,medications,vasopressor indicator,derived,,,1,dopa_dur norepi_dur dobu_dur epi_dur,3655896,SNOMED,870386000,Vasopressor therapy,exact,derived,derived,derived,derived,derived,derived,derived,derived
+samp,microbiology,body fluid sampling,logical,,,0,,4133843,SNOMED,127801007,Body fluid analysis,related,items,items,items,,items,items,items,items
+adm,demographics,patient admission type,"factor, static",,med | surg | other,0,,,,,,none,items,items,items,,items,items,items,items
+age,demographics,patient age,"numeric, static",years,,0,,4314456,SNOMED,424144002,Current chronological age,exact,items,items,items,items,items,items,items,items
+bmi,demographics,patient body mass index,"derived, static",,,1,weight height,4245997,SNOMED,60621009,Body mass index,exact,derived,derived,derived,derived,derived,derived,derived,derived
+height,demographics,patient height,"numeric, static",cm,,0,,607590,SNOMED,1153637007,Body height,exact,items,items,items,items,items,items,items,items
+sex,demographics,patient sex,"factor, static",,Female | Male,0,,37116947,SNOMED,734000001,Biological sex (property),exact,items,items,items,items,items,items,items,items
+weight,demographics,patient weight,"numeric, static",kg,,0,,4099154,SNOMED,27113001,Body weight,exact,items,items,items,items,items,items,items,items
+death,outcome,in hospital mortality,logical,,,0,,4306655,SNOMED,419620001,Death,broader,items,items,items,items,items,items,items,items
+dopa60,outcome,dopamine administration for min 1h,derived,,,1,dopa_rate dopa_dur,1337860,RxNorm,3628,dopamine,related,derived,derived,derived,,derived,derived,derived,derived
+epi60,outcome,epinephrine administration for min 1h,derived,,,1,epi_rate epi_dur,1343916,RxNorm,3992,epinephrine,related,derived,derived,derived,derived,derived,derived,derived,derived
+los_hosp,outcome,hospital length of stay,"numeric, static",days,,0,,46236995,LOINC,78033-8,Hospital stay duration,exact,items,items,items,,,items,items,items
+los_icu,outcome,ICU length of stay,"numeric, static",days,,0,,44786856,LOINC,74200-7,Days in intensive care unit,related,items,items,items,items,items,items,items,items
+mews,outcome,modified early warning score,derived,,,1,sbp hr resp temp avpu,40492202,SNOMED,445661000,Modified early warning score scale,exact,derived,derived,derived,derived,derived,derived,derived,derived
+news,outcome,national early warning score,derived,,,1,resp o2sat supp_o2 temp sbp hr avpu,37159152,SNOMED,1287358002,National Early Warning Score,exact,derived,derived,derived,derived,derived,derived,derived,derived
+norepi60,outcome,norepinephrine administration for min 1h,derived,,,1,norepi_rate norepi_dur,1321341,RxNorm,7512,norepinephrine,related,derived,derived,derived,derived,derived,derived,derived,derived
+qsofa,outcome,quick SOFA score,derived,,,1,gcs sbp resp,1616732,LOINC,96791-9,Quick SOFA score SOFA.quick,exact,derived,derived,derived,derived,derived,derived,derived,derived
+sep3,outcome,sepsis-3 criterion,derived,,,1,sofa susp_inf,132797,SNOMED,91302008,Sepsis,exact,derived,derived,derived,derived,derived,derived,derived,derived
+sirs,outcome,systemic inflammatory response syndrome score,derived,,,1,temp hr resp pco2 wbc bnd,4140444,SNOMED,426929000,Systemic inflammatory response syndrome score,exact,derived,derived,derived,derived,derived,derived,derived,derived
+sofa,outcome,sequential organ failure assessment score,derived,,,1,sofa_resp sofa_coag sofa_liver sofa_cardio sofa_cns sofa_renal,1616852,LOINC,96790-1,SOFA Total Score,exact,derived,derived,derived,derived,derived,derived,derived,derived
+sofa_cardio,outcome,SOFA cardiovascular component,derived,,,1,map dopa60 norepi60 dobu60 epi60,1617534,LOINC,96826-3,Cardiovascular [Score] SOFA,exact,derived,derived,derived,derived,derived,derived,derived,derived
+sofa_cns,outcome,SOFA central nervous system component,derived,,,1,gcs,1616439,LOINC,96827-1,Central nervous system [Score] SOFA,exact,derived,derived,derived,derived,derived,derived,derived,derived
+sofa_coag,outcome,SOFA coagulation component,derived,,,1,plt,1616896,LOINC,96824-8,Coagulation [Score] SOFA,exact,derived,derived,derived,derived,derived,derived,derived,derived
+sofa_liver,outcome,SOFA liver component,derived,,,1,bili,1617043,LOINC,96825-5,Liver [Score] SOFA,exact,derived,derived,derived,derived,derived,derived,derived,derived
+sofa_renal,outcome,SOFA renal component,derived,,,1,crea urine24,1616355,LOINC,96828-9,Renal [Score] SOFA,exact,derived,derived,derived,derived,derived,derived,derived,derived
+sofa_resp,outcome,SOFA respiratory component,derived,,,1,pafi vent_ind,1616907,LOINC,96823-0,Respiration [Score] SOFA,exact,derived,derived,derived,derived,derived,derived,derived,derived
+susp_inf,outcome,suspected infection,derived,,,1,abx samp,43021378,SNOMED,473130003,Suspected infectious disease,exact,derived,derived,derived,derived,derived,derived,derived,derived

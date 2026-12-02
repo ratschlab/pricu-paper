@@ -1,0 +1,161 @@
+% AI scaffold -- rewrite: generated table text for the author to rewrite; not for submission.
+\providecommand{\PENDING}[1]{[PENDING: #1]}
+\begingroup\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{longtable}{lp{3.6cm}p{1.6cm}clccccc}
+\caption{Concepts of the pricu concept dictionary and the datasets that map them.}\label{tab:concept-coverage}\\
+\toprule
+Concept & Description & Unit & Rec. & OMOP & III & IV & eICU & HiRID & AUMC \\
+\midrule
+\endfirsthead
+\multicolumn{10}{l}{\emph{(continued)}}\\
+\toprule
+Concept & Description & Unit & Rec. & OMOP & III & IV & eICU & HiRID & AUMC \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\multicolumn{10}{l}{\textbf{Vitals}}\\
+\texttt{dbp} & diastolic blood pressure & mmHg &  & 4154790 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{etco2} & endtidal CO2 & mmHg &  & 4353940 & $\bullet$ & $\bullet$ &  & $\bullet$ & $\bullet$ \\
+\texttt{hr} & heart rate & bpm &  & 3027018 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{map} & mean arterial pressure & mmHg &  & 4239021 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{sbp} & systolic blood pressure & mmHg &  & 4152194 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{temp} & temperature & C &  & 4302666 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\addlinespace
+\multicolumn{10}{l}{\textbf{Respiratory}}\\
+\texttt{ett\_gcs} & tracheostomy &  &  & 4097216$^r$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{mech\_vent} & mechanical ventilation windows & invasive, noninvasive &  & 4230167 &  & $\bullet$ &  & $\bullet$ & $\bullet$ \\
+\texttt{o2sat} & oxygen saturation & \% &  & 4011919 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{pafi} & Horowitz index &  & yes & 3029880 & $\circ$ & $\circ$ & $\circ$ & $\circ$ & $\circ$ \\
+\texttt{resp} & respiratory rate & insp/min &  & 4313591 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{safi} & SaO2/FiO2 &  & yes & -- & $\circ$ & $\circ$ & $\circ$ & $\circ$ & $\circ$ \\
+\texttt{sao2} & arterial oxygen saturation & \% &  & 40483579 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{spo2} & oxygen saturation & \% &  & 4196147 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{supp\_o2} & supplemental oxygen &  & yes & 36304401 & $\circ$ & $\circ$ & $\circ$ & $\circ$ & $\circ$ \\
+\texttt{vent\_end} & ventilation end &  &  & 4148972$^r$ & $\bullet$ &  & $\bullet$ &  &  \\
+\texttt{vent\_ind} & ventilation durations &  & yes & 4230167 & $\circ$ & $\circ$ & $\circ$ & $\circ$ & $\circ$ \\
+\texttt{vent\_start} & ventilation start &  &  & 4230167$^b$ & $\bullet$ &  & $\bullet$ &  &  \\
+\addlinespace
+\multicolumn{10}{l}{\textbf{Blood gas}}\\
+\texttt{be} & base excess & mEq/L &  & 4284393 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{cai} & calcium ionized & mmol/L &  & 46272910 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{fio2} & fraction of inspired oxygen & \% &  & 4353936 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{hbco} & carboxyhemoglobin &  &  & 4056787 &  &  & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{lact} & lactate & mmol/L &  & 4213582 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{methb} & methemoglobin & \% &  & 4204561 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{pco2} & CO2 partial pressure & mmHg &  & 4097882 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{ph} & pH of blood &  &  & 4215028$^b$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{po2} & O2 partial pressure & mmHg &  & 4094581 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{tco2} & totcal CO2 & mEq/L &  & 4193415 & $\bullet$ & $\bullet$ & $\bullet$ &  &  \\
+\addlinespace
+\multicolumn{10}{l}{\textbf{Chemistry}}\\
+\texttt{alb} & albumin & g/dL &  & 4017497 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{alp} & alkaline phosphatase & IU/L &  & 4230636 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{alt} & alanine aminotransferase & IU/L &  & 4146380 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{ast} & aspartate aminotransferase & IU/L &  & 4263457 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{bicar} & bicarbonate & mEq/L &  & 4194291 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{bili} & total bilirubin & mg/dL &  & 4118986 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{bili\_dir} & bilirubin direct & mg/dL &  & 4216632 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{bun} & blood urea nitrogen & mg/dL &  & 4017361 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{ca} & calcium & mg/dL &  & 4216722 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{ck} & creatine kinase & IU/L &  & 4265595 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{ckmb} & creatine kinase MB & ng/mL &  & 4017058 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{cl} & chloride & mEq/L &  & 4188066 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{crea} & creatinine & mg/dL &  & 4013964 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{crp} & C-reactive protein & mg/L &  & 4208414 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{glu} & glucose & mg/dL &  & 4144235 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{k} & potassium & mEq/L &  & 4207483 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{mg} & magnesium & mg/dL &  & 4243005 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{na} & sodium & mEq/L &  & 4208938 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{phos} & phosphate & mg/dL &  & 4017907 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{tnt} & troponin t & ng/mL &  & 4005525 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{tri} & troponin I & ng/mL &  & 4007805 & $\bullet$ & $\bullet$ & $\bullet$ &  &  \\
+\addlinespace
+\multicolumn{10}{l}{\textbf{Hematology}}\\
+\texttt{basos} & basophils & \% &  & 3022096 & $\bullet$ & $\bullet$ & $\bullet$ &  & $\bullet$ \\
+\texttt{bnd} & band form neutrophils & \% &  & 3004809 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{eos} & eosinophils & \% &  & 3006504 & $\bullet$ & $\bullet$ & $\bullet$ &  & $\bullet$ \\
+\texttt{esr} & erythrocyte sedimentation rate & mm/hr &  & 4212065 & $\bullet$ & $\bullet$ &  & $\bullet$ & $\bullet$ \\
+\texttt{fgn} & fibrinogen & mg/dL &  & 4094436 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{hba1c} & Hemoglobin A1C & \% &  & 4184637 & $\bullet$ & $\bullet$ &  &  & $\bullet$ \\
+\texttt{hct} & hematocrit & \% &  & 4151358 & $\bullet$ & $\bullet$ & $\bullet$ &  & $\bullet$ \\
+\texttt{hgb} & hemoglobin & g/dL &  & 4153000 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{inr\_pt} & prothrombin time/international normalized ratio &  &  & 4306239 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{lymph} & lymphocytes & \% &  & 3002030 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{mch} & mean corpuscular hemoglobin & pg &  & 4182871 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{mchc} & mean corpuscular hemoglobin concentration & \% &  & 4290193 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{mcv} & mean corpuscular volume & fL &  & 4016239 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{neut} & neutrophils & \% &  & 3018010 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{plt} & platelet count & K/uL &  & 4267147 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{pt} & prothrombine time & sec &  & 4245261 & $\bullet$ & $\bullet$ & $\bullet$ &  & $\bullet$ \\
+\texttt{ptt} & partial thromboplastin time & sec &  & 4175016 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{rbc} & red blood cell count & m/uL &  & 4030871 & $\bullet$ & $\bullet$ & $\bullet$ &  & $\bullet$ \\
+\texttt{rdw} & erythrocyte distribution width & \% &  & 4281085 & $\bullet$ & $\bullet$ & $\bullet$ &  & $\bullet$ \\
+\texttt{wbc} & white blood cell count & K/uL &  & 4298431 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\addlinespace
+\multicolumn{10}{l}{\textbf{Neurological}}\\
+\texttt{avpu} & AVPU scale &  & yes & 40493498 & $\circ$ & $\circ$ & $\circ$ & $\circ$ & $\circ$ \\
+\texttt{egcs} & GCS eye &  &  & 3016335 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{gcs} & Glasgow coma scale (non-sedated) &  & yes & 3032652 & $\circ$ & $\circ$ & $\circ$ & $\circ$ & $\circ$ \\
+\texttt{mgcs} & GCS motor &  &  & 3008223 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{rass} & Richmond agitation sedation scale &  &  & 36684829 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{tgcs} & GCS total &  &  & 3032652 & $\bullet$ &  & $\bullet$ &  &  \\
+\texttt{vgcs} & GCS verbal &  &  & 3009094 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\addlinespace
+\multicolumn{10}{l}{\textbf{Output}}\\
+\texttt{urine} & urine output & mL &  & 4264378 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{urine24} & urine output per 24h &  & yes & 4191836 & $\circ$ & $\circ$ & $\circ$ & $\circ$ & $\circ$ \\
+\addlinespace
+\multicolumn{10}{l}{\textbf{Medications}}\\
+\texttt{abx} & antibiotics &  &  & 4085730 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{adh\_rate} & vasopressin rate & units/min &  & 1507835$^b$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{cort} & corticosteroids &  &  & 1243048 &  &  &  & $\bullet$ & $\bullet$ \\
+\texttt{dex} & dextrose (as D10) & ml/hr &  & 1560524$^b$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{dobu60} & dobutamine administration for min 1h &  & yes & 1337720$^r$ & $\circ$ & $\circ$ & $\circ$ & $\circ$ & $\circ$ \\
+\texttt{dobu\_dur} & dobutamine duration &  &  & 1337720$^r$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{dobu\_rate} & dobutamine rate & mcg/kg/min &  & 1337720$^b$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{dopa\_dur} & dopamine duration &  &  & 1337860$^r$ & $\bullet$ & $\bullet$ & $\bullet$ &  & $\bullet$ \\
+\texttt{dopa\_rate} & dopamine rate & mcg/kg/min &  & 1337860$^b$ & $\bullet$ & $\bullet$ & $\bullet$ &  & $\bullet$ \\
+\texttt{epi\_dur} & epinephrine duration &  &  & 1343916$^r$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{epi\_rate} & epinephrine rate & mcg/kg/min &  & 1343916$^b$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{ins} & insulin & units/hr &  & 42537007 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{norepi\_dur} & norepinephrine duration &  &  & 1321341$^r$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{norepi\_equiv} & norepinephrine equivalents &  & yes & 3655896$^r$ & $\circ$ & $\circ$ & $\circ$ & $\circ$ & $\circ$ \\
+\texttt{norepi\_rate} & norepinephrine rate & mcg/kg/min &  & 1321341$^b$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{phn\_rate} & phenylephrine rate & mcg/kg/min &  & 1135766$^b$ & $\bullet$ & $\bullet$ & $\bullet$ &  &  \\
+\texttt{vaso\_ind} & vasopressor indicator &  & yes & 3655896 & $\circ$ & $\circ$ & $\circ$ & $\circ$ & $\circ$ \\
+\addlinespace
+\multicolumn{10}{l}{\textbf{Microbiology}}\\
+\texttt{samp} & body fluid sampling &  &  & 4133843$^r$ & $\bullet$ & $\bullet$ & $\bullet$ &  & $\bullet$ \\
+\addlinespace
+\multicolumn{10}{l}{\textbf{Demographics}}\\
+\texttt{adm} & patient admission type & med, surg, other &  & -- & $\bullet$ & $\bullet$ & $\bullet$ &  & $\bullet$ \\
+\texttt{age} & patient age & years &  & 4314456 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{bmi} & patient body mass index &  & yes & 4245997 & $\circ$ & $\circ$ & $\circ$ & $\circ$ & $\circ$ \\
+\texttt{height} & patient height & cm &  & 607590 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{sex} & patient sex & Female, Male &  & 37116947 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{weight} & patient weight & kg &  & 4099154 & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\addlinespace
+\multicolumn{10}{l}{\textbf{Outcome}}\\
+\texttt{death} & in hospital mortality &  &  & 4306655$^b$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{dopa60} & dopamine administration for min 1h &  & yes & 1337860$^r$ & $\circ$ & $\circ$ & $\circ$ &  & $\circ$ \\
+\texttt{epi60} & epinephrine administration for min 1h &  & yes & 1343916$^r$ & $\circ$ & $\circ$ & $\circ$ & $\circ$ & $\circ$ \\
+\texttt{los\_hosp} & hospital length of stay & days &  & 46236995 & $\bullet$ & $\bullet$ & $\bullet$ &  &  \\
+\texttt{los\_icu} & ICU length of stay & days &  & 44786856$^r$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+\texttt{mews} & modified early warning score &  & yes & 40492202 & $\circ$ & $\circ$ & $\circ$ & $\circ$ & $\circ$ \\
+\texttt{news} & national early warning score &  & yes & 37159152 & $\circ$ & $\circ$ & $\circ$ & $\circ$ & $\circ$ \\
+\texttt{norepi60} & norepinephrine administration for min 1h &  & yes & 1321341$^r$ & $\circ$ & $\circ$ & $\circ$ & $\circ$ & $\circ$ \\
+\texttt{qsofa} & quick SOFA score &  & yes & 1616732 & $\circ$ & $\circ$ & $\circ$ & $\circ$ & $\circ$ \\
+\texttt{sep3} & sepsis-3 criterion &  & yes & 132797 & $\circ$ & $\circ$ & $\circ$ & $\circ$ & $\circ$ \\
+\texttt{sirs} & systemic inflammatory response syndrome score &  & yes & 4140444 & $\circ$ & $\circ$ & $\circ$ & $\circ$ & $\circ$ \\
+\texttt{sofa} & sequential organ failure assessment score &  & yes & 1616852 & $\circ$ & $\circ$ & $\circ$ & $\circ$ & $\circ$ \\
+\texttt{sofa\_cardio} & SOFA cardiovascular component &  & yes & 1617534 & $\circ$ & $\circ$ & $\circ$ & $\circ$ & $\circ$ \\
+\texttt{sofa\_cns} & SOFA central nervous system component &  & yes & 1616439 & $\circ$ & $\circ$ & $\circ$ & $\circ$ & $\circ$ \\
+\texttt{sofa\_coag} & SOFA coagulation component &  & yes & 1616896 & $\circ$ & $\circ$ & $\circ$ & $\circ$ & $\circ$ \\
+\texttt{sofa\_liver} & SOFA liver component &  & yes & 1617043 & $\circ$ & $\circ$ & $\circ$ & $\circ$ & $\circ$ \\
+\texttt{sofa\_renal} & SOFA renal component &  & yes & 1616355 & $\circ$ & $\circ$ & $\circ$ & $\circ$ & $\circ$ \\
+\texttt{sofa\_resp} & SOFA respiratory component &  & yes & 1616907 & $\circ$ & $\circ$ & $\circ$ & $\circ$ & $\circ$ \\
+\texttt{susp\_inf} & suspected infection &  & yes & 43021378 & $\circ$ & $\circ$ & $\circ$ & $\circ$ & $\circ$ \\
+\end{longtable}
+\par\smallskip\noindent $\bullet$: the dictionary has items for the dataset; $\circ$: derived (recursive) concept with at least one input mapped in the dataset. Rec.: recursive concept, computed from other concepts. Unit: the first of the accepted spellings. OMOP: standard concept id; $^b$ broader, $^r$ related concept, -- none. III, IV: MIMIC-III, MIMIC-IV; AUMC: AmsterdamUMCdb. Each demo maps the same concepts as its full dataset.
+\endgroup
