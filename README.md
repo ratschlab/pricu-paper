@@ -45,9 +45,8 @@ tables/datasets.csv    dataset versions, DOIs, access and licence (curated, chec
 tables/residuals.csv   public residuals of the ricu comparison (curated; aggregate sizes only)
 results/
   bench/<machine-id>/<run-name>/<tool>_<source>.json
-                       committed so far (pre-release, pricu untagged; the paper numbers come from the run on
-                       the tag): m3ultra-256g/calib-mimic (MIMIC-III calibration), m3ultra-256g/prerelease-full
-                       (rehearsal on miiv, eicu, hirid, aumc; all 261 jobs ok)
+                       m3ultra-256g/final: the paper's run (both tools, all five sources, three
+                       repeats per job; all 347 jobs ok)
   aggregates/<set>/<source>_hist.csv, <source>_kde.csv    set = full | demo
   parity/parity_matrix.csv
   coverage/concept_coverage.csv, coverage_summary.csv, provenance.json

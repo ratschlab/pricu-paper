@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "tool": "ricu",
- "created": "2026-11-27T12:34:55Z",
+ "created": "2026-12-02T13:52:21Z",
  "pricu": {
   "version": "0.1.0",
   "commit": null,
@@ -65,8 +65,8 @@
  },
  "code": {
   "paper": {
-   "commit": "a28d90e66aa0423b7b7907241dd7830cd0a48aab",
-   "dirty": false
+   "commit": "a0e6d2ede9c0771cec444ba57b3b2b4d0e3ed1f7",
+   "dirty": true
   },
   "bench_r": {
    "bench_grid.R": "067b1f7bc2d1812d",
@@ -76,7 +76,7 @@
    "probe.R": "919291bba1b7937b"
   },
   "runner": {
-   "run_campaign.py": "87b09784e6aaaee1"
+   "run_campaign.py": "4401a075862c160c"
   },
   "pricu_benchmarks": {
    "commit": "d07e0c051b92a1f23c622c8dea9197bcba1b2535",
@@ -116,12 +116,12 @@
    "l3_cache_bytes": null,
    "numa_nodes": 1,
    "ram_bytes": 274877906944,
-   "firmware": "20457.60.65.0.1"
+   "firmware": "20457.60.77.501.2"
   },
   "os": {
    "name": "macOS",
    "version": "27.3",
-   "build": "26C5035r",
+   "build": "26C5047e",
    "kernel": "27.3.0",
    "arch": "arm64"
   },
@@ -132,7 +132,7 @@
     "device_model": "APPLE SSD AP4096Z",
     "ssd": true,
     "total_bytes": 3996329328640,
-    "free_bytes": 312759222272
+    "free_bytes": 716254269440
    },
    "raw": {
     "fs_type": "apfs",
@@ -140,7 +140,7 @@
     "device_model": "APPLE SSD AP4096Z",
     "ssd": true,
     "total_bytes": 3996329328640,
-    "free_bytes": 312759218176
+    "free_bytes": 716254191616
    },
    "scratch": {
     "fs_type": "apfs",
@@ -148,32 +148,32 @@
     "device_model": "APPLE SSD AP4096Z",
     "ssd": true,
     "total_bytes": 3996329328640,
-    "free_bytes": 312759218176
+    "free_bytes": 716254236672
    }
   },
   "load": {
    "start": {
     "loadavg": [
-     3.03,
-     3.39,
-     2.89
+     3.22,
+     3.15,
+     3.82
     ],
-    "busy_cpus": 1.96,
+    "busy_cpus": 2.04,
     "usable_cpus": 32,
-    "mem_used_bytes": 24012341248,
-    "mem_available_bytes": 250865565696,
+    "mem_used_bytes": 103046070272,
+    "mem_available_bytes": 171831836672,
     "swap_used_bytes": 0
    },
    "end": {
     "loadavg": [
-     6.38,
-     4.81,
-     4.66
+     13.25,
+     10.31,
+     8.9
     ],
-    "busy_cpus": 2.66,
+    "busy_cpus": 4.96,
     "usable_cpus": 32,
-    "mem_used_bytes": 26844643328,
-    "mem_available_bytes": 248033263616,
+    "mem_used_bytes": 119819157504,
+    "mem_available_bytes": 155058749440,
     "swap_used_bytes": 0
    }
   },
@@ -216,7 +216,7 @@
    }
   },
   "repeats": {
-   "import": 1,
+   "import": 3,
    "load": 3,
    "grid": 3
   },
@@ -229,6 +229,7 @@
   "mem_limit_bytes": 180000000000,
   "polars_max_threads_env": null,
   "low_power_mode": false,
+  "tz": "UTC",
   "r_thread_env": [
    "OMP_NUM_THREADS",
    "OPENBLAS_NUM_THREADS",
@@ -319,37 +320,37 @@
  },
  "sessions": [
   {
-   "started": "2026-11-27T12:34:55Z",
+   "started": "2026-12-02T13:52:21Z",
    "load_start": {
     "loadavg": [
-     3.03,
-     3.39,
-     2.89
+     3.22,
+     3.15,
+     3.82
     ],
-    "busy_cpus": 1.96,
+    "busy_cpus": 2.04,
     "usable_cpus": 32,
-    "mem_used_bytes": 24012341248,
-    "mem_available_bytes": 250865565696,
+    "mem_used_bytes": 103046070272,
+    "mem_available_bytes": 171831836672,
     "swap_used_bytes": 0
    },
    "load_end": {
     "loadavg": [
-     6.38,
-     4.81,
-     4.66
+     13.25,
+     10.31,
+     8.9
     ],
-    "busy_cpus": 2.66,
+    "busy_cpus": 4.96,
     "usable_cpus": 32,
-    "mem_used_bytes": 26844643328,
-    "mem_available_bytes": 248033263616,
+    "mem_used_bytes": 119819157504,
+    "mem_available_bytes": 155058749440,
     "swap_used_bytes": 0
    }
   }
  ],
  "runs": [
   {
-   "source": "aumc",
-   "source_version": "1.0.2",
+   "source": "eicu",
+   "source_version": "2.0",
    "tool": "ricu",
    "stage": "import",
    "workload": "import",
@@ -360,18 +361,18 @@
    "repeat": 0,
    "status": "ok",
    "exit_code": 0,
-   "wall_s": 4010.5726,
-   "user_s": 5015.4436,
-   "sys_s": 171.7172,
-   "peak_rss_bytes": 88658903040,
-   "peak_footprint_bytes": 10829467208,
+   "wall_s": 1034.5073,
+   "user_s": 2272.263,
+   "sys_s": 78.1576,
+   "peak_rss_bytes": 17357471744,
+   "peak_footprint_bytes": 5853685480,
    "limit": {
     "timeout_s": 43200,
     "mem_bytes": 180000000000
    },
-   "peak_rss_sampled_bytes": 88658903040,
-   "rows": 1016396641,
-   "cols": 101,
+   "peak_rss_sampled_bytes": 17338269696,
+   "rows": 457325320,
+   "cols": 391,
    "detail": {
     "workload": "import",
     "patches": [],
@@ -380,35 +381,153 @@
      "fst": 8,
      "readr": 8
     },
-    "import_pkg_s": 0.331,
+    "import_pkg_s": 0.262,
     "threads_after": {
      "datatable": 8,
      "fst": 8,
      "readr": 8
     },
     "attach_s": 0,
-    "work_s": 4009.609,
+    "work_s": 1033.841,
     "warnings": 0,
     "warning_classes": [],
-    "tables": 7,
-    "expected_tables": 7
+    "tables": 31,
+    "expected_tables": 31
    },
    "load_before": {
-    "busy_cpus": 2.6,
+    "busy_cpus": 2.2,
     "usable_cpus": 32,
-    "mem_available_bytes": 247714332672,
+    "mem_available_bytes": 156713615360,
     "loadavg": [
-     7.28,
-     5.87,
-     5.29
+     3.93,
+     3.54,
+     3.06
     ]
    },
-   "finished": "2026-11-28T00:27:36Z",
+   "finished": "2026-12-03T03:19:49Z",
    "noisy": false
   },
   {
-   "source": "aumc",
-   "source_version": "1.0.2",
+   "source": "eicu",
+   "source_version": "2.0",
+   "tool": "ricu",
+   "stage": "import",
+   "workload": "import",
+   "setting": "default",
+   "variant": "stock",
+   "threads": 8,
+   "n_workers": 1,
+   "repeat": 1,
+   "status": "ok",
+   "exit_code": 0,
+   "wall_s": 1027.3719,
+   "user_s": 2274.5499,
+   "sys_s": 67.8063,
+   "peak_rss_bytes": 16952606720,
+   "peak_footprint_bytes": 5826258568,
+   "limit": {
+    "timeout_s": 43200,
+    "mem_bytes": 180000000000
+   },
+   "peak_rss_sampled_bytes": 16897769472,
+   "rows": 457325320,
+   "cols": 391,
+   "detail": {
+    "workload": "import",
+    "patches": [],
+    "threads_set": {
+     "datatable": 8,
+     "fst": 8,
+     "readr": 8
+    },
+    "import_pkg_s": 0.257,
+    "threads_after": {
+     "datatable": 8,
+     "fst": 8,
+     "readr": 8
+    },
+    "attach_s": 0,
+    "work_s": 1026.721,
+    "warnings": 0,
+    "warning_classes": [],
+    "tables": 31,
+    "expected_tables": 31
+   },
+   "load_before": {
+    "busy_cpus": 1.85,
+    "usable_cpus": 32,
+    "mem_available_bytes": 157291905024,
+    "loadavg": [
+     9.49,
+     5.61,
+     4.39
+    ]
+   },
+   "finished": "2026-12-03T03:36:59Z",
+   "noisy": false
+  },
+  {
+   "source": "eicu",
+   "source_version": "2.0",
+   "tool": "ricu",
+   "stage": "import",
+   "workload": "import",
+   "setting": "default",
+   "variant": "stock",
+   "threads": 8,
+   "n_workers": 1,
+   "repeat": 2,
+   "status": "ok",
+   "exit_code": 0,
+   "wall_s": 1025.1121,
+   "user_s": 2275.6927,
+   "sys_s": 64.5896,
+   "peak_rss_bytes": 16924966912,
+   "peak_footprint_bytes": 5825767024,
+   "limit": {
+    "timeout_s": 43200,
+    "mem_bytes": 180000000000
+   },
+   "peak_rss_sampled_bytes": 16912482304,
+   "rows": 457325320,
+   "cols": 391,
+   "detail": {
+    "workload": "import",
+    "patches": [],
+    "threads_set": {
+     "datatable": 8,
+     "fst": 8,
+     "readr": 8
+    },
+    "import_pkg_s": 0.254,
+    "threads_after": {
+     "datatable": 8,
+     "fst": 8,
+     "readr": 8
+    },
+    "attach_s": 0,
+    "work_s": 1024.461,
+    "warnings": 0,
+    "warning_classes": [],
+    "tables": 31,
+    "expected_tables": 31
+   },
+   "load_before": {
+    "busy_cpus": 2.34,
+    "usable_cpus": 32,
+    "mem_available_bytes": 156794224640,
+    "loadavg": [
+     6.81,
+     5.68,
+     4.8
+    ]
+   },
+   "finished": "2026-12-03T03:56:33Z",
+   "noisy": false
+  },
+  {
+   "source": "eicu",
+   "source_version": "2.0",
    "tool": "ricu",
    "stage": "import",
    "workload": "import",
@@ -419,21 +538,442 @@
    "repeat": 0,
    "status": "ok",
    "exit_code": 0,
-   "wall_s": 5103.0089,
-   "user_s": 4922.586,
-   "sys_s": 155.627,
-   "peak_rss_bytes": 87936221184,
-   "peak_footprint_bytes": 10184166384,
+   "wall_s": 2003.9328,
+   "user_s": 1963.9431,
+   "sys_s": 62.9396,
+   "peak_rss_bytes": 16852385792,
+   "peak_footprint_bytes": 5817738720,
    "limit": {
     "timeout_s": 43200,
     "mem_bytes": 180000000000
    },
-   "peak_rss_sampled_bytes": 87936221184,
-   "rows": 1016396641,
-   "cols": 101,
+   "peak_rss_sampled_bytes": 16852385792,
+   "rows": 457325320,
+   "cols": 391,
    "detail": {
     "workload": "import",
     "patches": [],
+    "threads_set": {
+     "datatable": 1,
+     "fst": 1,
+     "readr": 1
+    },
+    "import_pkg_s": 0.258,
+    "threads_after": {
+     "datatable": 1,
+     "fst": 1,
+     "readr": 1
+    },
+    "attach_s": 0,
+    "work_s": 2003.285,
+    "warnings": 0,
+    "warning_classes": [],
+    "tables": 31,
+    "expected_tables": 31
+   },
+   "load_before": {
+    "busy_cpus": 2.24,
+    "usable_cpus": 32,
+    "mem_available_bytes": 155468136448,
+    "loadavg": [
+     5.85,
+     5.23,
+     4.64
+    ]
+   },
+   "finished": "2026-12-03T04:32:49Z",
+   "noisy": false
+  },
+  {
+   "source": "eicu",
+   "source_version": "2.0",
+   "tool": "ricu",
+   "stage": "import",
+   "workload": "import",
+   "setting": "single",
+   "variant": "stock",
+   "threads": 1,
+   "n_workers": 1,
+   "repeat": 1,
+   "status": "ok",
+   "exit_code": 0,
+   "wall_s": 2009.7587,
+   "user_s": 1963.0175,
+   "sys_s": 69.5918,
+   "peak_rss_bytes": 17120444416,
+   "peak_footprint_bytes": 5824685896,
+   "limit": {
+    "timeout_s": 43200,
+    "mem_bytes": 180000000000
+   },
+   "peak_rss_sampled_bytes": 17067868160,
+   "rows": 457325320,
+   "cols": 391,
+   "detail": {
+    "workload": "import",
+    "patches": [],
+    "threads_set": {
+     "datatable": 1,
+     "fst": 1,
+     "readr": 1
+    },
+    "import_pkg_s": 0.255,
+    "threads_after": {
+     "datatable": 1,
+     "fst": 1,
+     "readr": 1
+    },
+    "attach_s": 0,
+    "work_s": 2009.12,
+    "warnings": 0,
+    "warning_classes": [],
+    "tables": 31,
+    "expected_tables": 31
+   },
+   "load_before": {
+    "busy_cpus": 0.77,
+    "usable_cpus": 32,
+    "mem_available_bytes": 155741470720,
+    "loadavg": [
+     2.17,
+     2.05,
+     2.39
+    ]
+   },
+   "finished": "2026-12-03T05:06:21Z",
+   "noisy": false
+  },
+  {
+   "source": "eicu",
+   "source_version": "2.0",
+   "tool": "ricu",
+   "stage": "import",
+   "workload": "import",
+   "setting": "single",
+   "variant": "stock",
+   "threads": 1,
+   "n_workers": 1,
+   "repeat": 2,
+   "status": "ok",
+   "exit_code": 0,
+   "wall_s": 2082.2633,
+   "user_s": 2032.3733,
+   "sys_s": 72.4764,
+   "peak_rss_bytes": 17214603264,
+   "peak_footprint_bytes": 5833352984,
+   "limit": {
+    "timeout_s": 43200,
+    "mem_bytes": 180000000000
+   },
+   "peak_rss_sampled_bytes": 17214603264,
+   "rows": 457325320,
+   "cols": 391,
+   "detail": {
+    "workload": "import",
+    "patches": [],
+    "threads_set": {
+     "datatable": 1,
+     "fst": 1,
+     "readr": 1
+    },
+    "import_pkg_s": 0.255,
+    "threads_after": {
+     "datatable": 1,
+     "fst": 1,
+     "readr": 1
+    },
+    "attach_s": 0,
+    "work_s": 2081.596,
+    "warnings": 0,
+    "warning_classes": [],
+    "tables": 31,
+    "expected_tables": 31
+   },
+   "load_before": {
+    "busy_cpus": 1.09,
+    "usable_cpus": 32,
+    "mem_available_bytes": 154361217024,
+    "loadavg": [
+     2.04,
+     2.21,
+     2.12
+    ]
+   },
+   "finished": "2026-12-03T05:46:46Z",
+   "noisy": false
+  },
+  {
+   "source": "eicu",
+   "source_version": "2.0",
+   "tool": "ricu",
+   "stage": "load",
+   "workload": "load_hr",
+   "setting": "default",
+   "variant": "patched",
+   "threads": 8,
+   "n_workers": 1,
+   "repeat": 0,
+   "status": "ok",
+   "exit_code": 0,
+   "wall_s": 15.0373,
+   "user_s": 35.6211,
+   "sys_s": 2.8583,
+   "peak_rss_bytes": 15419342848,
+   "peak_footprint_bytes": 12248953312,
+   "limit": {
+    "timeout_s": 14400,
+    "mem_bytes": 180000000000
+   },
+   "peak_rss_sampled_bytes": 14729625600,
+   "rows": 12437644,
+   "cols": 3,
+   "detail": {
+    "workload": "load_hr",
+    "patches": [
+     "trunc_time",
+     "merge_ranges",
+     "fill_gaps"
+    ],
+    "threads_set": {
+     "datatable": 8,
+     "fst": 8,
+     "readr": 8
+    },
+    "import_pkg_s": 0.308,
+    "threads_after": {
+     "datatable": 8,
+     "fst": 8,
+     "readr": 8
+    },
+    "attach_s": 0.449,
+    "work_s": 13.84,
+    "warnings": 0,
+    "warning_classes": []
+   },
+   "load_before": {
+    "busy_cpus": 2.02,
+    "usable_cpus": 32,
+    "mem_available_bytes": 152226709504,
+    "loadavg": [
+     9.16,
+     5.58,
+     4.03
+    ]
+   },
+   "finished": "2026-12-03T05:47:12Z",
+   "noisy": false
+  },
+  {
+   "source": "eicu",
+   "source_version": "2.0",
+   "tool": "ricu",
+   "stage": "load",
+   "workload": "load_hr",
+   "setting": "default",
+   "variant": "stock",
+   "threads": 8,
+   "n_workers": 1,
+   "repeat": 0,
+   "status": "ok",
+   "exit_code": 0,
+   "wall_s": 13.9697,
+   "user_s": 32.3032,
+   "sys_s": 2.8951,
+   "peak_rss_bytes": 15313666048,
+   "peak_footprint_bytes": 12140572864,
+   "limit": {
+    "timeout_s": 14400,
+    "mem_bytes": 180000000000
+   },
+   "peak_rss_sampled_bytes": 14729691136,
+   "rows": 12437644,
+   "cols": 3,
+   "detail": {
+    "workload": "load_hr",
+    "patches": [],
+    "threads_set": {
+     "datatable": 8,
+     "fst": 8,
+     "readr": 8
+    },
+    "import_pkg_s": 0.299,
+    "threads_after": {
+     "datatable": 8,
+     "fst": 8,
+     "readr": 8
+    },
+    "attach_s": 0.151,
+    "work_s": 13.054,
+    "warnings": 0,
+    "warning_classes": []
+   },
+   "load_before": {
+    "busy_cpus": 2.66,
+    "usable_cpus": 32,
+    "mem_available_bytes": 151403773952,
+    "loadavg": [
+     8.21,
+     5.54,
+     4.04
+    ]
+   },
+   "finished": "2026-12-03T05:47:27Z",
+   "noisy": false
+  },
+  {
+   "source": "eicu",
+   "source_version": "2.0",
+   "tool": "ricu",
+   "stage": "load",
+   "workload": "load_hr",
+   "setting": "default",
+   "variant": "patched",
+   "threads": 8,
+   "n_workers": 1,
+   "repeat": 1,
+   "status": "ok",
+   "exit_code": 0,
+   "wall_s": 14.4204,
+   "user_s": 35.768,
+   "sys_s": 2.8763,
+   "peak_rss_bytes": 15342288896,
+   "peak_footprint_bytes": 12171882928,
+   "limit": {
+    "timeout_s": 14400,
+    "mem_bytes": 180000000000
+   },
+   "peak_rss_sampled_bytes": 14728183808,
+   "rows": 12437644,
+   "cols": 3,
+   "detail": {
+    "workload": "load_hr",
+    "patches": [
+     "trunc_time",
+     "merge_ranges",
+     "fill_gaps"
+    ],
+    "threads_set": {
+     "datatable": 8,
+     "fst": 8,
+     "readr": 8
+    },
+    "import_pkg_s": 0.326,
+    "threads_after": {
+     "datatable": 8,
+     "fst": 8,
+     "readr": 8
+    },
+    "attach_s": 0.155,
+    "work_s": 13.508,
+    "warnings": 0,
+    "warning_classes": []
+   },
+   "load_before": {
+    "busy_cpus": 2.26,
+    "usable_cpus": 32,
+    "mem_available_bytes": 151457234944,
+    "loadavg": [
+     7.45,
+     5.49,
+     4.05
+    ]
+   },
+   "finished": "2026-12-03T05:47:43Z",
+   "noisy": false
+  },
+  {
+   "source": "eicu",
+   "source_version": "2.0",
+   "tool": "ricu",
+   "stage": "load",
+   "workload": "load_hr",
+   "setting": "default",
+   "variant": "patched",
+   "threads": 8,
+   "n_workers": 1,
+   "repeat": 2,
+   "status": "ok",
+   "exit_code": 0,
+   "wall_s": 13.9158,
+   "user_s": 34.3302,
+   "sys_s": 2.7559,
+   "peak_rss_bytes": 15306964992,
+   "peak_footprint_bytes": 12134346968,
+   "limit": {
+    "timeout_s": 14400,
+    "mem_bytes": 180000000000
+   },
+   "peak_rss_sampled_bytes": 15306506240,
+   "rows": 12437644,
+   "cols": 3,
+   "detail": {
+    "workload": "load_hr",
+    "patches": [
+     "trunc_time",
+     "merge_ranges",
+     "fill_gaps"
+    ],
+    "threads_set": {
+     "datatable": 8,
+     "fst": 8,
+     "readr": 8
+    },
+    "import_pkg_s": 0.292,
+    "threads_after": {
+     "datatable": 8,
+     "fst": 8,
+     "readr": 8
+    },
+    "attach_s": 0.145,
+    "work_s": 13.061,
+    "warnings": 0,
+    "warning_classes": []
+   },
+   "load_before": {
+    "busy_cpus": 0.67,
+    "usable_cpus": 32,
+    "mem_available_bytes": 152331681792,
+    "loadavg": [
+     5.25,
+     5.16,
+     3.98
+    ]
+   },
+   "finished": "2026-12-03T05:48:12Z",
+   "noisy": false
+  },
+  {
+   "source": "eicu",
+   "source_version": "2.0",
+   "tool": "ricu",
+   "stage": "load",
+   "workload": "load_hr",
+   "setting": "single",
+   "variant": "patched",
+   "threads": 1,
+   "n_workers": 1,
+   "repeat": 0,
+   "status": "ok",
+   "exit_code": 0,
+   "wall_s": 25.8822,
+   "user_s": 23.7953,
+   "sys_s": 2.024,
+   "peak_rss_bytes": 15300575232,
+   "peak_footprint_bytes": 12139114400,
+   "limit": {
+    "timeout_s": 14400,
+    "mem_bytes": 180000000000
+   },
+   "peak_rss_sampled_bytes": 15300476928,
+   "rows": 12437644,
+   "cols": 3,
+   "detail": {
+    "workload": "load_hr",
+    "patches": [
+     "trunc_time",
+     "merge_ranges",
+     "fill_gaps"
+    ],
     "threads_set": {
      "datatable": 1,
      "fst": 1,
@@ -445,330 +985,27 @@
      "fst": 1,
      "readr": 1
     },
-    "attach_s": 0,
-    "work_s": 5102.033,
-    "warnings": 0,
-    "warning_classes": [],
-    "tables": 7,
-    "expected_tables": 7
-   },
-   "load_before": {
-    "busy_cpus": 3.86,
-    "usable_cpus": 32,
-    "mem_available_bytes": 248945868800,
-    "loadavg": [
-     5.11,
-     5.02,
-     5.23
-    ]
-   },
-   "finished": "2026-11-28T02:16:30Z",
-   "noisy": true
-  },
-  {
-   "source": "aumc",
-   "source_version": "1.0.2",
-   "tool": "ricu",
-   "stage": "load",
-   "workload": "load_hr",
-   "setting": "default",
-   "variant": "patched",
-   "threads": 8,
-   "n_workers": 1,
-   "repeat": 0,
-   "status": "ok",
-   "exit_code": 0,
-   "wall_s": 12.1905,
-   "user_s": 15.1592,
-   "sys_s": 1.9281,
-   "peak_rss_bytes": 9168814080,
-   "peak_footprint_bytes": 2706820528,
-   "limit": {
-    "timeout_s": 14400,
-    "mem_bytes": 180000000000
-   },
-   "peak_rss_sampled_bytes": 8664219648,
-   "rows": 2483191,
-   "cols": 3,
-   "detail": {
-    "workload": "load_hr",
-    "patches": [
-     "aumc_origin",
-     "merge_ranges",
-     "fill_gaps"
-    ],
-    "threads_set": {
-     "datatable": 8,
-     "fst": 8,
-     "readr": 8
-    },
-    "import_pkg_s": 0.436,
-    "threads_after": {
-     "datatable": 8,
-     "fst": 8,
-     "readr": 8
-    },
-    "attach_s": 0.538,
-    "work_s": 10.669,
+    "attach_s": 0.155,
+    "work_s": 24.91,
     "warnings": 0,
     "warning_classes": []
    },
    "load_before": {
-    "busy_cpus": 2.61,
+    "busy_cpus": 2.96,
     "usable_cpus": 32,
-    "mem_available_bytes": 247462232064,
+    "mem_available_bytes": 152126242816,
     "loadavg": [
-     3.79,
-     4.74,
-     4.76
-    ]
-   },
-   "finished": "2026-11-28T02:38:19Z",
-   "noisy": false
-  },
-  {
-   "source": "aumc",
-   "source_version": "1.0.2",
-   "tool": "ricu",
-   "stage": "load",
-   "workload": "load_hr",
-   "setting": "default",
-   "variant": "stock",
-   "threads": 8,
-   "n_workers": 1,
-   "repeat": 0,
-   "status": "ok",
-   "exit_code": 0,
-   "wall_s": 11.3548,
-   "user_s": 14.676,
-   "sys_s": 1.8609,
-   "peak_rss_bytes": 9176809472,
-   "peak_footprint_bytes": 2879197864,
-   "limit": {
-    "timeout_s": 14400,
-    "mem_bytes": 180000000000
-   },
-   "peak_rss_sampled_bytes": 9176809472,
-   "rows": 2483619,
-   "cols": 3,
-   "detail": {
-    "workload": "load_hr",
-    "patches": [],
-    "threads_set": {
-     "datatable": 8,
-     "fst": 8,
-     "readr": 8
-    },
-    "import_pkg_s": 0.342,
-    "threads_after": {
-     "datatable": 8,
-     "fst": 8,
-     "readr": 8
-    },
-    "attach_s": 0.212,
-    "work_s": 10.281,
-    "warnings": 0,
-    "warning_classes": []
-   },
-   "load_before": {
-    "busy_cpus": 2.66,
-    "usable_cpus": 32,
-    "mem_available_bytes": 247069229056,
-    "loadavg": [
-     3.83,
-     4.7,
-     4.75
-    ]
-   },
-   "finished": "2026-11-28T02:38:32Z",
-   "noisy": false
-  },
-  {
-   "source": "aumc",
-   "source_version": "1.0.2",
-   "tool": "ricu",
-   "stage": "load",
-   "workload": "load_hr",
-   "setting": "default",
-   "variant": "patched",
-   "threads": 8,
-   "n_workers": 1,
-   "repeat": 1,
-   "status": "ok",
-   "exit_code": 0,
-   "wall_s": 11.9469,
-   "user_s": 15.2085,
-   "sys_s": 1.9353,
-   "peak_rss_bytes": 9168683008,
-   "peak_footprint_bytes": 2709146912,
-   "limit": {
-    "timeout_s": 14400,
-    "mem_bytes": 180000000000
-   },
-   "peak_rss_sampled_bytes": 9168683008,
-   "rows": 2483191,
-   "cols": 3,
-   "detail": {
-    "workload": "load_hr",
-    "patches": [
-     "aumc_origin",
-     "merge_ranges",
-     "fill_gaps"
-    ],
-    "threads_set": {
-     "datatable": 8,
-     "fst": 8,
-     "readr": 8
-    },
-    "import_pkg_s": 0.417,
-    "threads_after": {
-     "datatable": 8,
-     "fst": 8,
-     "readr": 8
-    },
-    "attach_s": 0.215,
-    "work_s": 10.767,
-    "warnings": 0,
-    "warning_classes": []
-   },
-   "load_before": {
-    "busy_cpus": 2.91,
-    "usable_cpus": 32,
-    "mem_available_bytes": 247091871744,
-    "loadavg": [
-     4.45,
-     4.81,
-     4.78
-    ]
-   },
-   "finished": "2026-11-28T02:38:45Z",
-   "noisy": false
-  },
-  {
-   "source": "aumc",
-   "source_version": "1.0.2",
-   "tool": "ricu",
-   "stage": "load",
-   "workload": "load_hr",
-   "setting": "default",
-   "variant": "patched",
-   "threads": 8,
-   "n_workers": 1,
-   "repeat": 2,
-   "status": "ok",
-   "exit_code": 0,
-   "wall_s": 11.9039,
-   "user_s": 15.1833,
-   "sys_s": 1.9392,
-   "peak_rss_bytes": 9164406784,
-   "peak_footprint_bytes": 2702101984,
-   "limit": {
-    "timeout_s": 14400,
-    "mem_bytes": 180000000000
-   },
-   "peak_rss_sampled_bytes": 9164406784,
-   "rows": 2483191,
-   "cols": 3,
-   "detail": {
-    "workload": "load_hr",
-    "patches": [
-     "aumc_origin",
-     "merge_ranges",
-     "fill_gaps"
-    ],
-    "threads_set": {
-     "datatable": 8,
-     "fst": 8,
-     "readr": 8
-    },
-    "import_pkg_s": 0.411,
-    "threads_after": {
-     "datatable": 8,
-     "fst": 8,
-     "readr": 8
-    },
-    "attach_s": 0.235,
-    "work_s": 10.711,
-    "warnings": 0,
-    "warning_classes": []
-   },
-   "load_before": {
-    "busy_cpus": 2.57,
-    "usable_cpus": 32,
-    "mem_available_bytes": 247585046528,
-    "loadavg": [
-     4.66,
-     4.82,
-     4.79
-    ]
-   },
-   "finished": "2026-11-28T02:39:06Z",
-   "noisy": false
-  },
-  {
-   "source": "aumc",
-   "source_version": "1.0.2",
-   "tool": "ricu",
-   "stage": "load",
-   "workload": "load_hr",
-   "setting": "single",
-   "variant": "patched",
-   "threads": 1,
-   "n_workers": 1,
-   "repeat": 0,
-   "status": "ok",
-   "exit_code": 0,
-   "wall_s": 15.3401,
-   "user_s": 13.7269,
-   "sys_s": 1.4905,
-   "peak_rss_bytes": 9165357056,
-   "peak_footprint_bytes": 2714733760,
-   "limit": {
-    "timeout_s": 14400,
-    "mem_bytes": 180000000000
-   },
-   "peak_rss_sampled_bytes": 9165357056,
-   "rows": 2483191,
-   "cols": 3,
-   "detail": {
-    "workload": "load_hr",
-    "patches": [
-     "aumc_origin",
-     "merge_ranges",
-     "fill_gaps"
-    ],
-    "threads_set": {
-     "datatable": 1,
-     "fst": 1,
-     "readr": 1
-    },
-    "import_pkg_s": 0.404,
-    "threads_after": {
-     "datatable": 1,
-     "fst": 1,
-     "readr": 1
-    },
-    "attach_s": 0.23,
-    "work_s": 14.197,
-    "warnings": 0,
-    "warning_classes": []
-   },
-   "load_before": {
-    "busy_cpus": 2.98,
-    "usable_cpus": 32,
-    "mem_available_bytes": 246630187008,
-    "loadavg": [
-     5.33,
+     4.33,
      4.95,
-     4.83
+     3.95
     ]
    },
-   "finished": "2026-11-28T02:39:28Z",
+   "finished": "2026-12-03T05:48:58Z",
    "noisy": false
   },
   {
-   "source": "aumc",
-   "source_version": "1.0.2",
+   "source": "eicu",
+   "source_version": "2.0",
    "tool": "ricu",
    "stage": "load",
    "workload": "load_hr",
@@ -779,22 +1016,22 @@
    "repeat": 1,
    "status": "ok",
    "exit_code": 0,
-   "wall_s": 15.4342,
-   "user_s": 13.8234,
-   "sys_s": 1.4818,
-   "peak_rss_bytes": 9164996608,
-   "peak_footprint_bytes": 2703559944,
+   "wall_s": 24.9981,
+   "user_s": 22.9639,
+   "sys_s": 1.9755,
+   "peak_rss_bytes": 15292481536,
+   "peak_footprint_bytes": 12141342600,
    "limit": {
     "timeout_s": 14400,
     "mem_bytes": 180000000000
    },
-   "peak_rss_sampled_bytes": 8659091456,
-   "rows": 2483191,
+   "peak_rss_sampled_bytes": 15292350464,
+   "rows": 12437644,
    "cols": 3,
    "detail": {
     "workload": "load_hr",
     "patches": [
-     "aumc_origin",
+     "trunc_time",
      "merge_ranges",
      "fill_gaps"
     ],
@@ -803,33 +1040,33 @@
      "fst": 1,
      "readr": 1
     },
-    "import_pkg_s": 0.384,
+    "import_pkg_s": 0.279,
     "threads_after": {
      "datatable": 1,
      "fst": 1,
      "readr": 1
     },
-    "attach_s": 0.233,
-    "work_s": 14.265,
+    "attach_s": 0.142,
+    "work_s": 24.161,
     "warnings": 0,
     "warning_classes": []
    },
    "load_before": {
-    "busy_cpus": 2.81,
+    "busy_cpus": 1.0,
     "usable_cpus": 32,
-    "mem_available_bytes": 246923444224,
+    "mem_available_bytes": 152257986560,
     "loadavg": [
-     4.99,
-     4.9,
-     4.82
+     3.58,
+     4.72,
+     3.9
     ]
    },
-   "finished": "2026-11-28T02:39:45Z",
+   "finished": "2026-12-03T05:49:25Z",
    "noisy": false
   },
   {
-   "source": "aumc",
-   "source_version": "1.0.2",
+   "source": "eicu",
+   "source_version": "2.0",
    "tool": "ricu",
    "stage": "load",
    "workload": "load_hr",
@@ -840,22 +1077,22 @@
    "repeat": 2,
    "status": "ok",
    "exit_code": 0,
-   "wall_s": 15.3725,
-   "user_s": 13.7626,
-   "sys_s": 1.4784,
-   "peak_rss_bytes": 9162768384,
-   "peak_footprint_bytes": 2705935696,
+   "wall_s": 25.4545,
+   "user_s": 23.3669,
+   "sys_s": 2.0267,
+   "peak_rss_bytes": 15289253888,
+   "peak_footprint_bytes": 12134133520,
    "limit": {
     "timeout_s": 14400,
     "mem_bytes": 180000000000
    },
-   "peak_rss_sampled_bytes": 9162768384,
-   "rows": 2483191,
+   "peak_rss_sampled_bytes": 15289253888,
+   "rows": 12437644,
    "cols": 3,
    "detail": {
     "workload": "load_hr",
     "patches": [
-     "aumc_origin",
+     "trunc_time",
      "merge_ranges",
      "fill_gaps"
     ],
@@ -864,33 +1101,33 @@
      "fst": 1,
      "readr": 1
     },
-    "import_pkg_s": 0.409,
+    "import_pkg_s": 0.279,
     "threads_after": {
      "datatable": 1,
      "fst": 1,
      "readr": 1
     },
-    "attach_s": 0.231,
-    "work_s": 14.193,
+    "attach_s": 0.145,
+    "work_s": 24.612,
     "warnings": 0,
     "warning_classes": []
    },
    "load_before": {
-    "busy_cpus": 3.79,
+    "busy_cpus": 1.23,
     "usable_cpus": 32,
-    "mem_available_bytes": 247904010240,
+    "mem_available_bytes": 150139731968,
     "loadavg": [
-     4.59,
-     4.81,
-     4.79
+     2.97,
+     4.33,
+     3.81
     ]
    },
-   "finished": "2026-11-28T02:40:14Z",
-   "noisy": true
+   "finished": "2026-12-03T05:50:29Z",
+   "noisy": false
   },
   {
-   "source": "aumc",
-   "source_version": "1.0.2",
+   "source": "eicu",
+   "source_version": "2.0",
    "tool": "ricu",
    "stage": "load",
    "workload": "load_leaf20",
@@ -901,22 +1138,22 @@
    "repeat": 0,
    "status": "ok",
    "exit_code": 0,
-   "wall_s": 135.5442,
-   "user_s": 168.679,
-   "sys_s": 25.0479,
-   "peak_rss_bytes": 13753417728,
-   "peak_footprint_bytes": 2714488312,
+   "wall_s": 183.5097,
+   "user_s": 299.6608,
+   "sys_s": 41.3576,
+   "peak_rss_bytes": 33858371584,
+   "peak_footprint_bytes": 18382972344,
    "limit": {
     "timeout_s": 14400,
     "mem_bytes": 180000000000
    },
-   "peak_rss_sampled_bytes": 13547077632,
-   "rows": 2672402,
+   "peak_rss_sampled_bytes": 33858371584,
+   "rows": 14795221,
    "cols": 22,
    "detail": {
     "workload": "load_leaf20",
     "patches": [
-     "aumc_origin",
+     "trunc_time",
      "merge_ranges",
      "fill_gaps"
     ],
@@ -925,151 +1162,151 @@
      "fst": 8,
      "readr": 8
     },
-    "import_pkg_s": 0.402,
-    "threads_after": {
-     "datatable": 8,
-     "fst": 8,
-     "readr": 8
-    },
-    "attach_s": 0.232,
-    "work_s": 134.416,
-    "warnings": 0,
-    "warning_classes": []
-   },
-   "load_before": {
-    "busy_cpus": 2.77,
-    "usable_cpus": 32,
-    "mem_available_bytes": 246838804480,
-    "loadavg": [
-     6.04,
-     5.11,
-     4.89
-    ]
-   },
-   "finished": "2026-11-28T02:42:47Z",
-   "noisy": false
-  },
-  {
-   "source": "aumc",
-   "source_version": "1.0.2",
-   "tool": "ricu",
-   "stage": "load",
-   "workload": "load_leaf20",
-   "setting": "default",
-   "variant": "stock",
-   "threads": 8,
-   "n_workers": 1,
-   "repeat": 0,
-   "status": "ok",
-   "exit_code": 0,
-   "wall_s": 132.9697,
-   "user_s": 166.4769,
-   "sys_s": 24.8165,
-   "peak_rss_bytes": 13344014336,
-   "peak_footprint_bytes": 2865812208,
-   "limit": {
-    "timeout_s": 14400,
-    "mem_bytes": 180000000000
-   },
-   "peak_rss_sampled_bytes": 13344014336,
-   "rows": 2672772,
-   "cols": 22,
-   "detail": {
-    "workload": "load_leaf20",
-    "patches": [],
-    "threads_set": {
-     "datatable": 8,
-     "fst": 8,
-     "readr": 8
-    },
-    "import_pkg_s": 0.347,
-    "threads_after": {
-     "datatable": 8,
-     "fst": 8,
-     "readr": 8
-    },
-    "attach_s": 0.233,
-    "work_s": 131.886,
-    "warnings": 0,
-    "warning_classes": []
-   },
-   "load_before": {
-    "busy_cpus": 2.7,
-    "usable_cpus": 32,
-    "mem_available_bytes": 247360536576,
-    "loadavg": [
-     5.2,
-     5.08,
-     4.91
-    ]
-   },
-   "finished": "2026-11-28T02:45:01Z",
-   "noisy": false
-  },
-  {
-   "source": "aumc",
-   "source_version": "1.0.2",
-   "tool": "ricu",
-   "stage": "load",
-   "workload": "load_leaf20",
-   "setting": "default",
-   "variant": "patched",
-   "threads": 8,
-   "n_workers": 1,
-   "repeat": 1,
-   "status": "ok",
-   "exit_code": 0,
-   "wall_s": 135.3777,
-   "user_s": 168.4898,
-   "sys_s": 25.1642,
-   "peak_rss_bytes": 13686915072,
-   "peak_footprint_bytes": 2704625144,
-   "limit": {
-    "timeout_s": 14400,
-    "mem_bytes": 180000000000
-   },
-   "peak_rss_sampled_bytes": 13686915072,
-   "rows": 2672402,
-   "cols": 22,
-   "detail": {
-    "workload": "load_leaf20",
-    "patches": [
-     "aumc_origin",
-     "merge_ranges",
-     "fill_gaps"
-    ],
-    "threads_set": {
-     "datatable": 8,
-     "fst": 8,
-     "readr": 8
-    },
-    "import_pkg_s": 0.39,
+    "import_pkg_s": 0.642,
     "threads_after": {
      "datatable": 8,
      "fst": 8,
      "readr": 8
     },
     "attach_s": 0.224,
-    "work_s": 134.234,
+    "work_s": 182.035,
     "warnings": 0,
     "warning_classes": []
    },
    "load_before": {
-    "busy_cpus": 2.66,
+    "busy_cpus": 2.11,
     "usable_cpus": 32,
-    "mem_available_bytes": 246958587904,
+    "mem_available_bytes": 151648698368,
     "loadavg": [
-     5.21,
-     5.34,
-     5.05
+     5.47,
+     4.67,
+     3.97
     ]
    },
-   "finished": "2026-11-28T02:47:18Z",
+   "finished": "2026-12-03T05:54:18Z",
    "noisy": false
   },
   {
-   "source": "aumc",
-   "source_version": "1.0.2",
+   "source": "eicu",
+   "source_version": "2.0",
+   "tool": "ricu",
+   "stage": "load",
+   "workload": "load_leaf20",
+   "setting": "default",
+   "variant": "stock",
+   "threads": 8,
+   "n_workers": 1,
+   "repeat": 0,
+   "status": "ok",
+   "exit_code": 0,
+   "wall_s": 176.7446,
+   "user_s": 295.876,
+   "sys_s": 42.1853,
+   "peak_rss_bytes": 36379705344,
+   "peak_footprint_bytes": 18482621824,
+   "limit": {
+    "timeout_s": 14400,
+    "mem_bytes": 180000000000
+   },
+   "peak_rss_sampled_bytes": 36379705344,
+   "rows": 14795221,
+   "cols": 22,
+   "detail": {
+    "workload": "load_leaf20",
+    "patches": [],
+    "threads_set": {
+     "datatable": 8,
+     "fst": 8,
+     "readr": 8
+    },
+    "import_pkg_s": 0.28,
+    "threads_after": {
+     "datatable": 8,
+     "fst": 8,
+     "readr": 8
+    },
+    "attach_s": 0.152,
+    "work_s": 175.749,
+    "warnings": 0,
+    "warning_classes": []
+   },
+   "load_before": {
+    "busy_cpus": 2.03,
+    "usable_cpus": 32,
+    "mem_available_bytes": 150657499136,
+    "loadavg": [
+     8.29,
+     7.84,
+     5.56
+    ]
+   },
+   "finished": "2026-12-03T05:57:16Z",
+   "noisy": false
+  },
+  {
+   "source": "eicu",
+   "source_version": "2.0",
+   "tool": "ricu",
+   "stage": "load",
+   "workload": "load_leaf20",
+   "setting": "default",
+   "variant": "patched",
+   "threads": 8,
+   "n_workers": 1,
+   "repeat": 1,
+   "status": "ok",
+   "exit_code": 0,
+   "wall_s": 175.9742,
+   "user_s": 297.3635,
+   "sys_s": 37.3427,
+   "peak_rss_bytes": 33809022976,
+   "peak_footprint_bytes": 18358511128,
+   "limit": {
+    "timeout_s": 14400,
+    "mem_bytes": 180000000000
+   },
+   "peak_rss_sampled_bytes": 33809022976,
+   "rows": 14795221,
+   "cols": 22,
+   "detail": {
+    "workload": "load_leaf20",
+    "patches": [
+     "trunc_time",
+     "merge_ranges",
+     "fill_gaps"
+    ],
+    "threads_set": {
+     "datatable": 8,
+     "fst": 8,
+     "readr": 8
+    },
+    "import_pkg_s": 0.341,
+    "threads_after": {
+     "datatable": 8,
+     "fst": 8,
+     "readr": 8
+    },
+    "attach_s": 0.297,
+    "work_s": 174.773,
+    "warnings": 0,
+    "warning_classes": []
+   },
+   "load_before": {
+    "busy_cpus": 3.35,
+    "usable_cpus": 32,
+    "mem_available_bytes": 150199468032,
+    "loadavg": [
+     7.41,
+     7.52,
+     5.86
+    ]
+   },
+   "finished": "2026-12-03T06:00:13Z",
+   "noisy": true
+  },
+  {
+   "source": "eicu",
+   "source_version": "2.0",
    "tool": "ricu",
    "stage": "load",
    "workload": "load_leaf20",
@@ -1080,22 +1317,22 @@
    "repeat": 2,
    "status": "ok",
    "exit_code": 0,
-   "wall_s": 135.0157,
-   "user_s": 168.1471,
-   "sys_s": 24.9535,
-   "peak_rss_bytes": 13652295680,
-   "peak_footprint_bytes": 2701971080,
+   "wall_s": 171.6464,
+   "user_s": 289.853,
+   "sys_s": 36.27,
+   "peak_rss_bytes": 33735540736,
+   "peak_footprint_bytes": 18358937040,
    "limit": {
     "timeout_s": 14400,
     "mem_bytes": 180000000000
    },
-   "peak_rss_sampled_bytes": 13529432064,
-   "rows": 2672402,
+   "peak_rss_sampled_bytes": 33735540736,
+   "rows": 14795221,
    "cols": 22,
    "detail": {
     "workload": "load_leaf20",
     "patches": [
-     "aumc_origin",
+     "trunc_time",
      "merge_ranges",
      "fill_gaps"
     ],
@@ -1104,33 +1341,33 @@
      "fst": 8,
      "readr": 8
     },
-    "import_pkg_s": 0.412,
+    "import_pkg_s": 0.283,
     "threads_after": {
      "datatable": 8,
      "fst": 8,
      "readr": 8
     },
-    "attach_s": 0.231,
-    "work_s": 133.853,
+    "attach_s": 0.142,
+    "work_s": 170.72,
     "warnings": 0,
     "warning_classes": []
    },
    "load_before": {
-    "busy_cpus": 2.61,
+    "busy_cpus": 4.44,
     "usable_cpus": 32,
-    "mem_available_bytes": 247421009920,
+    "mem_available_bytes": 152291540992,
     "loadavg": [
-     5.36,
-     5.15,
-     5.0
+     17.22,
+     11.07,
+     7.71
     ]
    },
-   "finished": "2026-11-28T02:50:06Z",
-   "noisy": false
+   "finished": "2026-12-03T06:04:51Z",
+   "noisy": true
   },
   {
-   "source": "aumc",
-   "source_version": "1.0.2",
+   "source": "eicu",
+   "source_version": "2.0",
    "tool": "ricu",
    "stage": "load",
    "workload": "load_leaf20",
@@ -1141,22 +1378,22 @@
    "repeat": 0,
    "status": "ok",
    "exit_code": 0,
-   "wall_s": 179.6216,
-   "user_s": 160.6196,
-   "sys_s": 17.9786,
-   "peak_rss_bytes": 13695090688,
-   "peak_footprint_bytes": 2702314856,
+   "wall_s": 284.5989,
+   "user_s": 256.9368,
+   "sys_s": 26.9304,
+   "peak_rss_bytes": 33829502976,
+   "peak_footprint_bytes": 18363344384,
    "limit": {
     "timeout_s": 14400,
     "mem_bytes": 180000000000
    },
-   "peak_rss_sampled_bytes": 13534478336,
-   "rows": 2672402,
+   "peak_rss_sampled_bytes": 33829502976,
+   "rows": 14795221,
    "cols": 22,
    "detail": {
     "workload": "load_leaf20",
     "patches": [
-     "aumc_origin",
+     "trunc_time",
      "merge_ranges",
      "fill_gaps"
     ],
@@ -1165,33 +1402,33 @@
      "fst": 1,
      "readr": 1
     },
-    "import_pkg_s": 0.403,
+    "import_pkg_s": 0.308,
     "threads_after": {
      "datatable": 1,
      "fst": 1,
      "readr": 1
     },
-    "attach_s": 0.362,
-    "work_s": 178.333,
+    "attach_s": 0.203,
+    "work_s": 283.57,
     "warnings": 0,
     "warning_classes": []
    },
    "load_before": {
-    "busy_cpus": 2.64,
+    "busy_cpus": 2.33,
     "usable_cpus": 32,
-    "mem_available_bytes": 245877620736,
+    "mem_available_bytes": 152580489216,
     "loadavg": [
-     5.83,
-     5.58,
-     5.21
+     5.99,
+     7.42,
+     6.93
     ]
    },
-   "finished": "2026-11-28T02:53:38Z",
+   "finished": "2026-12-03T06:11:49Z",
    "noisy": false
   },
   {
-   "source": "aumc",
-   "source_version": "1.0.2",
+   "source": "eicu",
+   "source_version": "2.0",
    "tool": "ricu",
    "stage": "load",
    "workload": "load_leaf20",
@@ -1202,22 +1439,22 @@
    "repeat": 1,
    "status": "ok",
    "exit_code": 0,
-   "wall_s": 180.6197,
-   "user_s": 161.5536,
-   "sys_s": 18.1509,
-   "peak_rss_bytes": 13701005312,
-   "peak_footprint_bytes": 2708262296,
+   "wall_s": 316.3272,
+   "user_s": 279.4672,
+   "sys_s": 32.9333,
+   "peak_rss_bytes": 33845641216,
+   "peak_footprint_bytes": 18366031336,
    "limit": {
     "timeout_s": 14400,
     "mem_bytes": 180000000000
    },
-   "peak_rss_sampled_bytes": 13677363200,
-   "rows": 2672402,
+   "peak_rss_sampled_bytes": 33845641216,
+   "rows": 14795221,
    "cols": 22,
    "detail": {
     "workload": "load_leaf20",
     "patches": [
-     "aumc_origin",
+     "trunc_time",
      "merge_ranges",
      "fill_gaps"
     ],
@@ -1226,33 +1463,33 @@
      "fst": 1,
      "readr": 1
     },
-    "import_pkg_s": 0.409,
+    "import_pkg_s": 0.306,
     "threads_after": {
      "datatable": 1,
      "fst": 1,
      "readr": 1
     },
-    "attach_s": 0.232,
-    "work_s": 179.454,
+    "attach_s": 0.312,
+    "work_s": 315.09,
     "warnings": 0,
     "warning_classes": []
    },
    "load_before": {
-    "busy_cpus": 2.94,
+    "busy_cpus": 5.96,
     "usable_cpus": 32,
-    "mem_available_bytes": 247597498368,
+    "mem_available_bytes": 152188551168,
     "loadavg": [
-     4.0,
-     4.82,
-     4.96
+     10.94,
+     11.6,
+     9.12
     ]
    },
-   "finished": "2026-11-28T02:56:40Z",
-   "noisy": false
+   "finished": "2026-12-03T06:17:07Z",
+   "noisy": true
   },
   {
-   "source": "aumc",
-   "source_version": "1.0.2",
+   "source": "eicu",
+   "source_version": "2.0",
    "tool": "ricu",
    "stage": "load",
    "workload": "load_leaf20",
@@ -1263,22 +1500,22 @@
    "repeat": 2,
    "status": "ok",
    "exit_code": 0,
-   "wall_s": 180.3432,
-   "user_s": 161.2812,
-   "sys_s": 18.1641,
-   "peak_rss_bytes": 13684342784,
-   "peak_footprint_bytes": 2704756168,
+   "wall_s": 282.8791,
+   "user_s": 255.7506,
+   "sys_s": 26.6372,
+   "peak_rss_bytes": 33808433152,
+   "peak_footprint_bytes": 18368226624,
    "limit": {
     "timeout_s": 14400,
     "mem_bytes": 180000000000
    },
-   "peak_rss_sampled_bytes": 13531840512,
-   "rows": 2672402,
+   "peak_rss_sampled_bytes": 33808433152,
+   "rows": 14795221,
    "cols": 22,
    "detail": {
     "workload": "load_leaf20",
     "patches": [
-     "aumc_origin",
+     "trunc_time",
      "merge_ranges",
      "fill_gaps"
     ],
@@ -1287,33 +1524,33 @@
      "fst": 1,
      "readr": 1
     },
-    "import_pkg_s": 0.409,
+    "import_pkg_s": 0.304,
     "threads_after": {
      "datatable": 1,
      "fst": 1,
      "readr": 1
     },
-    "attach_s": 0.238,
-    "work_s": 179.175,
+    "attach_s": 0.313,
+    "work_s": 281.654,
     "warnings": 0,
     "warning_classes": []
    },
    "load_before": {
-    "busy_cpus": 2.5,
+    "busy_cpus": 5.07,
     "usable_cpus": 32,
-    "mem_available_bytes": 245924413440,
+    "mem_available_bytes": 150914072576,
     "loadavg": [
-     4.24,
-     4.4,
-     4.73
+     12.14,
+     28.08,
+     23.3
     ]
    },
-   "finished": "2026-11-28T03:00:43Z",
-   "noisy": false
+   "finished": "2026-12-03T06:27:00Z",
+   "noisy": true
   },
   {
-   "source": "aumc",
-   "source_version": "1.0.2",
+   "source": "eicu",
+   "source_version": "2.0",
    "tool": "ricu",
    "stage": "load",
    "workload": "load_sofa",
@@ -1324,22 +1561,22 @@
    "repeat": 0,
    "status": "ok",
    "exit_code": 0,
-   "wall_s": 115.7226,
-   "user_s": 133.0129,
-   "sys_s": 10.6643,
-   "peak_rss_bytes": 11078959104,
-   "peak_footprint_bytes": 2972079408,
+   "wall_s": 440.129,
+   "user_s": 493.5828,
+   "sys_s": 33.9505,
+   "peak_rss_bytes": 27784331264,
+   "peak_footprint_bytes": 19062347712,
    "limit": {
     "timeout_s": 14400,
     "mem_bytes": 180000000000
    },
-   "peak_rss_sampled_bytes": 10725392384,
-   "rows": 9609900,
+   "peak_rss_sampled_bytes": 27568553984,
+   "rows": 35677335,
    "cols": 3,
    "detail": {
     "workload": "load_sofa",
     "patches": [
-     "aumc_origin",
+     "trunc_time",
      "merge_ranges",
      "fill_gaps"
     ],
@@ -1348,33 +1585,33 @@
      "fst": 8,
      "readr": 8
     },
-    "import_pkg_s": 0.408,
+    "import_pkg_s": 0.379,
     "threads_after": {
      "datatable": 8,
      "fst": 8,
      "readr": 8
     },
-    "attach_s": 0.37,
-    "work_s": 114.41,
+    "attach_s": 0.211,
+    "work_s": 438.868,
     "warnings": 0,
     "warning_classes": []
    },
    "load_before": {
-    "busy_cpus": 3.67,
+    "busy_cpus": 9.2,
     "usable_cpus": 32,
-    "mem_available_bytes": 246106669056,
+    "mem_available_bytes": 147755728896,
     "loadavg": [
-     5.92,
-     5.2,
-     4.98
+     34.9,
+     22.57,
+     21.23
     ]
    },
-   "finished": "2026-11-28T03:03:21Z",
+   "finished": "2026-12-03T06:37:09Z",
    "noisy": true
   },
   {
-   "source": "aumc",
-   "source_version": "1.0.2",
+   "source": "eicu",
+   "source_version": "2.0",
    "tool": "ricu",
    "stage": "load",
    "workload": "load_sofa",
@@ -1385,17 +1622,17 @@
    "repeat": 0,
    "status": "ok",
    "exit_code": 0,
-   "wall_s": 120.0546,
-   "user_s": 140.6651,
-   "sys_s": 11.4584,
-   "peak_rss_bytes": 12862881792,
-   "peak_footprint_bytes": 4312360488,
+   "wall_s": 463.0475,
+   "user_s": 517.2335,
+   "sys_s": 33.007,
+   "peak_rss_bytes": 27676377088,
+   "peak_footprint_bytes": 19066083024,
    "limit": {
     "timeout_s": 14400,
     "mem_bytes": 180000000000
    },
-   "peak_rss_sampled_bytes": 12324487168,
-   "rows": 10280213,
+   "peak_rss_sampled_bytes": 27676377088,
+   "rows": 41376476,
    "cols": 3,
    "detail": {
     "workload": "load_sofa",
@@ -1405,33 +1642,33 @@
      "fst": 8,
      "readr": 8
     },
-    "import_pkg_s": 0.349,
+    "import_pkg_s": 0.329,
     "threads_after": {
      "datatable": 8,
      "fst": 8,
      "readr": 8
     },
-    "attach_s": 0.234,
-    "work_s": 118.955,
+    "attach_s": 0.308,
+    "work_s": 461.695,
     "warnings": 0,
     "warning_classes": []
    },
    "load_before": {
-    "busy_cpus": 2.65,
+    "busy_cpus": 11.14,
     "usable_cpus": 32,
-    "mem_available_bytes": 245739536384,
+    "mem_available_bytes": 146750455808,
     "loadavg": [
-     4.58,
-     4.99,
-     4.93
+     13.12,
+     17.0,
+     19.04
     ]
    },
-   "finished": "2026-11-28T03:05:22Z",
-   "noisy": false
+   "finished": "2026-12-03T06:44:54Z",
+   "noisy": true
   },
   {
-   "source": "aumc",
-   "source_version": "1.0.2",
+   "source": "eicu",
+   "source_version": "2.0",
    "tool": "ricu",
    "stage": "load",
    "workload": "load_sofa",
@@ -1442,22 +1679,22 @@
    "repeat": 1,
    "status": "ok",
    "exit_code": 0,
-   "wall_s": 115.5958,
-   "user_s": 132.856,
-   "sys_s": 10.572,
-   "peak_rss_bytes": 10890346496,
-   "peak_footprint_bytes": 2936968544,
+   "wall_s": 434.9917,
+   "user_s": 486.0781,
+   "sys_s": 31.8791,
+   "peak_rss_bytes": 27740700672,
+   "peak_footprint_bytes": 19099260768,
    "limit": {
     "timeout_s": 14400,
     "mem_bytes": 180000000000
    },
-   "peak_rss_sampled_bytes": 10732126208,
-   "rows": 9609900,
+   "peak_rss_sampled_bytes": 27740700672,
+   "rows": 35677335,
    "cols": 3,
    "detail": {
     "workload": "load_sofa",
     "patches": [
-     "aumc_origin",
+     "trunc_time",
      "merge_ranges",
      "fill_gaps"
     ],
@@ -1466,340 +1703,340 @@
      "fst": 8,
      "readr": 8
     },
-    "import_pkg_s": 0.396,
+    "import_pkg_s": 0.567,
     "threads_after": {
      "datatable": 8,
      "fst": 8,
      "readr": 8
     },
-    "attach_s": 0.257,
-    "work_s": 114.419,
+    "attach_s": 0.222,
+    "work_s": 433.278,
+    "warnings": 0,
+    "warning_classes": []
+   },
+   "load_before": {
+    "busy_cpus": 31.93,
+    "usable_cpus": 32,
+    "mem_available_bytes": 139113496576,
+    "loadavg": [
+     40.47,
+     24.89,
+     20.91
+    ]
+   },
+   "finished": "2026-12-03T06:52:10Z",
+   "noisy": true
+  },
+  {
+   "source": "eicu",
+   "source_version": "2.0",
+   "tool": "ricu",
+   "stage": "load",
+   "workload": "load_sofa",
+   "setting": "default",
+   "variant": "patched",
+   "threads": 8,
+   "n_workers": 1,
+   "repeat": 2,
+   "status": "ok",
+   "exit_code": 0,
+   "wall_s": 482.925,
+   "user_s": 520.9533,
+   "sys_s": 40.527,
+   "peak_rss_bytes": 27826225152,
+   "peak_footprint_bytes": 19107485608,
+   "limit": {
+    "timeout_s": 14400,
+    "mem_bytes": 180000000000
+   },
+   "peak_rss_sampled_bytes": 27826225152,
+   "rows": 35677335,
+   "cols": 3,
+   "detail": {
+    "workload": "load_sofa",
+    "patches": [
+     "trunc_time",
+     "merge_ranges",
+     "fill_gaps"
+    ],
+    "threads_set": {
+     "datatable": 8,
+     "fst": 8,
+     "readr": 8
+    },
+    "import_pkg_s": 0.503,
+    "threads_after": {
+     "datatable": 8,
+     "fst": 8,
+     "readr": 8
+    },
+    "attach_s": 0.385,
+    "work_s": 481.282,
+    "warnings": 0,
+    "warning_classes": []
+   },
+   "load_before": {
+    "busy_cpus": 27.28,
+    "usable_cpus": 32,
+    "mem_available_bytes": 142234157056,
+    "loadavg": [
+     50.21,
+     29.65,
+     22.96
+    ]
+   },
+   "finished": "2026-12-03T07:02:29Z",
+   "noisy": true
+  },
+  {
+   "source": "eicu",
+   "source_version": "2.0",
+   "tool": "ricu",
+   "stage": "load",
+   "workload": "load_sofa",
+   "setting": "single",
+   "variant": "patched",
+   "threads": 1,
+   "n_workers": 1,
+   "repeat": 0,
+   "status": "ok",
+   "exit_code": 0,
+   "wall_s": 477.8461,
+   "user_s": 451.33,
+   "sys_s": 25.2339,
+   "peak_rss_bytes": 28058402816,
+   "peak_footprint_bytes": 19129997440,
+   "limit": {
+    "timeout_s": 14400,
+    "mem_bytes": 180000000000
+   },
+   "peak_rss_sampled_bytes": 28058402816,
+   "rows": 35677335,
+   "cols": 3,
+   "detail": {
+    "workload": "load_sofa",
+    "patches": [
+     "trunc_time",
+     "merge_ranges",
+     "fill_gaps"
+    ],
+    "threads_set": {
+     "datatable": 1,
+     "fst": 1,
+     "readr": 1
+    },
+    "import_pkg_s": 0.293,
+    "threads_after": {
+     "datatable": 1,
+     "fst": 1,
+     "readr": 1
+    },
+    "attach_s": 0.271,
+    "work_s": 476.757,
+    "warnings": 0,
+    "warning_classes": []
+   },
+   "load_before": {
+    "busy_cpus": 4.16,
+    "usable_cpus": 32,
+    "mem_available_bytes": 145665277952,
+    "loadavg": [
+     8.13,
+     21.67,
+     24.56
+    ]
+   },
+   "finished": "2026-12-03T07:11:59Z",
+   "noisy": true
+  },
+  {
+   "source": "eicu",
+   "source_version": "2.0",
+   "tool": "ricu",
+   "stage": "load",
+   "workload": "load_sofa",
+   "setting": "single",
+   "variant": "patched",
+   "threads": 1,
+   "n_workers": 1,
+   "repeat": 1,
+   "status": "ok",
+   "exit_code": 0,
+   "wall_s": 454.7883,
+   "user_s": 432.9308,
+   "sys_s": 20.5436,
+   "peak_rss_bytes": 27894136832,
+   "peak_footprint_bytes": 19077011296,
+   "limit": {
+    "timeout_s": 14400,
+    "mem_bytes": 180000000000
+   },
+   "peak_rss_sampled_bytes": 27207139328,
+   "rows": 35677335,
+   "cols": 3,
+   "detail": {
+    "workload": "load_sofa",
+    "patches": [
+     "trunc_time",
+     "merge_ranges",
+     "fill_gaps"
+    ],
+    "threads_set": {
+     "datatable": 1,
+     "fst": 1,
+     "readr": 1
+    },
+    "import_pkg_s": 0.313,
+    "threads_after": {
+     "datatable": 1,
+     "fst": 1,
+     "readr": 1
+    },
+    "attach_s": 0.325,
+    "work_s": 453.57,
+    "warnings": 0,
+    "warning_classes": []
+   },
+   "load_before": {
+    "busy_cpus": 4.38,
+    "usable_cpus": 32,
+    "mem_available_bytes": 147431260160,
+    "loadavg": [
+     16.8,
+     14.27,
+     19.08
+    ]
+   },
+   "finished": "2026-12-03T07:19:35Z",
+   "noisy": true
+  },
+  {
+   "source": "eicu",
+   "source_version": "2.0",
+   "tool": "ricu",
+   "stage": "load",
+   "workload": "load_sofa",
+   "setting": "single",
+   "variant": "patched",
+   "threads": 1,
+   "n_workers": 1,
+   "repeat": 2,
+   "status": "ok",
+   "exit_code": 0,
+   "wall_s": 453.6519,
+   "user_s": 431.0506,
+   "sys_s": 21.5529,
+   "peak_rss_bytes": 27739553792,
+   "peak_footprint_bytes": 19069917000,
+   "limit": {
+    "timeout_s": 14400,
+    "mem_bytes": 180000000000
+   },
+   "peak_rss_sampled_bytes": 27052556288,
+   "rows": 35677335,
+   "cols": 3,
+   "detail": {
+    "workload": "load_sofa",
+    "patches": [
+     "trunc_time",
+     "merge_ranges",
+     "fill_gaps"
+    ],
+    "threads_set": {
+     "datatable": 1,
+     "fst": 1,
+     "readr": 1
+    },
+    "import_pkg_s": 0.472,
+    "threads_after": {
+     "datatable": 1,
+     "fst": 1,
+     "readr": 1
+    },
+    "attach_s": 0.375,
+    "work_s": 452.164,
+    "warnings": 0,
+    "warning_classes": []
+   },
+   "load_before": {
+    "busy_cpus": 10.52,
+    "usable_cpus": 32,
+    "mem_available_bytes": 148194197504,
+    "loadavg": [
+     6.25,
+     8.19,
+     13.4
+    ]
+   },
+   "finished": "2026-12-03T07:30:06Z",
+   "noisy": true
+  },
+  {
+   "source": "eicu",
+   "source_version": "2.0",
+   "tool": "ricu",
+   "stage": "grid",
+   "workload": "grid",
+   "setting": "default",
+   "variant": "patched",
+   "threads": 8,
+   "n_workers": 1,
+   "repeat": 0,
+   "status": "ok",
+   "exit_code": 0,
+   "wall_s": 562.2195,
+   "user_s": 741.4906,
+   "sys_s": 60.8091,
+   "peak_rss_bytes": 33933377536,
+   "peak_footprint_bytes": 20385112712,
+   "limit": {
+    "timeout_s": 28800,
+    "mem_bytes": 180000000000
+   },
+   "peak_rss_sampled_bytes": 33872543744,
+   "rows": 13020559,
+   "cols": 23,
+   "detail": {
+    "workload": "grid",
+    "patches": [
+     "trunc_time",
+     "merge_ranges",
+     "fill_gaps"
+    ],
+    "threads_set": {
+     "datatable": 8,
+     "fst": 8,
+     "readr": 8
+    },
+    "import_pkg_s": 0.304,
+    "threads_after": {
+     "datatable": 8,
+     "fst": 8,
+     "readr": 8
+    },
+    "attach_s": 0.149,
+    "work_s": 561.141,
+    "static_rows": 200770,
+    "static_cols": 3,
     "warnings": 0,
     "warning_classes": []
    },
    "load_before": {
     "busy_cpus": 2.52,
     "usable_cpus": 32,
-    "mem_available_bytes": 247610277888,
+    "mem_available_bytes": 148022214656,
     "loadavg": [
-     4.39,
-     4.83,
-     4.87
+     7.27,
+     7.77,
+     10.99
     ]
    },
-   "finished": "2026-11-28T03:07:19Z",
+   "finished": "2026-12-03T07:40:57Z",
    "noisy": false
   },
   {
-   "source": "aumc",
-   "source_version": "1.0.2",
-   "tool": "ricu",
-   "stage": "load",
-   "workload": "load_sofa",
-   "setting": "default",
-   "variant": "patched",
-   "threads": 8,
-   "n_workers": 1,
-   "repeat": 2,
-   "status": "ok",
-   "exit_code": 0,
-   "wall_s": 115.5085,
-   "user_s": 133.0101,
-   "sys_s": 10.4925,
-   "peak_rss_bytes": 11029970944,
-   "peak_footprint_bytes": 2917569960,
-   "limit": {
-    "timeout_s": 14400,
-    "mem_bytes": 180000000000
-   },
-   "peak_rss_sampled_bytes": 11029790720,
-   "rows": 9609900,
-   "cols": 3,
-   "detail": {
-    "workload": "load_sofa",
-    "patches": [
-     "aumc_origin",
-     "merge_ranges",
-     "fill_gaps"
-    ],
-    "threads_set": {
-     "datatable": 8,
-     "fst": 8,
-     "readr": 8
-    },
-    "import_pkg_s": 0.376,
-    "threads_after": {
-     "datatable": 8,
-     "fst": 8,
-     "readr": 8
-    },
-    "attach_s": 0.236,
-    "work_s": 114.392,
-    "warnings": 0,
-    "warning_classes": []
-   },
-   "load_before": {
-    "busy_cpus": 5.8,
-    "usable_cpus": 32,
-    "mem_available_bytes": 247458447360,
-    "loadavg": [
-     6.17,
-     5.13,
-     4.97
-    ]
-   },
-   "finished": "2026-11-28T03:09:45Z",
-   "noisy": true
-  },
-  {
-   "source": "aumc",
-   "source_version": "1.0.2",
-   "tool": "ricu",
-   "stage": "load",
-   "workload": "load_sofa",
-   "setting": "single",
-   "variant": "patched",
-   "threads": 1,
-   "n_workers": 1,
-   "repeat": 0,
-   "status": "ok",
-   "exit_code": 0,
-   "wall_s": 135.5281,
-   "user_s": 126.8485,
-   "sys_s": 7.9974,
-   "peak_rss_bytes": 10323476480,
-   "peak_footprint_bytes": 2749781224,
-   "limit": {
-    "timeout_s": 14400,
-    "mem_bytes": 180000000000
-   },
-   "peak_rss_sampled_bytes": 10323460096,
-   "rows": 9609900,
-   "cols": 3,
-   "detail": {
-    "workload": "load_sofa",
-    "patches": [
-     "aumc_origin",
-     "merge_ranges",
-     "fill_gaps"
-    ],
-    "threads_set": {
-     "datatable": 1,
-     "fst": 1,
-     "readr": 1
-    },
-    "import_pkg_s": 0.411,
-    "threads_after": {
-     "datatable": 1,
-     "fst": 1,
-     "readr": 1
-    },
-    "attach_s": 0.229,
-    "work_s": 134.365,
-    "warnings": 0,
-    "warning_classes": []
-   },
-   "load_before": {
-    "busy_cpus": 4.03,
-    "usable_cpus": 32,
-    "mem_available_bytes": 247261675520,
-    "loadavg": [
-     5.66,
-     5.19,
-     5.01
-    ]
-   },
-   "finished": "2026-11-28T03:12:23Z",
-   "noisy": true
-  },
-  {
-   "source": "aumc",
-   "source_version": "1.0.2",
-   "tool": "ricu",
-   "stage": "load",
-   "workload": "load_sofa",
-   "setting": "single",
-   "variant": "patched",
-   "threads": 1,
-   "n_workers": 1,
-   "repeat": 1,
-   "status": "ok",
-   "exit_code": 0,
-   "wall_s": 135.2869,
-   "user_s": 126.4351,
-   "sys_s": 8.0364,
-   "peak_rss_bytes": 10277142528,
-   "peak_footprint_bytes": 2765526320,
-   "limit": {
-    "timeout_s": 14400,
-    "mem_bytes": 180000000000
-   },
-   "peak_rss_sampled_bytes": 10198138880,
-   "rows": 9609900,
-   "cols": 3,
-   "detail": {
-    "workload": "load_sofa",
-    "patches": [
-     "aumc_origin",
-     "merge_ranges",
-     "fill_gaps"
-    ],
-    "threads_set": {
-     "datatable": 1,
-     "fst": 1,
-     "readr": 1
-    },
-    "import_pkg_s": 0.399,
-    "threads_after": {
-     "datatable": 1,
-     "fst": 1,
-     "readr": 1
-    },
-    "attach_s": 0.358,
-    "work_s": 134.001,
-    "warnings": 0,
-    "warning_classes": []
-   },
-   "load_before": {
-    "busy_cpus": 2.73,
-    "usable_cpus": 32,
-    "mem_available_bytes": 247636901888,
-    "loadavg": [
-     4.6,
-     4.87,
-     4.89
-    ]
-   },
-   "finished": "2026-11-28T03:14:40Z",
-   "noisy": false
-  },
-  {
-   "source": "aumc",
-   "source_version": "1.0.2",
-   "tool": "ricu",
-   "stage": "load",
-   "workload": "load_sofa",
-   "setting": "single",
-   "variant": "patched",
-   "threads": 1,
-   "n_workers": 1,
-   "repeat": 2,
-   "status": "ok",
-   "exit_code": 0,
-   "wall_s": 135.0521,
-   "user_s": 126.4523,
-   "sys_s": 7.9218,
-   "peak_rss_bytes": 10228908032,
-   "peak_footprint_bytes": 2747553024,
-   "limit": {
-    "timeout_s": 14400,
-    "mem_bytes": 180000000000
-   },
-   "peak_rss_sampled_bytes": 9753280512,
-   "rows": 9609900,
-   "cols": 3,
-   "detail": {
-    "workload": "load_sofa",
-    "patches": [
-     "aumc_origin",
-     "merge_ranges",
-     "fill_gaps"
-    ],
-    "threads_set": {
-     "datatable": 1,
-     "fst": 1,
-     "readr": 1
-    },
-    "import_pkg_s": 0.402,
-    "threads_after": {
-     "datatable": 1,
-     "fst": 1,
-     "readr": 1
-    },
-    "attach_s": 0.22,
-    "work_s": 133.888,
-    "warnings": 0,
-    "warning_classes": []
-   },
-   "load_before": {
-    "busy_cpus": 2.69,
-    "usable_cpus": 32,
-    "mem_available_bytes": 247095296000,
-    "loadavg": [
-     4.48,
-     4.65,
-     4.79
-    ]
-   },
-   "finished": "2026-11-28T03:17:38Z",
-   "noisy": false
-  },
-  {
-   "source": "aumc",
-   "source_version": "1.0.2",
-   "tool": "ricu",
-   "stage": "grid",
-   "workload": "grid",
-   "setting": "default",
-   "variant": "patched",
-   "threads": 8,
-   "n_workers": 1,
-   "repeat": 0,
-   "status": "ok",
-   "exit_code": 0,
-   "wall_s": 248.0946,
-   "user_s": 299.0,
-   "sys_s": 36.0179,
-   "peak_rss_bytes": 14085652480,
-   "peak_footprint_bytes": 3067044552,
-   "limit": {
-    "timeout_s": 28800,
-    "mem_bytes": 180000000000
-   },
-   "peak_rss_sampled_bytes": 14085423104,
-   "rows": 2578669,
-   "cols": 23,
-   "detail": {
-    "workload": "grid",
-    "patches": [
-     "aumc_origin",
-     "merge_ranges",
-     "fill_gaps"
-    ],
-    "threads_set": {
-     "datatable": 8,
-     "fst": 8,
-     "readr": 8
-    },
-    "import_pkg_s": 0.38,
-    "threads_after": {
-     "datatable": 8,
-     "fst": 8,
-     "readr": 8
-    },
-    "attach_s": 0.354,
-    "work_s": 246.841,
-    "static_rows": 23106,
-    "static_cols": 3,
-    "warnings": 0,
-    "warning_classes": []
-   },
-   "load_before": {
-    "busy_cpus": 3.67,
-    "usable_cpus": 32,
-    "mem_available_bytes": 246845112320,
-    "loadavg": [
-     5.55,
-     5.04,
-     4.92
-    ]
-   },
-   "finished": "2026-11-28T03:22:16Z",
-   "noisy": true
-  },
-  {
-   "source": "aumc",
-   "source_version": "1.0.2",
+   "source": "eicu",
+   "source_version": "2.0",
    "tool": "ricu",
    "stage": "grid",
    "workload": "grid",
@@ -1810,17 +2047,17 @@
    "repeat": 0,
    "status": "ok",
    "exit_code": 0,
-   "wall_s": 251.6028,
-   "user_s": 306.1989,
-   "sys_s": 36.6556,
-   "peak_rss_bytes": 13734395904,
-   "peak_footprint_bytes": 4467728328,
+   "wall_s": 588.96,
+   "user_s": 763.9735,
+   "sys_s": 65.2216,
+   "peak_rss_bytes": 36697014272,
+   "peak_footprint_bytes": 20379968232,
    "limit": {
     "timeout_s": 28800,
     "mem_bytes": 180000000000
    },
-   "peak_rss_sampled_bytes": 13610205184,
-   "rows": 2578669,
+   "peak_rss_sampled_bytes": 36697014272,
+   "rows": 13020559,
    "cols": 23,
    "detail": {
     "workload": "grid",
@@ -1830,35 +2067,35 @@
      "fst": 8,
      "readr": 8
     },
-    "import_pkg_s": 0.349,
+    "import_pkg_s": 0.474,
     "threads_after": {
      "datatable": 8,
      "fst": 8,
      "readr": 8
     },
-    "attach_s": 0.238,
-    "work_s": 250.5,
-    "static_rows": 23106,
+    "attach_s": 0.394,
+    "work_s": 587.246,
+    "static_rows": 200770,
     "static_cols": 3,
     "warnings": 0,
     "warning_classes": []
    },
    "load_before": {
-    "busy_cpus": 2.48,
+    "busy_cpus": 31.88,
     "usable_cpus": 32,
-    "mem_available_bytes": 247217471488,
+    "mem_available_bytes": 137691054080,
     "loadavg": [
-     5.71,
-     5.34,
-     5.08
+     13.14,
+     8.35,
+     9.41
     ]
    },
-   "finished": "2026-11-28T03:26:29Z",
-   "noisy": false
+   "finished": "2026-12-03T07:50:48Z",
+   "noisy": true
   },
   {
-   "source": "aumc",
-   "source_version": "1.0.2",
+   "source": "eicu",
+   "source_version": "2.0",
    "tool": "ricu",
    "stage": "grid",
    "workload": "grid",
@@ -1869,22 +2106,22 @@
    "repeat": 1,
    "status": "ok",
    "exit_code": 0,
-   "wall_s": 248.6709,
-   "user_s": 299.2886,
-   "sys_s": 36.3211,
-   "peak_rss_bytes": 14089453568,
-   "peak_footprint_bytes": 3111396256,
+   "wall_s": 556.6594,
+   "user_s": 737.5021,
+   "sys_s": 60.9121,
+   "peak_rss_bytes": 34339454976,
+   "peak_footprint_bytes": 20437672272,
    "limit": {
     "timeout_s": 28800,
     "mem_bytes": 180000000000
    },
-   "peak_rss_sampled_bytes": 14088765440,
-   "rows": 2578669,
+   "peak_rss_sampled_bytes": 33752760320,
+   "rows": 13020559,
    "cols": 23,
    "detail": {
     "workload": "grid",
     "patches": [
-     "aumc_origin",
+     "trunc_time",
      "merge_ranges",
      "fill_gaps"
     ],
@@ -1893,35 +2130,35 @@
      "fst": 8,
      "readr": 8
     },
-    "import_pkg_s": 0.406,
+    "import_pkg_s": 0.287,
     "threads_after": {
      "datatable": 8,
      "fst": 8,
      "readr": 8
     },
-    "attach_s": 0.367,
-    "work_s": 247.355,
-    "static_rows": 23106,
+    "attach_s": 0.165,
+    "work_s": 555.727,
+    "static_rows": 200770,
     "static_cols": 3,
     "warnings": 0,
     "warning_classes": []
    },
    "load_before": {
-    "busy_cpus": 4.42,
+    "busy_cpus": 0.97,
     "usable_cpus": 32,
-    "mem_available_bytes": 245951479808,
+    "mem_available_bytes": 147880984576,
     "loadavg": [
-     5.73,
-     5.35,
-     5.13
+     4.34,
+     6.63,
+     8.26
     ]
    },
-   "finished": "2026-11-28T03:30:39Z",
-   "noisy": true
+   "finished": "2026-12-03T08:00:06Z",
+   "noisy": false
   },
   {
-   "source": "aumc",
-   "source_version": "1.0.2",
+   "source": "eicu",
+   "source_version": "2.0",
    "tool": "ricu",
    "stage": "grid",
    "workload": "grid",
@@ -1932,22 +2169,22 @@
    "repeat": 2,
    "status": "ok",
    "exit_code": 0,
-   "wall_s": 247.9287,
-   "user_s": 298.9853,
-   "sys_s": 36.0587,
-   "peak_rss_bytes": 14079131648,
-   "peak_footprint_bytes": 3068142448,
+   "wall_s": 562.6651,
+   "user_s": 743.0654,
+   "sys_s": 60.7604,
+   "peak_rss_bytes": 34326790144,
+   "peak_footprint_bytes": 20465738544,
    "limit": {
     "timeout_s": 28800,
     "mem_bytes": 180000000000
    },
-   "peak_rss_sampled_bytes": 14079131648,
-   "rows": 2578669,
+   "peak_rss_sampled_bytes": 34326790144,
+   "rows": 13020559,
    "cols": 23,
    "detail": {
     "workload": "grid",
     "patches": [
-     "aumc_origin",
+     "trunc_time",
      "merge_ranges",
      "fill_gaps"
     ],
@@ -1956,35 +2193,35 @@
      "fst": 8,
      "readr": 8
     },
-    "import_pkg_s": 0.406,
+    "import_pkg_s": 0.278,
     "threads_after": {
      "datatable": 8,
      "fst": 8,
      "readr": 8
     },
-    "attach_s": 0.229,
-    "work_s": 246.778,
-    "static_rows": 23106,
+    "attach_s": 0.35,
+    "work_s": 561.519,
+    "static_rows": 200770,
     "static_cols": 3,
     "warnings": 0,
     "warning_classes": []
    },
    "load_before": {
-    "busy_cpus": 3.84,
+    "busy_cpus": 1.15,
     "usable_cpus": 32,
-    "mem_available_bytes": 246698868736,
+    "mem_available_bytes": 148723204096,
     "loadavg": [
-     5.27,
-     5.39,
-     5.22
+     5.7,
+     5.71,
+     6.55
     ]
    },
-   "finished": "2026-11-28T03:35:47Z",
-   "noisy": true
+   "finished": "2026-12-03T08:12:23Z",
+   "noisy": false
   },
   {
-   "source": "aumc",
-   "source_version": "1.0.2",
+   "source": "eicu",
+   "source_version": "2.0",
    "tool": "ricu",
    "stage": "grid",
    "workload": "grid",
@@ -1995,22 +2232,22 @@
    "repeat": 0,
    "status": "ok",
    "exit_code": 0,
-   "wall_s": 314.1881,
-   "user_s": 286.2489,
-   "sys_s": 26.2911,
-   "peak_rss_bytes": 14077984768,
-   "peak_footprint_bytes": 3077137072,
+   "wall_s": 696.3018,
+   "user_s": 656.0382,
+   "sys_s": 39.6983,
+   "peak_rss_bytes": 33835761664,
+   "peak_footprint_bytes": 20317905400,
    "limit": {
     "timeout_s": 28800,
     "mem_bytes": 180000000000
    },
-   "peak_rss_sampled_bytes": 14077984768,
-   "rows": 2578669,
+   "peak_rss_sampled_bytes": 33292582912,
+   "rows": 13020559,
    "cols": 23,
    "detail": {
     "workload": "grid",
     "patches": [
-     "aumc_origin",
+     "trunc_time",
      "merge_ranges",
      "fill_gaps"
     ],
@@ -2019,35 +2256,35 @@
      "fst": 1,
      "readr": 1
     },
-    "import_pkg_s": 0.408,
+    "import_pkg_s": 0.299,
     "threads_after": {
      "datatable": 1,
      "fst": 1,
      "readr": 1
     },
-    "attach_s": 0.356,
-    "work_s": 312.876,
-    "static_rows": 23106,
+    "attach_s": 0.429,
+    "work_s": 695.051,
+    "static_rows": 200770,
     "static_cols": 3,
     "warnings": 0,
     "warning_classes": []
    },
    "load_before": {
-    "busy_cpus": 2.77,
+    "busy_cpus": 1.09,
     "usable_cpus": 32,
-    "mem_available_bytes": 247822761984,
+    "mem_available_bytes": 148298727424,
     "loadavg": [
-     4.77,
-     5.1,
-     5.15
+     2.92,
+     5.38,
+     5.93
     ]
    },
-   "finished": "2026-11-28T03:41:54Z",
+   "finished": "2026-12-03T08:27:47Z",
    "noisy": false
   },
   {
-   "source": "aumc",
-   "source_version": "1.0.2",
+   "source": "eicu",
+   "source_version": "2.0",
    "tool": "ricu",
    "stage": "grid",
    "workload": "grid",
@@ -2058,22 +2295,22 @@
    "repeat": 1,
    "status": "ok",
    "exit_code": 0,
-   "wall_s": 313.0315,
-   "user_s": 285.2395,
-   "sys_s": 26.1381,
-   "peak_rss_bytes": 14098104320,
-   "peak_footprint_bytes": 3098862376,
+   "wall_s": 693.5942,
+   "user_s": 655.4425,
+   "sys_s": 37.8526,
+   "peak_rss_bytes": 34299101184,
+   "peak_footprint_bytes": 20399890432,
    "limit": {
     "timeout_s": 28800,
     "mem_bytes": 180000000000
    },
-   "peak_rss_sampled_bytes": 14098104320,
-   "rows": 2578669,
+   "peak_rss_sampled_bytes": 33712406528,
+   "rows": 13020559,
    "cols": 23,
    "detail": {
     "workload": "grid",
     "patches": [
-     "aumc_origin",
+     "trunc_time",
      "merge_ranges",
      "fill_gaps"
     ],
@@ -2082,35 +2319,35 @@
      "fst": 1,
      "readr": 1
     },
-    "import_pkg_s": 0.42,
+    "import_pkg_s": 0.28,
     "threads_after": {
      "datatable": 1,
      "fst": 1,
      "readr": 1
     },
-    "attach_s": 0.4,
-    "work_s": 311.662,
-    "static_rows": 23106,
+    "attach_s": 0.294,
+    "work_s": 692.545,
+    "static_rows": 200770,
     "static_cols": 3,
     "warnings": 0,
     "warning_classes": []
    },
    "load_before": {
-    "busy_cpus": 3.88,
+    "busy_cpus": 0.97,
     "usable_cpus": 32,
-    "mem_available_bytes": 246242885632,
+    "mem_available_bytes": 147438125056,
     "loadavg": [
-     3.82,
-     4.31,
-     4.76
+     1.75,
+     2.27,
+     3.69
     ]
    },
-   "finished": "2026-11-28T03:47:09Z",
-   "noisy": true
+   "finished": "2026-12-03T08:39:22Z",
+   "noisy": false
   },
   {
-   "source": "aumc",
-   "source_version": "1.0.2",
+   "source": "eicu",
+   "source_version": "2.0",
    "tool": "ricu",
    "stage": "grid",
    "workload": "grid",
@@ -2121,22 +2358,22 @@
    "repeat": 2,
    "status": "ok",
    "exit_code": 0,
-   "wall_s": 314.5276,
-   "user_s": 286.4297,
-   "sys_s": 26.2643,
-   "peak_rss_bytes": 14099480576,
-   "peak_footprint_bytes": 3102827352,
+   "wall_s": 707.6882,
+   "user_s": 665.1612,
+   "sys_s": 41.4081,
+   "peak_rss_bytes": 33914748928,
+   "peak_footprint_bytes": 20412359520,
    "limit": {
     "timeout_s": 28800,
     "mem_bytes": 180000000000
    },
-   "peak_rss_sampled_bytes": 14099480576,
-   "rows": 2578669,
+   "peak_rss_sampled_bytes": 33505755136,
+   "rows": 13020559,
    "cols": 23,
    "detail": {
     "workload": "grid",
     "patches": [
-     "aumc_origin",
+     "trunc_time",
      "merge_ranges",
      "fill_gaps"
     ],
@@ -2145,38 +2382,38 @@
      "fst": 1,
      "readr": 1
     },
-    "import_pkg_s": 0.38,
+    "import_pkg_s": 0.58,
     "threads_after": {
      "datatable": 1,
      "fst": 1,
      "readr": 1
     },
-    "attach_s": 0.582,
-    "work_s": 313.014,
-    "static_rows": 23106,
+    "attach_s": 0.383,
+    "work_s": 705.871,
+    "static_rows": 200770,
     "static_cols": 3,
     "warnings": 0,
     "warning_classes": []
    },
    "load_before": {
-    "busy_cpus": 2.77,
+    "busy_cpus": 1.2,
     "usable_cpus": 32,
-    "mem_available_bytes": 246948134912,
+    "mem_available_bytes": 146057084928,
     "loadavg": [
-     4.84,
-     4.45,
-     4.63
+     11.99,
+     8.53,
+     5.45
     ]
    },
-   "finished": "2026-11-28T03:54:07Z",
+   "finished": "2026-12-03T08:58:58Z",
    "noisy": false
   }
  ],
  "retried_runs": [],
  "summary": [
   {
-   "source": "aumc",
-   "source_version": "1.0.2",
+   "source": "eicu",
+   "source_version": "2.0",
    "stage": "load",
    "workload": "load_hr",
    "threads": 8,
@@ -2188,21 +2425,21 @@
    ],
    "noisy": false,
    "wall_s": {
-    "median": 11.9469,
-    "min": 11.9039,
-    "max": 12.1905
+    "median": 14.4204,
+    "min": 13.9158,
+    "max": 15.0373
    },
    "peak_rss_bytes": {
-    "median": 9168683008,
-    "min": 9164406784,
-    "max": 9168814080
+    "median": 15342288896,
+    "min": 15306964992,
+    "max": 15419342848
    },
-   "rows": 2483191,
+   "rows": 12437644,
    "variant": "patched"
   },
   {
-   "source": "aumc",
-   "source_version": "1.0.2",
+   "source": "eicu",
+   "source_version": "2.0",
    "stage": "load",
    "workload": "load_hr",
    "threads": 1,
@@ -2212,23 +2449,23 @@
    "statuses": [
     "ok"
    ],
-   "noisy": true,
+   "noisy": false,
    "wall_s": {
-    "median": 15.3725,
-    "min": 15.3401,
-    "max": 15.4342
+    "median": 25.4545,
+    "min": 24.9981,
+    "max": 25.8822
    },
    "peak_rss_bytes": {
-    "median": 9164996608,
-    "min": 9162768384,
-    "max": 9165357056
+    "median": 15292481536,
+    "min": 15289253888,
+    "max": 15300575232
    },
-   "rows": 2483191,
+   "rows": 12437644,
    "variant": "patched"
   },
   {
-   "source": "aumc",
-   "source_version": "1.0.2",
+   "source": "eicu",
+   "source_version": "2.0",
    "stage": "load",
    "workload": "load_leaf20",
    "threads": 8,
@@ -2238,23 +2475,23 @@
    "statuses": [
     "ok"
    ],
-   "noisy": false,
+   "noisy": true,
    "wall_s": {
-    "median": 135.3777,
-    "min": 135.0157,
-    "max": 135.5442
+    "median": 175.9742,
+    "min": 171.6464,
+    "max": 183.5097
    },
    "peak_rss_bytes": {
-    "median": 13686915072,
-    "min": 13652295680,
-    "max": 13753417728
+    "median": 33809022976,
+    "min": 33735540736,
+    "max": 33858371584
    },
-   "rows": 2672402,
+   "rows": 14795221,
    "variant": "patched"
   },
   {
-   "source": "aumc",
-   "source_version": "1.0.2",
+   "source": "eicu",
+   "source_version": "2.0",
    "stage": "load",
    "workload": "load_leaf20",
    "threads": 1,
@@ -2264,23 +2501,23 @@
    "statuses": [
     "ok"
    ],
-   "noisy": false,
+   "noisy": true,
    "wall_s": {
-    "median": 180.3432,
-    "min": 179.6216,
-    "max": 180.6197
+    "median": 284.5989,
+    "min": 282.8791,
+    "max": 316.3272
    },
    "peak_rss_bytes": {
-    "median": 13695090688,
-    "min": 13684342784,
-    "max": 13701005312
+    "median": 33829502976,
+    "min": 33808433152,
+    "max": 33845641216
    },
-   "rows": 2672402,
+   "rows": 14795221,
    "variant": "patched"
   },
   {
-   "source": "aumc",
-   "source_version": "1.0.2",
+   "source": "eicu",
+   "source_version": "2.0",
    "stage": "load",
    "workload": "load_sofa",
    "threads": 8,
@@ -2292,21 +2529,21 @@
    ],
    "noisy": true,
    "wall_s": {
-    "median": 115.5958,
-    "min": 115.5085,
-    "max": 115.7226
+    "median": 440.129,
+    "min": 434.9917,
+    "max": 482.925
    },
    "peak_rss_bytes": {
-    "median": 11029970944,
-    "min": 10890346496,
-    "max": 11078959104
+    "median": 27784331264,
+    "min": 27740700672,
+    "max": 27826225152
    },
-   "rows": 9609900,
+   "rows": 35677335,
    "variant": "patched"
   },
   {
-   "source": "aumc",
-   "source_version": "1.0.2",
+   "source": "eicu",
+   "source_version": "2.0",
    "stage": "load",
    "workload": "load_sofa",
    "threads": 1,
@@ -2318,21 +2555,21 @@
    ],
    "noisy": true,
    "wall_s": {
-    "median": 135.2869,
-    "min": 135.0521,
-    "max": 135.5281
+    "median": 454.7883,
+    "min": 453.6519,
+    "max": 477.8461
    },
    "peak_rss_bytes": {
-    "median": 10277142528,
-    "min": 10228908032,
-    "max": 10323476480
+    "median": 27894136832,
+    "min": 27739553792,
+    "max": 28058402816
    },
-   "rows": 9609900,
+   "rows": 35677335,
    "variant": "patched"
   },
   {
-   "source": "aumc",
-   "source_version": "1.0.2",
+   "source": "eicu",
+   "source_version": "2.0",
    "stage": "grid",
    "workload": "grid",
    "threads": 8,
@@ -2342,23 +2579,23 @@
    "statuses": [
     "ok"
    ],
-   "noisy": true,
+   "noisy": false,
    "wall_s": {
-    "median": 248.0946,
-    "min": 247.9287,
-    "max": 248.6709
+    "median": 562.2195,
+    "min": 556.6594,
+    "max": 562.6651
    },
    "peak_rss_bytes": {
-    "median": 14085652480,
-    "min": 14079131648,
-    "max": 14089453568
+    "median": 34326790144,
+    "min": 33933377536,
+    "max": 34339454976
    },
-   "rows": 2578669,
+   "rows": 13020559,
    "variant": "patched"
   },
   {
-   "source": "aumc",
-   "source_version": "1.0.2",
+   "source": "eicu",
+   "source_version": "2.0",
    "stage": "grid",
    "workload": "grid",
    "threads": 1,
@@ -2368,75 +2605,75 @@
    "statuses": [
     "ok"
    ],
-   "noisy": true,
+   "noisy": false,
    "wall_s": {
-    "median": 314.1881,
-    "min": 313.0315,
-    "max": 314.5276
+    "median": 696.3018,
+    "min": 693.5942,
+    "max": 707.6882
    },
    "peak_rss_bytes": {
-    "median": 14098104320,
-    "min": 14077984768,
-    "max": 14099480576
+    "median": 33914748928,
+    "min": 33835761664,
+    "max": 34299101184
    },
-   "rows": 2578669,
+   "rows": 13020559,
    "variant": "patched"
   },
   {
-   "source": "aumc",
-   "source_version": "1.0.2",
+   "source": "eicu",
+   "source_version": "2.0",
    "stage": "import",
    "workload": "import",
    "threads": 8,
    "n_workers": 1,
-   "n": 1,
-   "n_ok": 1,
+   "n": 3,
+   "n_ok": 3,
    "statuses": [
     "ok"
    ],
    "noisy": false,
    "wall_s": {
-    "median": 4010.5726,
-    "min": 4010.5726,
-    "max": 4010.5726
+    "median": 1027.3719,
+    "min": 1025.1121,
+    "max": 1034.5073
    },
    "peak_rss_bytes": {
-    "median": 88658903040,
-    "min": 88658903040,
-    "max": 88658903040
+    "median": 16952606720,
+    "min": 16924966912,
+    "max": 17357471744
    },
-   "rows": 1016396641,
+   "rows": 457325320,
    "variant": "stock"
   },
   {
-   "source": "aumc",
-   "source_version": "1.0.2",
+   "source": "eicu",
+   "source_version": "2.0",
    "stage": "import",
    "workload": "import",
    "threads": 1,
    "n_workers": 1,
-   "n": 1,
-   "n_ok": 1,
+   "n": 3,
+   "n_ok": 3,
    "statuses": [
     "ok"
    ],
-   "noisy": true,
+   "noisy": false,
    "wall_s": {
-    "median": 5103.0089,
-    "min": 5103.0089,
-    "max": 5103.0089
+    "median": 2009.7587,
+    "min": 2003.9328,
+    "max": 2082.2633
    },
    "peak_rss_bytes": {
-    "median": 87936221184,
-    "min": 87936221184,
-    "max": 87936221184
+    "median": 17120444416,
+    "min": 16852385792,
+    "max": 17214603264
    },
-   "rows": 1016396641,
+   "rows": 457325320,
    "variant": "stock"
   },
   {
-   "source": "aumc",
-   "source_version": "1.0.2",
+   "source": "eicu",
+   "source_version": "2.0",
    "stage": "load",
    "workload": "load_hr",
    "threads": 8,
@@ -2448,21 +2685,21 @@
    ],
    "noisy": false,
    "wall_s": {
-    "median": 11.3548,
-    "min": 11.3548,
-    "max": 11.3548
+    "median": 13.9697,
+    "min": 13.9697,
+    "max": 13.9697
    },
    "peak_rss_bytes": {
-    "median": 9176809472,
-    "min": 9176809472,
-    "max": 9176809472
+    "median": 15313666048,
+    "min": 15313666048,
+    "max": 15313666048
    },
-   "rows": 2483619,
+   "rows": 12437644,
    "variant": "stock"
   },
   {
-   "source": "aumc",
-   "source_version": "1.0.2",
+   "source": "eicu",
+   "source_version": "2.0",
    "stage": "load",
    "workload": "load_leaf20",
    "threads": 8,
@@ -2474,21 +2711,21 @@
    ],
    "noisy": false,
    "wall_s": {
-    "median": 132.9697,
-    "min": 132.9697,
-    "max": 132.9697
+    "median": 176.7446,
+    "min": 176.7446,
+    "max": 176.7446
    },
    "peak_rss_bytes": {
-    "median": 13344014336,
-    "min": 13344014336,
-    "max": 13344014336
+    "median": 36379705344,
+    "min": 36379705344,
+    "max": 36379705344
    },
-   "rows": 2672772,
+   "rows": 14795221,
    "variant": "stock"
   },
   {
-   "source": "aumc",
-   "source_version": "1.0.2",
+   "source": "eicu",
+   "source_version": "2.0",
    "stage": "load",
    "workload": "load_sofa",
    "threads": 8,
@@ -2498,23 +2735,23 @@
    "statuses": [
     "ok"
    ],
-   "noisy": false,
+   "noisy": true,
    "wall_s": {
-    "median": 120.0546,
-    "min": 120.0546,
-    "max": 120.0546
+    "median": 463.0475,
+    "min": 463.0475,
+    "max": 463.0475
    },
    "peak_rss_bytes": {
-    "median": 12862881792,
-    "min": 12862881792,
-    "max": 12862881792
+    "median": 27676377088,
+    "min": 27676377088,
+    "max": 27676377088
    },
-   "rows": 10280213,
+   "rows": 41376476,
    "variant": "stock"
   },
   {
-   "source": "aumc",
-   "source_version": "1.0.2",
+   "source": "eicu",
+   "source_version": "2.0",
    "stage": "grid",
    "workload": "grid",
    "threads": 8,
@@ -2524,18 +2761,18 @@
    "statuses": [
     "ok"
    ],
-   "noisy": false,
+   "noisy": true,
    "wall_s": {
-    "median": 251.6028,
-    "min": 251.6028,
-    "max": 251.6028
+    "median": 588.96,
+    "min": 588.96,
+    "max": 588.96
    },
    "peak_rss_bytes": {
-    "median": 13734395904,
-    "min": 13734395904,
-    "max": 13734395904
+    "median": 36697014272,
+    "min": 36697014272,
+    "max": 36697014272
    },
-   "rows": 2578669,
+   "rows": 13020559,
    "variant": "stock"
   }
  ]
