@@ -92,8 +92,6 @@ def fmt_value(cell: br.Cell, metric: str, common_n: int) -> str:
             text += f" ({len(cell.ok)}/{cell.n} ok)"
     if len(cell.ok) != common_n and not v.lower_bound and cell.status != "partial":
         text += f"$^{{n={len(cell.ok)}}}$"
-    if cell.noisy:
-        text += r"$^\dagger$"
     return text
 
 
@@ -175,7 +173,6 @@ def bench_table(run: br.Run, metric: str) -> str:
         r"Ratio: ricu / pricu mean. "
         r"$>$: the job hit its limit (12\,h import, 4\,h load, 8\,h grid; 180\,GB), "
         r"the value is what it reached; (k/n): k of n runs hit it. "
-        r"$^\dagger$: a run was flagged noisy (load on the machine at its start). "
         r"$^\ddagger$: ricu and pricu row counts differ. "
         r"Empty: not part of the campaign. Memory in GB ($10^9$ bytes).}",
         r"\end{table*}",
@@ -251,7 +248,6 @@ def machine_rows(run: br.Run) -> list[tuple[str, str]]:
     finished = sorted(x["finished"][:10] for x in runs if x.get("finished"))
     if finished:
         rows.append(("Runs", f"{len(runs)}, {finished[0]} to {finished[-1]}"))
-    rows.append(("Runs flagged noisy", str(sum(bool(x.get("noisy")) for x in runs))))
     return [(k, str(v)) for k, v in rows if v not in (None, "", "None")]
 
 
@@ -275,7 +271,7 @@ def summary_csv(run: br.Run, path: Path) -> None:
     fields = ["source", "tool", "workload", "setting", "variant", "n", "n_ok", "status",
               "wall_s_mean", "wall_s_sd", "wall_s_median", "wall_s_min", "wall_s_max",
               "peak_rss_gb_mean", "peak_rss_gb_sd", "peak_rss_gb_median", "peak_rss_gb_min",
-              "peak_rss_gb_max", "lower_bound", "noisy", "rows"]
+              "peak_rss_gb_max", "lower_bound", "rows"]
     with open(path, "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(fields)
@@ -289,7 +285,7 @@ def summary_csv(run: br.Run, path: Path) -> None:
                 *(("",) * 5 if m is None else (
                     _g(m.mean, 1e9), _g(m.sd, 1e9), f"{m.median / 1e9:.4g}",
                     f"{m.lo / 1e9:.4g}", f"{m.hi / 1e9:.4g}")),
-                int(c.status == "limit"), int(c.noisy), c.rows if c.rows is not None else "",
+                int(c.status == "limit"), c.rows if c.rows is not None else "",
             ])
 
 

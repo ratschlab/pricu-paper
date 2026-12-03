@@ -66,7 +66,7 @@ export DATA=/path/to/bench-data                 # $DATA/pricu/<source>, $DATA/ri
 export SCRATCH=/path/to/bench-scratch           # campaign scratch: import jobs, logs, locks
 export PY=$PAPER/.venv/bin/python
 export BENCH_ID=pex5                            # machine label (section 5)
-export RUN=prerelease-full                      # run name (section 5)
+export RUN=final                                # run name (section 5)
 unset POLARS_MAX_THREADS                        # the campaign sets it per job
 ```
 
@@ -255,9 +255,8 @@ git status --short     # still empty (the file is ignored)
 
 - **`BENCH_ID`** is the machine label written into every result (`--id`); it is the directory name under
   `results/bench/`. Use `pex5` on pex5. No host name, user name or path is stored otherwise.
-- **`RUN`** is the run name (`--run-name`, directory under `results/bench/$BENCH_ID/`). Use `prerelease-full` for
-  a run on the untagged release tree (as on the Mac) and a new name for the run on the tag, unless the user says
-  otherwise. Always pass it explicitly: the default is the UTC date, which changes overnight.
+- **`RUN`** is the run name (`--run-name`, directory under `results/bench/$BENCH_ID/`). Use `final` for the
+  paper's run (as on the Mac), unless the user says otherwise. Always pass it explicitly: the default is the UTC date, which changes overnight.
 - **`lane_lock`**: with a directory set, each job takes it (`mkdir`) and waits while another process holds it, so the
   campaign can share the machine with other pricu jobs that use the same lock. `--no-lock` ignores it.
 
