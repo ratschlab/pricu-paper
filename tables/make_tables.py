@@ -5,7 +5,6 @@
     out/bench_machine.tex   the full machine and software record of the run
     out/bench_summary.csv   every cell in long form (for the numbers in the text)
     out/parity_summary.tex  parity outcomes per source, from results/parity/parity_matrix.csv
-    out/agreement.tex       observed agreement under the 5 % budgets, from results/agreement/
     out/concept_coverage*.tex, datasets.tex, residuals.tex
                             concepts, datasets and residuals (tables/supplement.py)
 
@@ -317,55 +316,6 @@ def parity_table(path: Path = PARITY_FILE) -> str | None:
     return "\n".join(lines)
 
 
-AGREEMENT_DIR = br.ROOT / "results" / "agreement"
-
-
-def _agree(pct: str) -> str:
-    return "100" if float(pct) == 100 else f"{float(pct):.4f}"
-
-
-def agreement_table(directory: Path = AGREEMENT_DIR) -> str | None:
-    """Observed agreement where the 5 % budgets apply (results/agreement/, figures.make_agreement)."""
-    load_file, grid_file = directory / "loading_agreement.csv", directory / "grid_agreement.csv"
-    if not load_file.exists() or not grid_file.exists():
-        return None
-    load = list(csv.DictReader(open(load_file)))
-    grid = list(csv.DictReader(open(grid_file)))
-    found = {r["source"] for r in load} | {r["source"] for r in grid}
-    sources = [s for s in SOURCE_LABELS if s in found] + sorted(found - set(SOURCE_LABELS))
-    cols = "l" + "r" * len(sources)
-    head = "Concept & " + " & ".join(tex(SOURCE_LABELS.get(s, s)) for s in sources) + r" \\"
-    lines = [r"\begin{table*}[p]", r"\centering\footnotesize",
-             r"\caption{Observed agreement where the larger budgets apply (\%). Concept test: share of the "
-             r"compared values within the per-value tolerance ($10^{-4}$), for the recursive concepts with the "
-             r"5\,\% budget. Per-stay test: share of grid cells with the same filled or empty state, for the "
-             r"concepts with the 5\,\% budget for empty cells. --: not compared in this source.}",
-             r"\label{tab:agreement}", rf"\begin{{tabular}}{{{cols}}}", r"\toprule",
-             rf"\multicolumn{{{len(sources) + 1}}}{{l}}{{\textit{{Concept test}}}} \\", head, r"\midrule"]
-    by = {(r["source"], r["concept"]): r["agreement_pct"] for r in load}
-    for c in sorted({r["concept"] for r in load}):
-        lines.append(rf"\texttt{{{tex(c)}}} & " + " & ".join(
-            _agree(by[(s, c)]) if (s, c) in by else "--" for s in sources) + r" \\")
-    loose = [r for r in grid if float(r["null_tol_pct"]) > 2.0]
-    lines += [r"\midrule", rf"\multicolumn{{{len(sources) + 1}}}{{l}}{{\textit{{Per-stay test, empty cells}}}} \\"]
-    gby: dict[tuple[str, str], list[str]] = {}
-    for r in loose:
-        key = r["concept"] + (f" ({r['interval_h']}\\,h)" if r["interval_h"] != "1" else "")
-        gby.setdefault((r["source"], key), []).append(r["null_agreement_pct"])
-    for c in sorted({k for _, k in gby}):
-        lines.append(rf"\texttt{{{tex(c.split(' ')[0])}}}{' ' + c.split(' ', 1)[1] if ' ' in c else ''} & " + " & ".join(
-            _agree(min(gby[(s, c)], key=float)) if (s, c) in gby else "--" for s in sources) + r" \\")
-    vmin = min(grid, key=lambda r: float(r["value_agreement_pct"] or 100))
-    nmin = min(float(r["null_agreement_pct"]) for r in grid if r["null_agreement_pct"])
-    lines += [r"\bottomrule", r"\end{tabular}",
-              r"\par\smallskip\parbox{\linewidth}{\scriptsize All " + str(len(grid)) + r" grid comparisons: "
-              rf"lowest value agreement {_agree(vmin['value_agreement_pct'])}\,\% "
-              rf"(\texttt{{{tex(vmin['concept'])}}}, {tex(SOURCE_LABELS.get(vmin['source'], vmin['source']))}), "
-              rf"lowest empty-cell agreement {_agree(str(nmin))}\,\%.}}",
-              r"\end{table*}", ""]
-    return "\n".join(lines)
-
-
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--run", type=Path, help="results/bench/<id>/<run> (default: the only one)")
@@ -392,12 +342,6 @@ def main() -> None:
     else:
         written.append(args.out_dir / "parity_summary.tex")
         written[-1].write_text(parity)
-    agreement = agreement_table()
-    if agreement is None:
-        print("make_tables: no results/agreement/, no agreement table")
-    else:
-        written.append(args.out_dir / "agreement.tex")
-        written[-1].write_text(agreement)
     written += supplement.write_all(args.out_dir)
     for p in written:
         print(f"wrote {p}")

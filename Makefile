@@ -4,8 +4,7 @@
 #                                 RUN_NAME=<name> resumes a run, SOURCES=... limits it, BENCH_ARGS=... passes more
 # make aggregates SET=demo|full   per-stay values -> results/aggregates/<set>/ (needs imported data)
 # make aggregates SOURCES=mimic   one source at a time
-# make parity JUNIT=<dir> TAG=<t>  validation JUnit XML -> results/parity/parity_matrix.csv; lane logs in the same
-#                                 directory -> results/agreement/ (observed agreement under the 5 % budgets)
+# make parity JUNIT=<dir> TAG=<t>  validation JUnit XML -> results/parity/parity_matrix.csv
 # make figures                    out/distributions_*.pdf, bench_*.pdf, parity_matrix.pdf from results/ only
 # make coverage PRICU=<tree>      pricu concept dictionary -> results/coverage/ (configuration only);
 #                                 also checks tables/datasets.csv against the configured download URLs
@@ -25,7 +24,6 @@ aggregates:
 
 parity:
 	$(PYTHON) -m figures.make_parity $(JUNIT) --tag $(TAG)
-	$(PYTHON) -m figures.make_agreement $(JUNIT) --tag $(TAG)
 
 figures:
 	$(PYTHON) -m figures.plot_pipeline
