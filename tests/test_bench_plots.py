@@ -185,6 +185,7 @@ GRID = """<?xml version='1.0' encoding='utf-8'?>
 <testcase classname="t" name="test_clipped_grid_matches_r[hirid-sep3-1h]"><skipped message="no source data for hirid/sep3 @ 1.0h (ricu and pricu both empty); R produced no clipped grid for hirid/sep3 @ 1.0h; R error: x" /></testcase>
 <testcase classname="t" name="test_clipped_grid_matches_r[hirid-cort-1h]"><skipped message="extract_ts(cort) not available for hirid: ValueError" /></testcase>
 <testcase classname="t" name="test_clipped_grid_matches_r[hirid-sofa-1h]" />
+<testcase classname="t" name="test_clipped_grid_matches_r[hirid-dopa60-1h]"><skipped message="'dopa60' is not defined for hirid; R's grid has no values for it" /></testcase>
 <testcase classname="t" name="test_clipped_grid_matches_r[mimic_demo-cort-1h]"><skipped message="R produced no clipped grid for mimic_demo/cort @ 1.0h (R grid script timed out)" /></testcase>
 </testsuite></testsuites>"""
 
@@ -210,6 +211,7 @@ def test_parity_matrix(junit):
     assert rows[("etco2", "mimic_demo")]["load"] == "skipped"
     assert rows[("cort", "hirid")]["grid"] == "not_available"
     assert rows[("cort", "hirid")]["outcome"] == "not_defined"
+    assert rows[("dopa60", "hirid")]["grid"] == "not_available"
     assert rows[("sofa", "hirid")]["load"] == "not_tested"
     assert rows[("sofa", "hirid")]["outcome"] == "pass"
     assert rows[("age", "mimic_demo")]["outcome"] == "not_defined"

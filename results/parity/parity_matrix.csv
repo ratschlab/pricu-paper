@@ -250,7 +250,7 @@ dobu_rate,medications,mimic_demo,pass,pass,pass
 dopa60,outcome,aumc,pass,pass,pass
 dopa60,outcome,eicu,pass,pass,pass
 dopa60,outcome,eicu_demo,pass,pass,pass
-dopa60,outcome,hirid,not_tested,pass,pass
+dopa60,outcome,hirid,not_tested,not_available,not_defined
 dopa60,outcome,miiv,pass,pass,pass
 dopa60,outcome,miiv_demo,pass,pass,pass
 dopa60,outcome,mimic,pass,pass,pass
@@ -294,7 +294,7 @@ epi60,outcome,hirid,pass,pass,pass
 epi60,outcome,miiv,pass,pass,pass
 epi60,outcome,miiv_demo,pass,pass,pass
 epi60,outcome,mimic,pass,pass,pass
-epi60,outcome,mimic_demo,no_r_data,pass,pass
+epi60,outcome,mimic_demo,no_source_data,pass,pass
 epi_dur,medications,aumc,pass,pass,pass
 epi_dur,medications,eicu,pass,pass,pass
 epi_dur,medications,eicu_demo,pass,pass,pass
@@ -326,7 +326,7 @@ etco2,vitals,hirid,pass,pass,pass
 etco2,vitals,miiv,pass,pass,pass
 etco2,vitals,miiv_demo,pass,pass,pass
 etco2,vitals,mimic,pass,pass,pass
-etco2,vitals,mimic_demo,no_r_data,pass,pass
+etco2,vitals,mimic_demo,no_source_data,pass,pass
 ett_gcs,respiratory,aumc,pass,pass,pass
 ett_gcs,respiratory,eicu,pass,pass,pass
 ett_gcs,respiratory,eicu_demo,pass,pass,pass
@@ -516,7 +516,7 @@ methb,blood gas,eicu,pass,pass,pass
 methb,blood gas,eicu_demo,pass,pass,pass
 methb,blood gas,hirid,pass,pass,pass
 methb,blood gas,miiv,pass,pass,pass
-methb,blood gas,miiv_demo,no_r_data,pass,pass
+methb,blood gas,miiv_demo,no_source_data,pass,pass
 methb,blood gas,mimic,pass,pass,pass
 methb,blood gas,mimic_demo,pass,pass,pass
 mews,outcome,aumc,pass,pass,pass
@@ -754,7 +754,7 @@ sbp,vitals,mimic_demo,pass,pass,pass
 sep3,outcome,aumc,pass,pass,pass
 sep3,outcome,eicu,pass,pass,pass
 sep3,outcome,eicu_demo,pass,pass,pass
-sep3,outcome,hirid,no_r_data,no_r_data,no_r_data
+sep3,outcome,hirid,no_source_data,no_source_data,no_source_data
 sep3,outcome,miiv,pass,pass,pass
 sep3,outcome,miiv_demo,pass,pass,pass
 sep3,outcome,mimic,pass,pass,pass
@@ -850,7 +850,7 @@ supp_o2,respiratory,mimic_demo,pass,pass,pass
 susp_inf,outcome,aumc,pass,pass,pass
 susp_inf,outcome,eicu,pass,pass,pass
 susp_inf,outcome,eicu_demo,pass,pass,pass
-susp_inf,outcome,hirid,no_r_data,no_r_data,no_r_data
+susp_inf,outcome,hirid,no_source_data,no_source_data,no_source_data
 susp_inf,outcome,miiv,pass,pass,pass
 susp_inf,outcome,miiv_demo,pass,pass,pass
 susp_inf,outcome,mimic,pass,pass,pass
@@ -891,8 +891,8 @@ tri,chemistry,aumc,not_tested,not_available,not_defined
 tri,chemistry,eicu,pass,pass,pass
 tri,chemistry,eicu_demo,pass,pass,pass
 tri,chemistry,hirid,not_tested,not_available,not_defined
-tri,chemistry,miiv,no_r_data,pass,pass
-tri,chemistry,miiv_demo,no_r_data,pass,pass
+tri,chemistry,miiv,no_source_data,pass,pass
+tri,chemistry,miiv_demo,no_source_data,pass,pass
 tri,chemistry,mimic,pass,pass,pass
 tri,chemistry,mimic_demo,pass,pass,pass
 urine,output,aumc,pass,pass,pass
