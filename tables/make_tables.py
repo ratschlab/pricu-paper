@@ -11,7 +11,7 @@
 Cells: mean +- SD over the repeats; n is marked where it differs from the rest of
 the table. A job that hit a limit is printed as "> value"; ratios are then bounds.
 
-    python -m tables.make_tables [--run results/bench/<id>/<run>]
+    python -m tables.make_tables [--run results/bench/<id>/<run> ...] [--suffix _linux]
     python -m tables.supplement           (only the concept, dataset and residual tables)
 """
 
@@ -185,6 +185,15 @@ def _fmt_bytes_gib(n) -> str:
     return "" if n is None else f"{n / 2**30:.0f} GiB"
 
 
+def _count_cpus(spec: str) -> int:
+    """Number of CPUs in a list such as "0-5,38-41"."""
+    n = 0
+    for part in spec.split(","):
+        lo, _, hi = part.partition("-")
+        n += int(hi or lo) - int(lo) + 1
+    return n
+
+
 def machine_rows(run: br.Run) -> list[tuple[str, str]]:
     m = run.machine
     hw, os_ = m.get("hardware", {}), m.get("os", {})
@@ -202,14 +211,13 @@ def machine_rows(run: br.Run) -> list[tuple[str, str]]:
         ("L3 cache", _fmt_bytes_gib(hw.get("l3_cache_bytes")) if hw.get("l3_cache_bytes") else None),
         ("RAM", _fmt_bytes_gib(hw.get("ram_bytes"))),
         ("Firmware", hw.get("firmware")),
-        ("OS", " ".join(str(x) for x in (os_.get("name"), os_.get("version"),
-                                          f"({os_['build']})" if os_.get("build") else None) if x)),
+        ("OS", br.os_label(os_) + (f" ({os_['build']})" if os_.get("build") else "")),
         ("Kernel / architecture", f"{os_.get('kernel')} / {os_.get('arch')}"),
     ]
     for role, st in (m.get("storage") or {}).items():
         desc = ", ".join(str(x) for x in (
             st.get("device_model"), st.get("fs_type"),
-            "SSD" if st.get("ssd") else ("HDD" if st.get("ssd") is False else None),
+            "SSD" if st.get("ssd") else ("not reported as SSD" if st.get("ssd") is False else None),
             "network" if st.get("network") else None) if x)
         rows.append((f"Storage ({role})", desc))
     p = run.result("pricu")
@@ -240,10 +248,13 @@ def machine_rows(run: br.Run) -> list[tuple[str, str]]:
         rows.append(("Page cache", s["page_cache"]))
     if "low_power_mode" in s:
         rows.append(("Low power mode", "on" if s["low_power_mode"] else "off"))
-    for key, label in (("cpu_governor", "CPU governor"), ("binding", "CPU/memory binding"),
-                       ("numactl", "numactl")):
+    for key, label in (("cpu_governor", "CPU governor"), ("binding", "CPU/memory binding")):
         if s.get(key):
             rows.append((label, str(s[key])))
+    if s.get("cpus_allowed_list"):
+        rows.append(("CPUs available to the jobs", str(_count_cpus(s["cpus_allowed_list"]))))
+    if len(run.paths) > 1:
+        rows.append(("Pooled runs", f"{len(run.paths)} complete campaigns on identical machines"))
     runs = [x for c in run.cells.values() for x in c.runs]
     finished = sorted(x["finished"][:10] for x in runs if x.get("finished"))
     if finished:
@@ -318,7 +329,11 @@ def parity_table(path: Path = PARITY_FILE) -> str | None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("--run", type=Path, help="results/bench/<id>/<run> (default: the only one)")
+    parser.add_argument("--run", type=Path, nargs="+",
+                        help="results/bench/<id>/<run>, several runs of one machine are pooled (default: the only one)")
+    parser.add_argument("--suffix", default="",
+                        help="appended to the benchmark output names and labels (e.g. _linux); "
+                             "with a suffix only the benchmark tables are written")
     parser.add_argument("--parity", type=Path, default=PARITY_FILE)
     parser.add_argument("--out-dir", type=Path, default=br.ROOT / "out")
     args = parser.parse_args()
@@ -329,13 +344,20 @@ def main() -> None:
         print("make_tables: no results in results/bench/, no benchmark tables")
     else:
         run = br.load_run(path)
+        sfx = args.suffix
         for name, text in (("bench_time", bench_table(run, "wall_s")),
                            ("bench_memory", bench_table(run, "peak_rss_bytes")),
                            ("bench_machine", machine_table(run))):
-            written.append(args.out_dir / f"{name}.tex")
+            if sfx:  # distinct labels for a second machine's tables, e.g. tab:bench-linux-time
+                text = text.replace(r"\label{tab:bench-", r"\label{tab:bench" + sfx.replace("_", "-") + "-")
+            written.append(args.out_dir / f"{name}{sfx}.tex")
             written[-1].write_text(text)
-        written.append(args.out_dir / "bench_summary.csv")
+        written.append(args.out_dir / f"bench_summary{sfx}.csv")
         summary_csv(run, written[-1])
+    if args.suffix:
+        for p in written:
+            print(f"wrote {p}")
+        return
     parity = parity_table(args.parity)
     if parity is None:
         print(f"make_tables: no {args.parity.name}, no parity table")

@@ -1,0 +1,34 @@
+\begin{table}[p]
+\centering\footnotesize
+\caption{Machine and software of the benchmark run (OpenStack Foundation OpenStack Nova, AMD EPYC-Milan Processor, 994 GB, Ubuntu 24.04.5 LTS).}
+\label{tab:bench-linux-machine}
+\begin{tabular}{ll}
+\toprule
+Machine id & epycmilan-62v-1t \\
+Model & OpenStack Foundation OpenStack Nova \\
+CPU & AMD EPYC-Milan Processor \\
+Sockets / NUMA nodes & 62 / 1 \\
+Physical cores & 62 \\
+Logical CPUs / SMT & 62 / off \\
+L3 cache & 2 GiB \\
+RAM & 994 GiB \\
+Firmware & 1.15.0-1 \\
+OS & Ubuntu 24.04.5 LTS \\
+Kernel / architecture & 6.8.0-149-generic / x86\_64 \\
+Storage (data) & xfs, not reported as SSD \\
+Storage (raw) & xfs, not reported as SSD \\
+Storage (scratch) & xfs, not reported as SSD \\
+pricu & 0.1.0 (129cdc755f8f) \\
+Python / Polars / PyArrow & 3.11.14 / 2.1.0 / 24.0.0 \\
+Polars runtime & rt32 \\
+R / ricu & 4.3.3 / 0.6.3 \\
+data.table / fst / readr & 1.17.8 / 0.9.8 / 2.1.5 \\
+BLAS & libopenblasp-r0.3.32.so \\
+OpenMP (data.table / fst) & yes / yes \\
+Page cache & warm \\
+CPUs available to the jobs & 10 \\
+Pooled runs & 3 complete campaigns on identical machines \\
+Runs & 981, 2026-12-02 to 2026-12-04 \\
+\bottomrule
+\end{tabular}
+\end{table}

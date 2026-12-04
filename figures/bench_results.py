@@ -139,7 +139,7 @@ class Cell:
 
 @dataclass
 class Run:
-    path: Path
+    paths: list[Path]  # one or more run directories of the same machine, pooled
     files: dict[str, dict]  # tool -> {source -> result json}
     cells: dict[tuple, Cell]
     machine: dict
@@ -163,30 +163,37 @@ class Run:
         return next(iter(by_src.values()), None)
 
 
-def find_run(run: Path | None = None, base: Path = BENCH) -> Path | None:
-    """The run directory: *run*, else the only one under results/bench/, else None."""
-    if run is not None:
-        return run
+def find_run(run: Path | list[Path] | None = None, base: Path = BENCH) -> list[Path] | None:
+    """The run directories: *run* (one or several, pooled), else the only one under
+    results/bench/, else None."""
+    if run:
+        return list(run) if isinstance(run, list) else [run]
     dirs = sorted({p.parent for p in base.glob("*/*/*.json")})
     if len(dirs) > 1:
         names = ", ".join(str(d.relative_to(base)) for d in dirs)
-        raise SystemExit(f"several benchmark runs ({names}); choose one with --run")
-    return dirs[0] if dirs else None
+        raise SystemExit(f"several benchmark runs ({names}); choose one or more with --run")
+    return dirs[:1] or None
 
 
 def _hardware_key(machine: dict) -> tuple:
+    hw = dict(machine.get("hardware") or {})
+    if hw.get("ram_bytes"):  # identical virtual machines report a few KB more or less
+        hw["ram_bytes"] = round(hw["ram_bytes"] / 2**30)
     return (
         machine.get("id"),
-        json.dumps(machine.get("hardware"), sort_keys=True),
+        json.dumps(hw, sort_keys=True),
         json.dumps(machine.get("os"), sort_keys=True),
     )
 
 
-def load_run(path: Path, cfg: dict[str, Any] | None = None) -> Run:
+def load_run(path: Path | list[Path], cfg: dict[str, Any] | None = None) -> Run:
+    """One run directory, or several runs of the same machine pooled into one set of cells."""
     cfg = cfg or bench_config()
+    paths = path if isinstance(path, list) else [path]
     files: dict[str, dict] = {}
+    pooled: list[tuple[str, str, dict]] = []
     machines = []
-    for p in sorted(path.glob("*.json")):
+    for p in sorted(q for d in paths for q in d.glob("*.json")):
         res = json.loads(p.read_text())
         if res.get("schema") != 1 or res.get("tool") not in TOOLS:
             raise SystemExit(f"{p.name}: not a schema-1 ricu/pricu result file")
@@ -199,26 +206,27 @@ def load_run(path: Path, cfg: dict[str, Any] | None = None) -> Run:
         if src not in cfg["sources"]:
             raise SystemExit(f"{p.name}: source {src} is not a benchmark source (demos are not reported)")
         files.setdefault(res["tool"], {})[src] = res
+        pooled.append((res["tool"], src, res))
         machines.append(res["machine"])
+    names = ", ".join(str(d) for d in paths)
     if not machines:
-        raise SystemExit(f"no result files in {path}")
+        raise SystemExit(f"no result files in {names}")
     if len({_hardware_key(m) for m in machines}) > 1:
-        raise SystemExit(f"{path}: result files from different machines")
+        raise SystemExit(f"{names}: result files from different machines")
 
     cells: dict[tuple, Cell] = {}
     workloads: dict[str, dict] = {}
-    for tool, by_src in files.items():
-        for src, res in by_src.items():
-            workloads.update(res["workloads"])
-            for r in res["runs"]:
-                key = (src, tool, r["workload"], r["setting"], r.get("variant"))
-                cells.setdefault(key, Cell(*key)).runs.append(r)
+    for tool, src, res in pooled:
+        workloads.update(res["workloads"])
+        for r in res["runs"]:
+            key = (src, tool, r["workload"], r["setting"], r.get("variant"))
+            cells.setdefault(key, Cell(*key)).runs.append(r)
     sources = [s for s in cfg["sources"] if any(s in by for by in files.values())]
     planned = {
         (j.source, j.tool, j.workload, j.setting, j.variant)
         for j in rc.plan_jobs(cfg, workloads, sources)
     }
-    return Run(path, files, cells, machines[0], sources, planned)
+    return Run(paths, files, cells, machines[0], sources, planned)
 
 
 # Machine record -----------------------------------------------------------------
@@ -228,12 +236,18 @@ def _gb(n: float | None) -> str:
     return "?" if n is None else f"{n / 2**30:.0f} GB"
 
 
+def os_label(os_: dict) -> str:
+    """E.g. "macOS 27.3" or "Ubuntu 24.04.5 LTS" (no repeated name)."""
+    name, version = os_.get("name") or "", os_.get("version") or ""
+    return version if name and version.startswith(name) else f"{name} {version}".strip()
+
+
 def machine_short(machine: dict) -> str:
     """E.g. "Mac Studio, Apple M3 Ultra, 256 GB, macOS 27.3"."""
     hw, os_ = machine.get("hardware", {}), machine.get("os", {})
     model = re.sub(r"\s+\S*\d+,\d+$", "", hw.get("model") or "").strip()  # drop "Mac15,14"
     cpu = hw.get("cpu_model") or "unknown CPU"
-    if (hw.get("sockets") or 1) > 1:
+    if (hw.get("sockets") or 1) > 1 and hw.get("sockets") != hw.get("physical_cores"):  # a VM: one vCPU per socket
         cpu = f"{hw['sockets']} x {cpu}"
-    parts = [model, cpu, _gb(hw.get("ram_bytes")), f"{os_.get('name', '')} {os_.get('version', '')}".strip()]
+    parts = [model, cpu, _gb(hw.get("ram_bytes")), os_label(os_)]
     return ", ".join(p for p in parts if p)

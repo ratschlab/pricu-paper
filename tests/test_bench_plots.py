@@ -82,10 +82,36 @@ def test_rejects_demo_and_mixed_machines(tmp_path):
 def test_find_run(tmp_path):
     assert br.find_run(base=tmp_path) is None
     make_run(tmp_path / "m" / "r1", ["mimic"])
-    assert br.find_run(base=tmp_path) == tmp_path / "m" / "r1"
+    assert br.find_run(base=tmp_path) == [tmp_path / "m" / "r1"]
     make_run(tmp_path / "m" / "r2", ["mimic"])
     with pytest.raises(SystemExit, match="--run"):
         br.find_run(base=tmp_path)
+    assert br.find_run(tmp_path / "x") == [tmp_path / "x"]
+    assert br.find_run([tmp_path / "x", tmp_path / "y"]) == [tmp_path / "x", tmp_path / "y"]
+
+
+def test_pools_runs_of_one_machine(tmp_path):
+    one = br.load_run(make_run(tmp_path / "m" / "r1", ["mimic"]))
+    r2 = make_run(tmp_path / "m" / "r2", ["mimic"])
+    res = json.loads((r2 / "pricu_mimic.json").read_text())
+    res["machine"]["hardware"]["ram_bytes"] += 8192  # identical VMs differ by a few KB
+    (r2 / "pricu_mimic.json").write_text(json.dumps(res))
+    both = br.load_run([tmp_path / "m" / "r1", r2])
+    assert set(both.cells) == set(one.cells)
+    assert all(c.n == 2 * one.cells[k].n for k, c in both.cells.items())
+    assert both.paths == [tmp_path / "m" / "r1", r2]
+
+    other = make_run(tmp_path / "o" / "r1", ["mimic"])
+    res = json.loads((other / "ricu_mimic.json").read_text())
+    res["machine"] = {**res["machine"], "id": "other"}
+    (other / "ricu_mimic.json").write_text(json.dumps(res))
+    with pytest.raises(SystemExit, match="different machines"):
+        br.load_run([tmp_path / "m" / "r1", other])
+
+
+def test_os_label():
+    assert br.os_label({"name": "Ubuntu", "version": "Ubuntu 24.04.5 LTS"}) == "Ubuntu 24.04.5 LTS"
+    assert br.os_label({"name": "macOS", "version": "27.3"}) == "macOS 27.3"
 
 
 def test_plots_write_files(run, tmp_path):

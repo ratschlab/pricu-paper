@@ -10,7 +10,7 @@ hit its time or memory limit is drawn as an open marker at the value it reached 
 arrow up (the true value is higher), never dropped. ricu import is stock ricu; ricu
 load and grid are the patched (validated) ricu. Stock load/grid is not shown.
 
-    python -m figures.plot_bench [--run results/bench/<id>/<run>]
+    python -m figures.plot_bench [--run results/bench/<id>/<run> ...] [--suffix _linux]
 """
 
 from __future__ import annotations
@@ -266,7 +266,9 @@ def plot_detail(run: br.Run, path: Path) -> bool:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("--run", type=Path, help="results/bench/<id>/<run> (default: the only one)")
+    parser.add_argument("--run", type=Path, nargs="+",
+                        help="results/bench/<id>/<run>, several runs of one machine are pooled (default: the only one)")
+    parser.add_argument("--suffix", default="", help="appended to the output names, e.g. _linux")
     parser.add_argument("--out-dir", type=Path, default=br.ROOT / "out")
     parser.add_argument("--fmt", default="pdf")
     args = parser.parse_args()
@@ -279,7 +281,7 @@ def main() -> None:
     style.apply()
     args.out_dir.mkdir(parents=True, exist_ok=True)
     for name, fn in (("bench_main", plot_main), ("bench_detail", plot_detail)):
-        out = args.out_dir / f"{name}.{args.fmt}"
+        out = args.out_dir / f"{name}{args.suffix}.{args.fmt}"
         if fn(run, out):
             print(f"wrote {out}")
 
