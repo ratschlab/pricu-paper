@@ -36,8 +36,8 @@ COLUMNS = [  # (tool, setting, variant); "headline" = stock import, patched load
     ("pricu", "pricu_w4", "headline"),
 ]
 PARITY_FILE = br.ROOT / "results" / "parity" / "parity_matrix.csv"
-PARITY_OUTCOMES = ["pass", "fail", "no_r_data", "skipped", "not_defined"]
-PARITY_LABELS = {"pass": "pass", "fail": "fail", "no_r_data": "no ricu data",
+PARITY_OUTCOMES = ["pass", "fail", "no_source_data", "skipped", "not_defined"]
+PARITY_LABELS = {"pass": "pass", "fail": "fail", "no_source_data": "no source data",
                  "skipped": "skipped", "not_defined": "not defined"}
 SOURCE_LABELS = {"mimic": "MIMIC-III", "miiv": "MIMIC-IV", "eicu": "eICU", "hirid": "HiRID",
                  "aumc": "AmsterdamUMCdb", "mimic_demo": "MIMIC-III demo",
