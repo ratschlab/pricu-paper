@@ -51,7 +51,7 @@ results/
                        campaigns on three identical virtual machines (327 jobs each, all ok), pooled
                        into the *_linux tables and figures
   aggregates/<set>/<source>_hist.csv, <source>_kde.csv    set = full | demo
-  parity/parity_matrix.csv              final comparison, tag release94 (single tolerance rule; identical to release129)
+  parity/parity_matrix.csv              final comparison: tag release105, with the no-source-data lanes rerun as release106 (JUnit set "final106")
   coverage/concept_coverage.csv, coverage_summary.csv, provenance.json
                        concepts x datasets from the concept dictionary of the pricu tree
 out/                   figure PDFs and table .tex of the archived version

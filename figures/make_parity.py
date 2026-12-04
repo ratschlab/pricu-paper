@@ -45,7 +45,9 @@ def classify(tc: ET.Element) -> str:
         # The harness checked that pricu is empty as well. Older runs skipped as
         # "no data in R" without that check; those count as "skipped".
         return "no_source_data"
-    if re.match(r"extract_ts\(\w+\) not available for ", msg):
+    if re.match(r"extract_ts\(\w+\) not available for ", msg) or re.match(
+        r"'\w+' is not defined for \w+; R's grid has no values for it", msg
+    ):
         return "not_available"
     return "skipped"
 
