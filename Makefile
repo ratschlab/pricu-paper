@@ -10,10 +10,15 @@
 #                                 also checks tables/datasets.csv against the configured download URLs
 # make tables                     out/bench_*.tex, bench_summary.csv, parity_summary.tex, and the concept,
 #                                 dataset and residual tables, from results/ and tables/*.csv only;
-#                                 RUN=results/bench/<id>/<run> picks the benchmark run if there are several
+#                                 RUN=<run dir(s)> sets the main benchmark run, RUN_LINUX=<run dirs> the Linux
+#                                 runs (pooled; outputs *_linux); both default to the paper's runs
 # make supplement                 only the concept, dataset and residual tables
 # make check                      tests, including the small-cell scan of results/
 PYTHON ?= .venv/bin/python
+# Benchmark runs in the paper: the Mac (main) and the Linux server (three pooled runs, supplement).
+# Empty when absent (e.g. a fresh clone running make demo).
+RUN ?= $(wildcard results/bench/m3ultra-256g/final)
+RUN_LINUX ?= $(wildcard results/bench/epycmilan-62v-1t/prerelease-full-r*)
 SET ?= demo
 export POLARS_MAX_THREADS ?= 8
 
@@ -28,7 +33,8 @@ parity:
 figures:
 	$(PYTHON) -m figures.plot_pipeline
 	$(PYTHON) -m figures.plot_distributions
-	$(PYTHON) -m figures.plot_bench
+	$(PYTHON) -m figures.plot_bench $(if $(RUN),--run $(RUN))
+	$(if $(RUN_LINUX),$(PYTHON) -m figures.plot_bench --run $(RUN_LINUX) --suffix _linux)
 	$(PYTHON) -m figures.plot_parity
 
 coverage:
@@ -36,6 +42,7 @@ coverage:
 
 tables:
 	$(PYTHON) -m tables.make_tables $(if $(RUN),--run $(RUN))
+	$(if $(RUN_LINUX),$(PYTHON) -m tables.make_tables --run $(RUN_LINUX) --suffix _linux)
 
 supplement:
 	$(PYTHON) -m tables.supplement

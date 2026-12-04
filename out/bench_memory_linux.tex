@@ -1,0 +1,43 @@
+\begin{table*}[p]
+\centering\footnotesize
+\caption{Peak memory (resident set size) per stage, ricu vs pricu. OpenStack Foundation OpenStack Nova, AMD EPYC-Milan Processor, 994 GB, Ubuntu 24.04.5 LTS. Mean $\pm$ SD of $n = 9$ runs unless marked.}
+\label{tab:bench-linux-memory}
+\begin{tabular}{llllrllrl}
+\toprule
+ & & \multicolumn{3}{c}{8 threads} & \multicolumn{3}{c}{1 thread} & 8 threads, \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}
+Dataset & Workload & ricu & pricu & ratio & ricu & pricu & ratio & 4 workers \\
+\midrule
+MIMIC-III & Import & 37.4 $\pm$ 0.0 GB$^{n=3}$ & 13.9 $\pm$ 0.0 GB & 2.7 & 37.4 $\pm$ 0.0 GB$^{n=3}$ & 13.8 $\pm$ 0.0 GB & 2.7 &  \\
+ & Load hr & 1.28 $\pm$ 0.00 GB & 2.13 $\pm$ 0.03 GB & 0.6 & 1.28 $\pm$ 0.00 GB & 1.54 $\pm$ 0.05 GB & 0.8 &  \\
+ & Load 20 concepts & 5.25 $\pm$ 0.04 GB & 3.89 $\pm$ 0.09 GB & 1.4 & 5.22 $\pm$ 0.02 GB & 3.88 $\pm$ 0.00 GB & 1.3 & 5.24 $\pm$ 0.13 GB \\
+ & Load SOFA & 6.09 $\pm$ 0.02 GB & 10.0 $\pm$ 0.1 GB & 0.6 & 6.06 $\pm$ 0.05 GB & 7.95 $\pm$ 0.10 GB & 0.8 &  \\
+ & Per-stay grid & 8.54 $\pm$ 0.11 GB & 10.9 $\pm$ 0.1 GB & 0.8 & 8.39 $\pm$ 0.08 GB & 8.92 $\pm$ 0.16 GB & 0.9 & 14.8 $\pm$ 0.4 GB \\
+\addlinespace
+MIMIC-IV & Import & 42.4 $\pm$ 0.4 GB$^{n=3}$ & 12.9 $\pm$ 0.0 GB & 3.3 & 42.2 $\pm$ 0.5 GB$^{n=3}$ & 11.3 $\pm$ 0.0 GB & 3.7 &  \\
+ & Load hr & 1.01 $\pm$ 0.00 GB & 1.91 $\pm$ 0.09 GB & 0.5 & 1.01 $\pm$ 0.00 GB & 1.25 $\pm$ 0.04 GB & 0.8 &  \\
+ & Load 20 concepts & 5.08 $\pm$ 0.04 GB & 4.21 $\pm$ 0.15 GB & 1.2 & 5.01 $\pm$ 0.04 GB & 4.20 $\pm$ 0.02 GB & 1.2 & 4.93 $\pm$ 0.20 GB \\
+ & Load SOFA & 4.88 $\pm$ 0.09 GB & 10.4 $\pm$ 0.3 GB & 0.5$^\ddagger$ & 4.79 $\pm$ 0.05 GB & 7.01 $\pm$ 0.02 GB & 0.7$^\ddagger$ &  \\
+ & Per-stay grid & 8.09 $\pm$ 0.14 GB & 11.3 $\pm$ 0.3 GB & 0.7 & 7.85 $\pm$ 0.12 GB & 9.08 $\pm$ 0.24 GB & 0.9 & 11.1 $\pm$ 0.3 GB \\
+\addlinespace
+eICU & Import & 13.9 $\pm$ 0.0 GB$^{n=3}$ & 14.3 $\pm$ 0.4 GB & 1.0 & 13.6 $\pm$ 0.0 GB$^{n=3}$ & 13.2 $\pm$ 0.0 GB & 1.0 &  \\
+ & Load hr & 15.3 $\pm$ 0.0 GB & 20.0 $\pm$ 0.1 GB & 0.8 & 15.3 $\pm$ 0.0 GB & 15.8 $\pm$ 0.0 GB & 1.0 &  \\
+ & Load 20 concepts & 19.8 $\pm$ 0.1 GB & 24.3 $\pm$ 1.1 GB & 0.8 & 19.7 $\pm$ 0.1 GB & 18.3 $\pm$ 0.1 GB & 1.1 & 56.5 $\pm$ 3.8 GB \\
+ & Load SOFA & 24.0 $\pm$ 0.2 GB & 33.8 $\pm$ 0.2 GB & 0.7$^\ddagger$ & 23.9 $\pm$ 0.1 GB & 27.3 $\pm$ 0.0 GB & 0.9$^\ddagger$ &  \\
+ & Per-stay grid & 24.5 $\pm$ 0.3 GB & 35.7 $\pm$ 0.6 GB & 0.7$^\ddagger$ & 24.5 $\pm$ 0.3 GB & 29.1 $\pm$ 0.0 GB & 0.8$^\ddagger$ &  \\
+\addlinespace
+HiRID & Import & 9.62 $\pm$ 0.23 GB$^{n=3}$ & 27.6 $\pm$ 0.2 GB & 0.3 & 9.11 $\pm$ 0.26 GB$^{n=3}$ & 27.4 $\pm$ 0.0 GB & 0.3 &  \\
+ & Load hr & 7.03 $\pm$ 0.00 GB & 7.08 $\pm$ 0.11 GB & 1.0 & 7.02 $\pm$ 0.00 GB & 7.05 $\pm$ 0.13 GB & 1.0 &  \\
+ & Load 20 concepts & 7.72 $\pm$ 0.00 GB & 9.19 $\pm$ 0.48 GB & 0.8 & 7.71 $\pm$ 0.00 GB & 7.26 $\pm$ 0.25 GB & 1.1 & 25.5 $\pm$ 2.3 GB \\
+ & Load SOFA & 6.20 $\pm$ 0.03 GB & 6.74 $\pm$ 0.47 GB & 0.9 & 6.25 $\pm$ 0.02 GB & 6.61 $\pm$ 0.14 GB & 0.9 &  \\
+ & Per-stay grid & 7.76 $\pm$ 0.00 GB & 8.90 $\pm$ 0.14 GB & 0.9 & 7.76 $\pm$ 0.00 GB & 7.21 $\pm$ 0.24 GB & 1.1 & 22.7 $\pm$ 0.9 GB \\
+\addlinespace
+AmsterdamUMCdb & Import & 82.2 $\pm$ 0.0 GB$^{n=3}$ & 36.0 $\pm$ 0.1 GB & 2.3 & 82.2 $\pm$ 0.0 GB$^{n=3}$ & 35.9 $\pm$ 0.0 GB & 2.3 &  \\
+ & Load hr & 3.76 $\pm$ 0.00 GB & 6.75 $\pm$ 0.35 GB & 0.6 & 3.75 $\pm$ 0.00 GB & 6.29 $\pm$ 0.15 GB & 0.6 &  \\
+ & Load 20 concepts & 6.22 $\pm$ 0.00 GB & 7.41 $\pm$ 0.29 GB & 0.8 & 5.93 $\pm$ 0.00 GB & 6.94 $\pm$ 0.08 GB & 0.9 & 22.1 $\pm$ 0.8 GB \\
+ & Load SOFA & 5.32 $\pm$ 0.07 GB & 10.2 $\pm$ 0.3 GB & 0.5$^\ddagger$ & 5.45 $\pm$ 0.09 GB & 7.25 $\pm$ 0.02 GB & 0.8$^\ddagger$ &  \\
+ & Per-stay grid & 6.20 $\pm$ 0.00 GB & 10.7 $\pm$ 0.2 GB & 0.6$^\ddagger$ & 6.19 $\pm$ 0.00 GB & 7.77 $\pm$ 0.01 GB & 0.8$^\ddagger$ & 21.8 $\pm$ 0.7 GB \\
+\bottomrule
+\end{tabular}
+\par\smallskip\parbox{\linewidth}{\scriptsize Threads: \texttt{POLARS\_MAX\_THREADS} (pricu); data.table, fst and readr threads (ricu). pricu \texttt{n\_workers} = 1 except in the 4-workers column. ricu import is stock ricu; ricu load and grid are the patched ricu used in the validation. Ratio: ricu / pricu mean. $>$: the job hit its limit (12\,h import, 4\,h load, 8\,h grid; 180\,GB), the value is what it reached; (k/n): k of n runs hit it. $^\ddagger$: ricu and pricu row counts differ. Empty: not part of the campaign. Memory in GB ($10^9$ bytes).}
+\end{table*}
