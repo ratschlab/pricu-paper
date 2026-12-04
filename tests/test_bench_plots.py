@@ -172,16 +172,17 @@ def test_machine_table_and_summary(run, tmp_path):
 EXT = """<?xml version='1.0' encoding='utf-8'?>
 <testsuites><testsuite>
 <testcase classname="t" name="test_concept_comparison[hirid-hr]" />
-<testcase classname="t" name="test_concept_comparison[hirid-sep3]"><skipped message="no data in R for hirid/sep3" /></testcase>
+<testcase classname="t" name="test_concept_comparison[hirid-sep3]"><skipped message="no source data for hirid/sep3 (ricu and pricu both empty)" /></testcase>
 <testcase classname="t" name="test_concept_comparison[hirid-age]" />
 <testcase classname="t" name="test_concept_comparison[mimic_demo-hr]"><failure message="2 values differ" /></testcase>
 <testcase classname="t" name="test_concept_comparison[mimic_demo-sep3]" />
+<testcase classname="t" name="test_concept_comparison[mimic_demo-etco2]"><skipped message="no data in R for mimic_demo/etco2" /></testcase>
 </testsuite></testsuites>"""
 GRID = """<?xml version='1.0' encoding='utf-8'?>
 <testsuites><testsuite>
 <testcase classname="t" name="test_stay_windows_matches_r[hirid]" />
 <testcase classname="t" name="test_clipped_grid_matches_r[hirid-hr-1h]" />
-<testcase classname="t" name="test_clipped_grid_matches_r[hirid-sep3-1h]"><skipped message="R produced no clipped grid for hirid/sep3 @ 1.0h; R error: x" /></testcase>
+<testcase classname="t" name="test_clipped_grid_matches_r[hirid-sep3-1h]"><skipped message="no source data for hirid/sep3 @ 1.0h (ricu and pricu both empty); R produced no clipped grid for hirid/sep3 @ 1.0h; R error: x" /></testcase>
 <testcase classname="t" name="test_clipped_grid_matches_r[hirid-cort-1h]"><skipped message="extract_ts(cort) not available for hirid: ValueError" /></testcase>
 <testcase classname="t" name="test_clipped_grid_matches_r[hirid-sofa-1h]" />
 <testcase classname="t" name="test_clipped_grid_matches_r[mimic_demo-cort-1h]"><skipped message="R produced no clipped grid for mimic_demo/cort @ 1.0h (R grid script timed out)" /></testcase>
@@ -202,9 +203,11 @@ def test_parity_matrix(junit):
     assert [f.name for f in files] == ["x_ext_patched_t1.xml", "x_grid_patched_t1.xml"]
     rows = {(r["concept"], r["source"]): r for r in make_parity.build(files)}
     assert rows[("hr", "hirid")]["outcome"] == "pass"
-    assert rows[("sep3", "hirid")]["load"] == "no_r_data"
-    assert rows[("sep3", "hirid")]["grid"] == "no_r_data"
-    assert rows[("sep3", "hirid")]["outcome"] == "no_r_data"
+    assert rows[("sep3", "hirid")]["load"] == "no_source_data"
+    assert rows[("sep3", "hirid")]["grid"] == "no_source_data"
+    assert rows[("sep3", "hirid")]["outcome"] == "no_source_data"
+    # an older harness skipped without checking pricu: not counted as "no source data"
+    assert rows[("etco2", "mimic_demo")]["load"] == "skipped"
     assert rows[("cort", "hirid")]["grid"] == "not_available"
     assert rows[("cort", "hirid")]["outcome"] == "not_defined"
     assert rows[("sofa", "hirid")]["load"] == "not_tested"
@@ -232,7 +235,7 @@ def test_parity_csv_plot_and_table(junit, tmp_path):
     assert (tmp_path / "p.pdf").stat().st_size > 1000
     t = make_tables.parity_table(out)
     assert t.index("HiRID") < t.index("MIMIC-III demo")
-    assert "fail" in t and "no ricu data" in t
+    assert "fail" in t and "no source data" in t
 
 
 def test_machine_notes():

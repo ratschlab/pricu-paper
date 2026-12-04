@@ -29,7 +29,8 @@ CATEGORY_ORDER = ["vitals", "blood gas", "chemistry", "hematology", "respiratory
 STATES = {
     "pass": {"color": style.STATE_COLOURS["pass"], "alpha": 0.8, "label": "pass"},
     "fail": {"color": style.STATE_COLOURS["fail"], "label": "fail (×)"},
-    "no_r_data": {"color": style.STATE_COLOURS["no_r_data"], "hatch": "//////", "label": "ricu returns no data"},
+    "no_source_data": {"color": style.STATE_COLOURS["no_source_data"], "hatch": "//////",
+                       "label": "no source data (both tools empty)"},
     "skipped": {"color": style.STATE_COLOURS["skipped"], "label": "skipped (other reason)"},
     "not_run": {"color": "white", "edge": style.RULE, "label": "not part of this test"},
     "not_defined": {"color": style.STATE_COLOURS["not_defined"], "label": "concept not defined for the dataset"},
@@ -136,7 +137,7 @@ def plot(rows: list[dict], path: Path, parts: int = 2) -> None:
     fig.legend(handles=handles, loc="lower center", ncol=3, frameon=False, fontsize=5,
                bbox_to_anchor=(0.5, -0.01))
     n_concepts = len({r["concept"] for r in rows})
-    names = {"pass": "pass", "fail": "fail", "no_r_data": "ricu no data", "skipped": "skipped",
+    names = {"pass": "pass", "fail": "fail", "no_source_data": "no source data", "skipped": "skipped",
              "not_defined": "not defined"}
     summary = ", ".join(f"{counts[k]} {v}" for k, v in names.items() if counts[k])
     fig.text(0.5, -0.04, f"{n_concepts} concepts x {len(sources)} datasets; concept-dataset "

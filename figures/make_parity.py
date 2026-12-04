@@ -7,9 +7,10 @@ Only test ids and outcomes are read; skip messages are matched against fixed phr
 and never copied.
 
 Per concept, source and test (``load``, ``grid``):
-    pass, fail, no_r_data (ricu returned no data), not_available (pricu: the concept is
+    pass, fail, no_source_data (ricu and pricu both returned no data: the dataset holds none
+    for the concept), not_available (pricu: the concept is
     not available for the source), skipped (other reason), not_tested (no such test)
-Combined ``outcome``: fail if any test failed, else pass if any passed, else no_r_data,
+Combined ``outcome``: fail if any test failed, else pass if any passed, else no_source_data,
 else skipped, else not_defined (the suite does not test the concept for this source
 because the concept dictionary has no items for it there).
 
@@ -29,7 +30,7 @@ OUT = ROOT / "results" / "parity" / "parity_matrix.csv"
 TESTS = {"test_concept_comparison": "load", "test_clipped_grid_matches_r": "grid"}
 FIELDS = ["concept", "category", "source", "load", "grid", "outcome"]
 # Order of precedence when one test runs at several grid intervals.
-TEST_ORDER = ["fail", "pass", "no_r_data", "skipped", "not_available", "not_tested"]
+TEST_ORDER = ["fail", "pass", "no_source_data", "skipped", "not_available", "not_tested"]
 
 
 def classify(tc: ET.Element) -> str:
@@ -40,12 +41,10 @@ def classify(tc: ET.Element) -> str:
     if sk is None:
         return "pass"
     msg = sk.get("message") or ""
-    if msg.startswith("no data in R for"):
-        return "no_r_data"
-    if msg.startswith("R produced no clipped grid") and not re.search(
-        r"\((R grid script timed out|R grid script not run this session)\)", msg
-    ):
-        return "no_r_data"  # ricu returned no grid for the concept (empty, or a ricu error)
+    if msg.startswith("no source data for"):
+        # The harness checked that pricu is empty as well. Older runs skipped as
+        # "no data in R" without that check; those count as "skipped".
+        return "no_source_data"
     if re.match(r"extract_ts\(\w+\) not available for ", msg):
         return "not_available"
     return "skipped"
@@ -78,7 +77,7 @@ def read_junit(files: list[Path]) -> dict[tuple[str, str, str], str]:
 
 def combine(load: str, grid: str) -> str:
     vals = {load, grid}
-    for outcome in ("fail", "pass", "no_r_data", "skipped"):
+    for outcome in ("fail", "pass", "no_source_data", "skipped"):
         if outcome in vals:
             return outcome
     return "not_defined"

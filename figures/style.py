@@ -32,7 +32,7 @@ TOOL_COLOURS = {"pricu": "#262626", "ricu": "#9a9a9a"}
 # Parity outcomes (no dataset colours in that figure); fail and "no data" also carry a
 # glyph or hatch.
 STATE_COLOURS = {
-    "pass": "#3A9E78", "fail": "#B0413E", "no_r_data": "#A4850A",
+    "pass": "#3A9E78", "fail": "#B0413E", "no_source_data": "#A4850A",
     "skipped": "#C8741E", "not_defined": "#e6e6e6",
 }
 
