@@ -233,3 +233,9 @@ def test_parity_csv_plot_and_table(junit, tmp_path):
     t = make_tables.parity_table(out)
     assert t.index("HiRID") < t.index("MIMIC-III demo")
     assert "fail" in t and "no ricu data" in t
+
+
+def test_machine_notes():
+    assert "SATA SSD" in br.machine_notes("epycmilan-62v-1t")["storage"]
+    assert br.machine_notes("unknown") == {}
+    assert br.machine_notes(None) == {}

@@ -37,6 +37,13 @@ def bench_config() -> dict[str, Any]:
     return json.loads((ROOT / "config" / "bench.json").read_text())
 
 
+def machine_notes(machine_id: str | None) -> dict[str, str]:
+    """Stated corrections for a machine (config/machine_notes.json), e.g. its storage type."""
+    p = ROOT / "config" / "machine_notes.json"
+    notes = json.loads(p.read_text()) if p.exists() else {}
+    return notes.get(machine_id or "", {})
+
+
 def headline_variant(tool: str, workload: str) -> str | None:
     """ricu import is always stock; ricu load/grid are reported patched."""
     if tool == "pricu":

@@ -1,0 +1,6 @@
+{
+  "_comment": "Corrections to the automatically recorded machine facts, stated by the person who ran the benchmark. Keys: machine id. Shown in the machine tables instead of the recorded value.",
+  "epycmilan-62v-1t": {
+    "storage": "node-local SATA SSD (the virtual disk is reported as non-SSD)"
+  }
+}

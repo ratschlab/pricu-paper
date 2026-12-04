@@ -214,10 +214,11 @@ def machine_rows(run: br.Run) -> list[tuple[str, str]]:
         ("OS", br.os_label(os_) + (f" ({os_['build']})" if os_.get("build") else "")),
         ("Kernel / architecture", f"{os_.get('kernel')} / {os_.get('arch')}"),
     ]
+    stated = br.machine_notes(m.get("id")).get("storage")
     for role, st in (m.get("storage") or {}).items():
         desc = ", ".join(str(x) for x in (
             st.get("device_model"), st.get("fs_type"),
-            "SSD" if st.get("ssd") else ("not reported as SSD" if st.get("ssd") is False else None),
+            stated or ("SSD" if st.get("ssd") else ("not reported as SSD" if st.get("ssd") is False else None)),
             "network" if st.get("network") else None) if x)
         rows.append((f"Storage ({role})", desc))
     p = run.result("pricu")
