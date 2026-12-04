@@ -192,7 +192,7 @@ one at a time, before the campaign. Temporary files go to `$SCRATCH/tmp` (on pex
 mkdir -p $DATA/pricu $SCRATCH/tmp
 for s in mimic eicu miiv hirid aumc; do
   $PY $PRICU_TREE/benchmarks/stages.py link-raw --source $s --raw-dir $RAW --scratch-dir $DATA/pricu
-  POLARS_MAX_THREADS=8 TMPDIR=$SCRATCH/tmp $PY -c "import sys, pricu; pricu.import_src(sys.argv[1], data_dir=sys.argv[2], verbose=False)" $s $DATA/pricu
+  POLARS_MAX_THREADS=8 TMPDIR=$SCRATCH/tmp $PY -c "import sys, pricu; from pathlib import Path; pricu.import_src(sys.argv[1], data_dir=Path(sys.argv[2]), verbose=False)" $s $DATA/pricu
   $PY $PRICU_TREE/benchmarks/stages.py count $DATA/pricu/$s     # {"tables": .., "rows": .., "cols": ..}
 done
 ```
