@@ -95,7 +95,7 @@ def label_axes(ax, ccfg: dict, y: bool = True) -> None:
 
 def plot_overlay(hists: dict, cfg: dict, path: Path) -> None:
     concepts = cfg["concepts"]
-    fig, axes = plt.subplots(1, len(concepts), figsize=(style.DOUBLE_COLUMN_IN, 2.0),
+    fig, axes = plt.subplots(1, len(concepts), figsize=(style.DOUBLE_COLUMN_IN, 3.0),
                              layout="constrained")
     for ax, (concept, ccfg) in zip(axes, concepts.items()):
         for source, data in hists.items():
