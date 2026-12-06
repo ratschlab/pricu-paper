@@ -37,7 +37,7 @@ WORKLOADS = ["import", "load_hr", "load_leaf20", "load_sofa", "grid"]
 XLABELS = {"import": "Import", "load_hr": "Load hr", "load_leaf20": "Load 20\nconcepts",
            "load_sofa": "Load SOFA", "grid": "Per-stay\ngrid"}
 MACHINES = [("mac", "macOS (M3 Ultra)", "#bdbdbd"), ("linux", "Linux (EPYC)", "#6e6e6e")]
-METRICS = [("wall_s", r"Speedup over ricu ($\times$)"), ("peak_rss_bytes", r"Memory ratio ricu / pricu ($\times$)")]
+METRICS = [("wall_s", r"Speed-up ($\times$)"), ("peak_rss_bytes", r"Memory ratio ($\times$)")]
 SETTING = "default"  # 8 threads, one worker, both tools
 TICKS = [0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500]
 
@@ -98,7 +98,9 @@ def draw(ax, runs: dict[str, br.Run], metric: str, ylabel: str) -> None:
     ax.axhline(1, color=style.INK, linewidth=0.7, zorder=2.5)
     ax.set_yscale("log")
     lo, hi = ax.get_ylim()
-    ax.set_ylim(min(lo, 0.7), hi * 6)
+    lo = min(lo, 0.7)
+    # the data take the lower 60 % of the panel; the labels the rest
+    ax.set_ylim(lo, lo * (hi / lo) ** (1 / 0.6))
     lo, hi = ax.get_ylim()
     t = [v for v in TICKS if lo <= v <= hi]
     ax.yaxis.set_major_locator(FixedLocator(t))
@@ -113,15 +115,14 @@ def draw(ax, runs: dict[str, br.Run], metric: str, ylabel: str) -> None:
 def plot(runs: dict[str, br.Run], path: Path, column: bool) -> None:
     """Two panels side by side at full width, or stacked (*column*) for one figure column."""
     if column:
-        fig, axes = plt.subplots(2, 1, figsize=(3.4, 3.9), sharex=True)
+        fig, axes = plt.subplots(2, 1, figsize=(3.4, 2.55), sharex=True)
     else:
         fig, axes = plt.subplots(1, 2, figsize=(style.DOUBLE_COLUMN_IN, 2.4))
     for ax, (metric, ylabel) in zip(axes, METRICS):
         draw(ax, runs, metric, ylabel)
-    axes[0].set_title("Wall time (label: pricu median)", loc="left")
-    axes[1].set_title("Peak memory (label: pricu median)", loc="left")
-    if column:
-        axes[0].tick_params(axis="x", labelbottom=False)
+    if not column:
+        axes[0].set_title("Wall time (label: pricu median)", loc="left")
+        axes[1].set_title("Peak memory (label: pricu median)", loc="left")
     handles = [Patch(color=c, label=lab) for _, lab, c in MACHINES]
     srcs = runs["mac"].sources
     handles += [Line2D([], [], marker="o", linestyle="", markersize=3.5, markerfacecolor=style.FAMILY_COLOURS[s],
@@ -130,7 +131,9 @@ def plot(runs: dict[str, br.Run], path: Path, column: bool) -> None:
     ncol = 4 if column else len(handles)
     fig.legend(handles=handles, loc="lower center", ncol=ncol, bbox_to_anchor=(0.5, 0.0),
                columnspacing=1.0, handletextpad=0.4)
-    fig.tight_layout(rect=(0, 0.1 if column else 0.07, 1, 1))
+    if column:
+        axes[0].tick_params(axis="x", labelbottom=False)
+    fig.tight_layout(rect=(0, 0.13 if column else 0.07, 1, 1), h_pad=0.3)
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path, metadata=style.metadata(path))
     plt.close(fig)
