@@ -35,6 +35,7 @@ figures:
 	$(PYTHON) -m figures.plot_distributions
 	$(PYTHON) -m figures.plot_bench $(if $(RUN),--run $(RUN))
 	$(if $(RUN_LINUX),$(PYTHON) -m figures.plot_bench --run $(RUN_LINUX) --suffix _linux)
+	$(PYTHON) -m figures.plot_bench_compact $(if $(RUN),--mac $(RUN)) $(if $(RUN_LINUX),--linux $(RUN_LINUX))
 	$(PYTHON) -m figures.plot_parity
 
 coverage:

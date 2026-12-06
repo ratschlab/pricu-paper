@@ -91,6 +91,7 @@ comments in that file). `make check` runs the tests, including the small-cell sc
 ## Figures and tables
 | File | Where | Shows |
 |---|---|---|
+| `out/bench_compact.pdf` | main figure, benchmark (compact, proposed) | speedup and memory ratio ricu/pricu per workload, one bar per machine (median over datasets, dots = datasets, whiskers = quartiles); both tools 8 threads, one worker |
 | `out/bench_main.pdf` | main figure, benchmark panel | import, `load_sofa`, grid at 8 threads: wall time and peak RSS, ricu vs pricu per dataset |
 | `out/bench_detail.pdf` | supplement | all workloads; 8 and 1 threads; pricu 8 threads + 4 workers |
 | `out/parity_matrix.pdf` | supplement | concepts x datasets, concept loading and per-stay grid, from the validation JUnit XML |

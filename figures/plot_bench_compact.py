@@ -1,0 +1,153 @@
+"""Compact benchmark figure for the main text (reads result files only, never data).
+
+    out/bench_compact.pdf         speedup (ricu wall time / pricu wall time) and memory ratio
+                                  (ricu peak / pricu peak) per workload; one bar per machine
+    out/bench_compact_column.pdf  the same, panels stacked for one figure column (Figure 1C)
+
+Each bar is the median over the five datasets of the per-dataset ratio, drawn from 1
+(no difference) on a log axis; dots are the datasets, whiskers the quartiles across
+them. Each per-dataset value is the median over the repeats. Both tools run at 8 threads
+with one worker (ricu import stock, load and grid patched, as in the other figures).
+Above each bar: pricu's median wall time / peak memory over the datasets.
+
+    python -m figures.plot_bench_compact [--mac <run dir>...] [--linux <run dir>...]
+"""
+
+from __future__ import annotations
+
+import argparse
+import statistics
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+import numpy as np  # noqa: E402
+from matplotlib.lines import Line2D  # noqa: E402
+from matplotlib.patches import Patch  # noqa: E402
+from matplotlib.ticker import FixedLocator, NullLocator  # noqa: E402
+
+from figures import bench_results as br  # noqa: E402
+from figures import style  # noqa: E402
+from figures.plot_bench import fmt_time  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+WORKLOADS = ["import", "load_hr", "load_leaf20", "load_sofa", "grid"]
+XLABELS = {"import": "Import", "load_hr": "Load hr", "load_leaf20": "Load 20\nconcepts",
+           "load_sofa": "Load SOFA", "grid": "Per-stay\ngrid"}
+MACHINES = [("mac", "macOS (M3 Ultra)", "#bdbdbd"), ("linux", "Linux (EPYC)", "#6e6e6e")]
+METRICS = [("wall_s", r"Speedup over ricu ($\times$)"), ("peak_rss_bytes", r"Memory ratio ricu / pricu ($\times$)")]
+SETTING = "default"  # 8 threads, one worker, both tools
+TICKS = [0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500]
+
+
+def ratios(run: br.Run, wl: str, metric: str) -> dict:
+    """Per-dataset ratio ricu/pricu and pricu's own values."""
+    out = {"ratio": {}, "pricu": {}, "lower": set()}
+    for src in run.sources:
+        ricu = run.cell(src, "ricu", wl, SETTING)
+        pc = run.cell(src, "pricu", wl, SETTING)
+        if ricu is None or pc is None:
+            continue
+        rv, pv = ricu.value(metric), pc.value(metric)
+        if rv is None or pv is None:
+            continue
+        if pv.lower_bound:
+            raise SystemExit(f"pricu {src}/{wl} hit a limit; the ratio is undefined")
+        out["ratio"][src] = rv.median / pv.median
+        out["pricu"][src] = pv.median
+        if rv.lower_bound:
+            out["lower"].add(src)  # ricu stopped at a limit: the ratio is at least this
+    return out
+
+
+def fmt_value(metric: str, v: float) -> str:
+    return fmt_time(v) if metric == "wall_s" else f"{v / 1e9:.3g} GB"
+
+
+def draw(ax, runs: dict[str, br.Run], metric: str, ylabel: str) -> None:
+    width, gap = 0.36, 0.04
+    x0 = np.arange(len(WORKLOADS))
+    rng = np.random.default_rng(0)
+    for k, (mid, _, colour) in enumerate(MACHINES):
+        run = runs.get(mid)
+        if run is None:
+            continue
+        off = (k - 0.5) * (width + gap)
+        for i, wl in enumerate(WORKLOADS):
+            r = ratios(run, wl, metric)
+            vals = list(r["ratio"].values())
+            if not vals:
+                continue
+            x = x0[i] + off
+            med = statistics.median(vals)
+            q1, q3 = np.percentile(vals, [25, 75])
+            ax.bar(x, med - 1, bottom=1, width=width, color=colour, edgecolor="white",
+                   linewidth=0.8, zorder=2)
+            ax.vlines(x, q1, q3, color=style.INK, linewidth=0.9, zorder=3)
+            ax.hlines([q1, q3], x - 0.06, x + 0.06, color=style.INK, linewidth=0.9, zorder=3)
+            jit = rng.uniform(-0.09, 0.09, len(vals))
+            for (src, v), j in zip(r["ratio"].items(), jit):
+                open_ = src in r["lower"]
+                ax.scatter(x + j, v, s=11, zorder=4, linewidths=0.6, edgecolors="white" if not open_ else
+                           style.FAMILY_COLOURS[src], facecolors="white" if open_ else style.FAMILY_COLOURS[src])
+            label = fmt_value(metric, statistics.median(r["pricu"].values()))
+            ax.text(x, 0.97, label, transform=ax.get_xaxis_transform(), ha="center", va="top",
+                    fontsize=5.5, color=style.MUTED, rotation=90)
+    ax.axhline(1, color=style.INK, linewidth=0.7, zorder=2.5)
+    ax.set_yscale("log")
+    lo, hi = ax.get_ylim()
+    ax.set_ylim(min(lo, 0.7), hi * 6)
+    lo, hi = ax.get_ylim()
+    t = [v for v in TICKS if lo <= v <= hi]
+    ax.yaxis.set_major_locator(FixedLocator(t))
+    ax.set_yticklabels([f"{v:g}" for v in t])
+    ax.yaxis.set_minor_locator(NullLocator())
+    ax.set_xticks(x0, [XLABELS[w] for w in WORKLOADS])
+    ax.tick_params(axis="x", length=0)
+    ax.grid(axis="x", visible=False)
+    ax.set_ylabel(ylabel)
+
+
+def plot(runs: dict[str, br.Run], path: Path, column: bool) -> None:
+    """Two panels side by side at full width, or stacked (*column*) for one figure column."""
+    if column:
+        fig, axes = plt.subplots(2, 1, figsize=(3.4, 3.9), sharex=True)
+    else:
+        fig, axes = plt.subplots(1, 2, figsize=(style.DOUBLE_COLUMN_IN, 2.4))
+    for ax, (metric, ylabel) in zip(axes, METRICS):
+        draw(ax, runs, metric, ylabel)
+    axes[0].set_title("Wall time (label: pricu median)", loc="left")
+    axes[1].set_title("Peak memory (label: pricu median)", loc="left")
+    if column:
+        axes[0].tick_params(axis="x", labelbottom=False)
+    handles = [Patch(color=c, label=lab) for _, lab, c in MACHINES]
+    srcs = runs["mac"].sources
+    handles += [Line2D([], [], marker="o", linestyle="", markersize=3.5, markerfacecolor=style.FAMILY_COLOURS[s],
+                       markeredgecolor="white", label=style.LABELS[s]) for s in srcs]
+    handles += [Line2D([], [], color=style.INK, linewidth=0.9, label="quartiles")]
+    ncol = 4 if column else len(handles)
+    fig.legend(handles=handles, loc="lower center", ncol=ncol, bbox_to_anchor=(0.5, 0.0),
+               columnspacing=1.0, handletextpad=0.4)
+    fig.tight_layout(rect=(0, 0.1 if column else 0.07, 1, 1))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(path, metadata=style.metadata(path))
+    plt.close(fig)
+    print(f"wrote {path}")
+
+
+def main() -> None:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--mac", nargs="+", type=Path, default=[ROOT / "results/bench/m3ultra-256g/final"])
+    p.add_argument("--linux", nargs="+", type=Path,
+                   default=sorted((ROOT / "results/bench/epycmilan-62v-1t").glob("prerelease-full-r*")))
+    p.add_argument("--out-dir", type=Path, default=ROOT / "out")
+    a = p.parse_args()
+    style.apply()
+    runs = {"mac": br.load_run(a.mac), "linux": br.load_run(a.linux)}
+    plot(runs, a.out_dir / "bench_compact.pdf", column=False)
+    plot(runs, a.out_dir / "bench_compact_column.pdf", column=True)
+
+if __name__ == "__main__":
+    main()
