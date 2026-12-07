@@ -85,10 +85,14 @@ def draw(ax, data: dict, concept: str, ccfg: dict, source: str, bars_too: bool =
                 **style.line_style(source))
 
 
+def axis_label(ccfg: dict) -> str:
+    return f"{ccfg['label']} ({ccfg['unit']})"
+
+
 def label_axes(ax, ccfg: dict, y: bool = True) -> None:
     """Call after drawing (sets the y limits)."""
     width = settings.bar_width(ccfg)
-    ax.set_xlabel(f"{ccfg['label']} ({ccfg['unit']})")
+    ax.set_xlabel(axis_label(ccfg))
     if y:
         per = "" if width == 1 else f" per {width:g} {ccfg['unit']}"
         ax.set_ylabel(f"Share of stays{per}")
@@ -155,21 +159,35 @@ def _draw_rows(fig, axes, found: dict, cfg: dict, sets: list, path: Path) -> Non
 
 
 def plot_by_source(found: dict, cfg: dict, path: Path) -> None:
+    """One row per concept, one column per dataset; axis labels as in Figure 1B.
+
+    A concept's x label is wider than one of these narrow panels, so each row gets a
+    single x label, carried by a frameless strip under the row that spans all columns
+    (constrained layout then keeps room for it). One shared y label, per bin as in
+    Figure 1B; the bin widths are in that caption."""
     concepts = cfg["concepts"]
     sources = [(s, d) for hists in found.values() for s, d in hists.items()]
-    fig, axes = plt.subplots(len(concepts), len(sources), squeeze=False, sharex="row",
-                             sharey="row", layout="constrained",
-                             figsize=(style.DOUBLE_COLUMN_IN, 1.3 * len(concepts) + 0.3))
+    # printed no taller than the earlier layout, so the supplement float keeps its page
+    fig = plt.figure(figsize=(style.DOUBLE_COLUMN_IN, 1.3 * len(concepts)), layout="constrained")
+    grid = fig.add_gridspec(2 * len(concepts), len(sources), height_ratios=[1, 0.01] * len(concepts))
     for i, (concept, ccfg) in enumerate(concepts.items()):
+        row = []
         for j, (source, data) in enumerate(sources):
-            draw(axes[i, j], data, concept, ccfg, source)
+            ax = fig.add_subplot(grid[2 * i, j], sharex=row[0] if row else None,
+                                 sharey=row[0] if row else None)
+            row.append(ax)
+            draw(ax, data, concept, ccfg, source)
             if i == 0:
-                axes[i, j].set_title(style.LABELS[source])
+                ax.set_title(style.LABELS[source])
             if j:
-                axes[i, j].tick_params(labelleft=False)
-    for i, ccfg in enumerate(concepts.values()):
-        for j in range(len(sources)):
-            label_axes(axes[i, j], ccfg, y=j == 0)
+                ax.tick_params(labelleft=False)
+        row[0].set_ylim(bottom=0)  # after drawing; shared by the row
+        strip = fig.add_subplot(grid[2 * i + 1, :])
+        strip.set_frame_on(False)
+        strip.set_xticks([])
+        strip.set_yticks([])
+        strip.set_xlabel(axis_label(ccfg), labelpad=0)  # the row's tick labels already sit above it
+    fig.supylabel("Share of stays per bin", fontsize=plt.rcParams["axes.labelsize"])
     fig.savefig(path, metadata=style.metadata(path))
     plt.close(fig)
 
