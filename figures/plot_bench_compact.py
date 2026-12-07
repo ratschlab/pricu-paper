@@ -30,7 +30,6 @@ from matplotlib.ticker import FixedLocator, NullLocator  # noqa: E402
 
 from figures import bench_results as br  # noqa: E402
 from figures import style  # noqa: E402
-from figures.plot_bench import fmt_time  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 WORKLOADS = ["import", "load_hr", "load_leaf20", "load_sofa", "grid"]
@@ -63,7 +62,14 @@ def ratios(run: br.Run, wl: str, metric: str) -> dict:
 
 
 def fmt_value(metric: str, v: float) -> str:
-    return fmt_time(v) if metric == "wall_s" else f"{v / 1e9:.3g} GB"
+    """Always one decimal (s, min or h; GB), so the labels read alike."""
+    if metric != "wall_s":
+        return f"{v / 1e9:.1f} GB"
+    if round(v, 1) < 60:
+        return f"{v:.1f} s"
+    if round(v / 60, 1) < 60:
+        return f"{v / 60:.1f} min"
+    return f"{v / 3600:.1f} h"
 
 
 def draw(ax, runs: dict[str, br.Run], metric: str, ylabel: str) -> None:
