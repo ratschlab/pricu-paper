@@ -11,7 +11,7 @@ Benchmark, comparison, figures and tables of the pricu Application Note. The pri
 | `config/` | Benchmark and distribution settings; example path files (real paths go in git-ignored `*.local.json`) |
 | `bench/` | Benchmark runner and the R stage scripts; [bench/README.md](bench/README.md), [Linux runbook](bench/RUNBOOK_linux.md) |
 | `figures/`, `tables/` | Scripts for the figures and the LaTeX tables; they read `results/` only, never data |
-| `results/` | Benchmark timings, binned distribution aggregates, the comparison outcome matrix, concept coverage |
+| `results/` | Benchmark timings, binned distribution aggregates, the comparison outcome matrix, concept coverage, test coverage |
 | `out/` | The figures (PDF) and tables (`.tex`) used in the manuscript |
 | `tests/` | Tests on synthetic data, and a privacy check of every file in `results/` |
 
