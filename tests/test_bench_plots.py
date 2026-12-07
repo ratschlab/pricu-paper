@@ -287,6 +287,22 @@ def test_parity_rejects_duplicates_and_empty(junit, tmp_path):
         make_parity.junit_files(junit, "nope")
 
 
+def test_parity_test_counts(junit, tmp_path):
+    files = make_parity.junit_files(junit, "t1")
+    counts = {(r["source"], r["suite"], r["test"], r["outcome"]): r["tests"]
+              for r in make_parity.count_tests(files)}
+    # tests that are not about one concept are counted too
+    assert counts[("hirid", "grid", "test_stay_windows_matches_r", "pass")] == 1
+    assert counts[("hirid", "grid", "test_clipped_grid_matches_r", "not_available")] == 2
+    assert counts[("hirid", "load", "test_concept_comparison", "no_source_data")] == 1
+    assert counts[("mimic_demo", "grid", "test_clipped_grid_matches_r", "skipped")] == 1
+    assert sum(counts.values()) == 13
+    out = tmp_path / "parity" / "parity_matrix.csv"
+    make_parity.write_all(files, out)
+    with open(make_parity.tests_path(out), newline="") as f:
+        assert next(csv.reader(f)) == make_parity.TEST_FIELDS
+
+
 def test_parity_csv_plot_and_table(junit, tmp_path):
     rows = make_parity.build(make_parity.junit_files(junit, "t1"))
     out = tmp_path / "parity" / "parity_matrix.csv"

@@ -539,8 +539,7 @@ def main(argv: list[str] | None = None) -> int:
             print("parity matrix not rebuilt: a lane wrote no JUnit file", file=sys.stderr)
         else:
             files = make_parity.junit_files(run_dir, args.run_name)
-            rows = make_parity.build(files)
-            make_parity.write(rows, args.parity_out)
+            rows = make_parity.write_all(files, args.parity_out)
             covered = sorted({r["source"] for r in rows})
             print(f"wrote {args.parity_out} ({len(rows)} rows from {len(files)} files; {', '.join(covered)})")
     if failed:
