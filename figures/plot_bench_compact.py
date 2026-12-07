@@ -122,7 +122,7 @@ def draw(ax, runs: dict[str, br.Run], metric: str, ylabel: str) -> None:
 def plot(runs: dict[str, br.Run], path: Path, column: bool) -> None:
     """Two panels side by side at full width, or stacked (*column*) for one figure column."""
     if column:
-        fig, axes = plt.subplots(2, 1, figsize=(3.4, 2.3), sharex=True)
+        fig, axes = plt.subplots(2, 1, figsize=(3.4, 2.95), sharex=True)
     else:
         fig, axes = plt.subplots(1, 2, figsize=(style.DOUBLE_COLUMN_IN, 2.4))
     for ax, (metric, ylabel) in zip(axes, METRICS):

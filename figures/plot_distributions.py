@@ -2,6 +2,8 @@
 
     out/distributions_<set>.pdf      one panel per concept, the set's datasets overlaid
                                      (KDE lines only: overlapping bars hide each other)
+    out/distributions_figure1.pdf    Figure 1B: full databases (top row) and the open demo
+                                     datasets (bottom row), one column per concept
     out/distributions_by_source.pdf  one panel per concept and dataset, all sets found
                                      (faint bars of the histogram cells plus the KDE line)
 
@@ -113,6 +115,33 @@ def plot_overlay(hists: dict, cfg: dict, path: Path) -> None:
     plt.close(fig)
 
 
+def plot_rows(found: dict, cfg: dict, path: Path) -> None:
+    """Figure 1B: one row per set (full, demo), one column per concept, shared legend.
+
+    A demo takes its parent's colour, so the legend names the database families."""
+    concepts = cfg["concepts"]
+    sets = [(name, title) for name, title in (("full", "Full databases"), ("demo", "Open demo datasets"))
+            if name in found]
+    fig, axes = plt.subplots(len(sets), len(concepts), squeeze=False, sharex="col",
+                             figsize=(style.DOUBLE_COLUMN_IN, 1.9 * len(sets) + 0.4), layout="constrained")
+    legend = {}
+    for row, (name, title) in zip(axes, sets):
+        for ax, (concept, ccfg) in zip(row, concepts.items()):
+            for source, data in found[name].items():
+                draw(ax, data, concept, ccfg, source, bars_too=False)
+            label_axes(ax, ccfg)
+            for handle, source in zip(ax.get_lines(), found[name]):
+                legend.setdefault(source.removesuffix("_demo"), handle)
+        row[0].set_title(title, loc="left")
+    for ax in axes[:-1].flat:
+        ax.set_xlabel("")
+    order = [s for s in style.FAMILY_COLOURS if s in legend]
+    fig.legend([legend[s] for s in order], [style.LABELS[s] for s in order], loc="outside upper center",
+               ncol=len(order), frameon=False)
+    fig.savefig(path, metadata=style.metadata(path))
+    plt.close(fig)
+
+
 def plot_by_source(found: dict, cfg: dict, path: Path) -> None:
     concepts = cfg["concepts"]
     sources = [(s, d) for hists in found.values() for s, d in hists.items()]
@@ -149,6 +178,8 @@ def main() -> None:
     for name, hists in found.items():
         written.append(args.out_dir / f"distributions_{name}.{args.fmt}")
         plot_overlay(hists, cfg, written[-1])
+    written.append(args.out_dir / f"distributions_figure1.{args.fmt}")
+    plot_rows(found, cfg, written[-1])
     written.append(args.out_dir / f"distributions_by_source.{args.fmt}")
     plot_by_source(found, cfg, written[-1])
     for path in written:
