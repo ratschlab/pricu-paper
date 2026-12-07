@@ -124,7 +124,7 @@ def plot_rows(found: dict, cfg: dict, path: Path) -> None:
             if name in found]
     with plt.rc_context(style.FIGURE1_RC):
         fig, axes = plt.subplots(len(sets), len(concepts), squeeze=False, sharex="col",
-                                 figsize=(style.FIGURE1_SCALE_WIDTH_IN, 1.45 * len(sets) + 0.25),
+                                 figsize=(style.FIGURE1_SCALE_WIDTH_IN, 1.31 * len(sets) + 0.25),
                                  layout="constrained")
         _draw_rows(fig, axes, found, cfg, sets, path)
 
