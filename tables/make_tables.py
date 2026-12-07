@@ -265,7 +265,7 @@ def machine_rows(run: br.Run) -> list[tuple[str, str]]:
 
 def machine_table(run: br.Run) -> str:
     lines = [
-        r"\begin{table}[p]",
+        r"\begin{table*}[!tp]",
         r"\centering\footnotesize",
         # AI scaffold: caption to be rewritten by the author.
         rf"\caption{{Machine and software of the benchmark run "
@@ -275,7 +275,7 @@ def machine_table(run: br.Run) -> str:
         r"\toprule",
     ]
     lines += [f"{tex(k)} & {tex(v)} \\\\" for k, v in machine_rows(run)]
-    lines += [r"\bottomrule", r"\end{tabular}", r"\end{table}", ""]
+    lines += [r"\bottomrule", r"\end{tabular}", r"\end{table*}", ""]
     return "\n".join(lines)
 
 
@@ -311,7 +311,7 @@ def parity_table(path: Path = PARITY_FILE) -> str | None:
     counts = Counter((r["source"], r["outcome"]) for r in rows)
     outcomes = [o for o in PARITY_OUTCOMES if any(counts[(s, o)] for s in sources)]
     lines = [
-        r"\begin{table}[p]",
+        r"\begin{table*}[!tp]",
         r"\centering\footnotesize",
         # AI scaffold: caption to be rewritten by the author.
         r"\caption{ricu vs pricu parity: concepts per dataset by outcome.}",
@@ -324,7 +324,7 @@ def parity_table(path: Path = PARITY_FILE) -> str | None:
     for s in sources:
         lines.append(tex(SOURCE_LABELS.get(s, s)) + " & "
                      + " & ".join(str(counts[(s, o)]) for o in outcomes) + r" \\")
-    lines += [r"\bottomrule", r"\end{tabular}", r"\end{table}", ""]
+    lines += [r"\bottomrule", r"\end{tabular}", r"\end{table*}", ""]
     return "\n".join(lines)
 
 
