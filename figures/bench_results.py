@@ -282,8 +282,12 @@ def load_run(
 # Machine record -----------------------------------------------------------------
 
 
-def _gb(n: float | None) -> str:
-    return "?" if n is None else f"{n / 2**30:.0f} GB"
+def ram_label(n: float | None) -> str:
+    """Memory size as people quote it: "256 GB", or "1 TB" from about 900 GiB up (a 994 GiB VM)."""
+    if n is None:
+        return "?"
+    gib = n / 2**30
+    return f"{gib / 1024:.0f} TB" if gib >= 900 else f"{gib:.0f} GB"
 
 
 def os_label(os_: dict) -> str:
@@ -299,5 +303,5 @@ def machine_short(machine: dict) -> str:
     cpu = hw.get("cpu_model") or "unknown CPU"
     if (hw.get("sockets") or 1) > 1 and hw.get("sockets") != hw.get("physical_cores"):  # a VM: one vCPU per socket
         cpu = f"{hw['sockets']} x {cpu}"
-    parts = [model, cpu, _gb(hw.get("ram_bytes")), os_label(os_)]
+    parts = [model, cpu, ram_label(hw.get("ram_bytes")), os_label(os_)]
     return ", ".join(p for p in parts if p)

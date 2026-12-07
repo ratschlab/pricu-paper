@@ -414,3 +414,17 @@ def test_machine_table_has_one_storage_row(tmp_path):
     run.machine["storage"]["scratch"] = {**disk, "device_model": "Disk B"}
     storage = dict(make_tables.machine_rows(run))["Storage"]
     assert storage.count(";") == 1 and "Disk A" in storage and "Disk B" in storage
+
+
+def test_machine_pair_table_keeps_both_captions(run):
+    t = make_tables.machine_pair_table(run, run)
+    assert t.count(r"\begin{table*}") == 1 and t.count(r"\begin{minipage}") == 2
+    assert t.count(r"\caption{") == 2
+    assert r"\label{tab:bench-machine}" in t and r"\label{tab:bench-linux-machine}" in t
+    assert t.count("R / ricu & 4.3.3 / 0.6.3") == 2
+
+
+def test_ram_label():
+    assert br.ram_label(256 * 2**30) == "256 GB"
+    assert br.ram_label(994 * 2**30) == "1 TB"
+    assert br.ram_label(None) == "?"
