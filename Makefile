@@ -9,8 +9,8 @@
 #                                 SOURCES=... one source at a time, RUN_NAME=<name> (default: the set),
 #                                 PRICU=<tree>, SUITES=..., PARITY=1 then make parity on that run,
 #                                 COMPARISON_ARGS=--dry-run checks and collects only
-# make parity JUNIT=<dir> TAG=<t>  validation JUnit XML -> results/parity/parity_matrix.csv and
-#                                 parity_tests.csv (test counts per source, test and outcome)
+# make parity JUNIT=<dir> TAG=<t>  validation JUnit XML (and the ext lane logs next to it, for load_rows)
+#                                 -> results/parity/parity_matrix.csv and parity_tests.csv (test counts)
 # make provenance JUNIT=<dir> TAG=<t> [EXTRA=<files>]
 #                                 results/parity/provenance.json: lanes, test counts, times and hashes
 #                                 of that JUnit set (EXTRA: more lane files of the same runs); the

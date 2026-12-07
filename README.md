@@ -93,7 +93,9 @@ comments in that file). `make check` runs the tests, including the small-cell sc
 `make comparison` runs the comparison suite of the pricu tree (`tests/comparison/`) against CRAN ricu 0.6.3 with the
 harness's in-memory corrections, the reference of the paper. `make parity` turns its JUnit XML into
 `results/parity/parity_matrix.csv` (one outcome per concept, source and test) and `parity_tests.csv` (test counts
-per source, test and outcome). `make tables` writes the supplement's concept-test and per-stay tables from these two
+per source, test and outcome). The matrix's `load_rows` (`identical` or `differ`: whether both tables of a concept
+test hold exactly the same keys) comes from the harness's console report in the log next to each `ext` file; only
+that flag is kept, no row counts. `make tables` writes the supplement's concept-test and per-stay tables from these two
 files (`out/comparison_concept.tex`, `out/comparison_stay.tex`); the reasons behind "no source data" come from
 `tables/comparison_notes.csv`. `make provenance` records the run behind the matrix in
 `results/parity/provenance.json`: per lane the tag, test counts by outcome, start and duration, and the hashes of

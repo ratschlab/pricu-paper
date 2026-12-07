@@ -10,8 +10,9 @@ counted here; the only prose read from a file is the reason behind each "no sour
 in tables/comparison_notes.csv, keyed by source and concept. A pair without a note prints
 \PENDING. Captions follow the manuscript and live in this script, like the other tables.
 
-The concept table has no "Identical rows" column: a concept test can pass while a small share of
-rows is found on one side only, and the parity results record outcomes, not row matches.
+"Identical rows" counts the concept tests whose two tables hold exactly the same keys (the
+matrix's ``load_rows``): a concept test can pass while a tolerated share of rows is found on one
+side only, so the pass count alone does not say this.
 
     python -m tables.make_comparison_tables [--out-dir out]
 """
@@ -97,6 +98,7 @@ def concept_counts(matrix: list[dict], source: str, skip: set[str]) -> dict:
     return {
         "compared": load["pass"] + load["fail"],
         "passed": load["pass"],
+        "identical": sum(r["load_rows"] == "identical" for r in rows),
         "not_in_source": sum(r["load"] in ("not_tested", "not_available")
                              for r in rows if r["concept"] not in skip),
         "no_source_data": sorted(r["concept"] for r in rows if r["load"] == "no_source_data"),
@@ -131,7 +133,8 @@ def concept_table(matrix: list[dict], note_rows: list[dict]) -> tuple[str, list[
 
     def row(s: str, label: str) -> str:
         c = counts[s]
-        return f"{label} & {c['compared']} & {c['passed']} & {not_compared(c, s, marks)} \\\\"
+        return (f"{label} & {c['compared']} & {c['passed']} & {c['identical']} & "
+                f"{not_compared(c, s, marks)} \\\\")
 
     main = [s for s in sources if s not in GENERATED_CONFIG]
     extra = [s for s in sources if s in GENERATED_CONFIG]
@@ -146,17 +149,19 @@ def concept_table(matrix: list[dict], note_rows: list[dict]) -> tuple[str, list[
         r"\begin{table*}[!t]",
         r"\centering",
         r"\caption{Concept test against the corrected reference. ``Compared'' is the number of "
-        r"concepts for which both tools returned data." + grid_sentence + "}",
+        r"concepts for which both tools returned data. ``Identical rows'' is the number of "
+        r"concepts for which both tables contain exactly the same keys." + grid_sentence + "}",
         r"\label{tab:concept}",
-        r"\begin{tabular}{lrrp{6.2cm}}",
+        r"\begin{tabular}{lrrrp{6.2cm}}",
         r"\hline",
-        r"Source & Compared & Passed & Not compared \\",
+        r"Source & Compared & Passed & Identical rows & Not compared \\",
         r"\hline",
     ]
     lines += [row(s, tt(s)) for s in main]
     lines += [r"\hline",
               f"Sum & {sum(counts[s]['compared'] for s in main)} & "
-              f"{sum(counts[s]['passed'] for s in main)} & \\\\",
+              f"{sum(counts[s]['passed'] for s in main)} & "
+              f"{sum(counts[s]['identical'] for s in main)} & \\\\",
               r"\hline"]
     if extra:
         lines += [row(s, f"{tt(s)} ({GENERATED_CONFIG[s]})") for s in extra] + [r"\hline"]

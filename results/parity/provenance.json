@@ -1,6 +1,6 @@
 {
   "run": {
-    "description": "Final comparison for the paper: the comparison suite of the pricu release tree against CRAN ricu 0.6.3 with the six in-memory corrections of the harness. Lanes: ext = concept test, grid = per-stay test, other = stay windows, identifier mappings and multi-concept extraction (demos only; not read by the parity matrix). Lane demo holds mimic_demo and eicu_demo, lane miivdemo holds miiv_demo. The parity matrix (JUnit set final106) takes the six lanes rerun as release106 from that tag and the other ext and grid lanes from release105.",
+    "description": "Final comparison for the paper: the comparison suite of the pricu release tree against CRAN ricu 0.6.3 with the six in-memory corrections of the harness. Lanes: ext = concept test, grid = per-stay test, other = stay windows, identifier mappings and multi-concept extraction (demos only; not read by the parity matrix). Lane demo holds mimic_demo and eicu_demo, lane miivdemo holds miiv_demo. The parity matrix (JUnit set final106) takes the six lanes rerun as release106 from that tag and the other ext and grid lanes from release105. The matrix's load_rows flag (identical or differ per concept test) comes from the harness's console report in the log of each ext lane of that set; only the flag is kept.",
     "date": "2026-12-04",
     "pricu": "release tree of pricu 0.1.0, rebuilt from the pricu trunk commit of each tag",
     "reference": {
@@ -27,7 +27,7 @@
     }
   },
   "junit_set": "final106",
-  "parity_matrix_sha256": "2163603496af9c3a16f17591b3770981b85a3ec9e452d9998f5309aeadddbb81",
+  "parity_matrix_sha256": "2c766e4812d3c15a044ab19b65160a937785867e0c939c779f1bcc99baf5d49e",
   "parity_tests_sha256": "850cba398e55e70d72c31693c363246b2175cb8d8353ae32f4068f59ffde5af2",
   "tags": {
     "release105": {

@@ -2,23 +2,23 @@
 \providecommand{\PENDING}[1]{[PENDING: #1]}
 \begin{table*}[!t]
 \centering
-\caption{Concept test against the corrected reference. ``Compared'' is the number of concepts for which both tools returned data. \texttt{sofa} and \texttt{urine24} are compared in the per-stay test only (Section~\ref{sec:protocol}).}
+\caption{Concept test against the corrected reference. ``Compared'' is the number of concepts for which both tools returned data. ``Identical rows'' is the number of concepts for which both tables contain exactly the same keys. \texttt{sofa} and \texttt{urine24} are compared in the per-stay test only (Section~\ref{sec:protocol}).}
 \label{tab:concept}
-\begin{tabular}{lrrp{6.2cm}}
+\begin{tabular}{lrrrp{6.2cm}}
 \hline
-Source & Compared & Passed & Not compared \\
+Source & Compared & Passed & Identical rows & Not compared \\
 \hline
-\texttt{mimic} & 116 & 116 & 3 not in source \\
-\texttt{miiv} & 113 & 113 & 5 not in source; 1 no source data (\texttt{tri})$^{a}$ \\
-\texttt{hirid} & 98 & 98 & 19 not in source; 2 no source data (\texttt{sep3}, \texttt{susp\_inf})$^{d}$ \\
-\texttt{aumc} & 112 & 112 & 7 not in source \\
-\texttt{eicu} & 114 & 114 & 5 not in source \\
-\texttt{mimic\_demo} & 114 & 114 & 3 not in source; 2 no source data (\texttt{epi60}, \texttt{etco2})$^{c}$ \\
-\texttt{eicu\_demo} & 114 & 114 & 5 not in source \\
+\texttt{mimic} & 116 & 116 & 116 & 3 not in source \\
+\texttt{miiv} & 113 & 113 & 113 & 5 not in source; 1 no source data (\texttt{tri})$^{a}$ \\
+\texttt{hirid} & 98 & 98 & 98 & 19 not in source; 2 no source data (\texttt{sep3}, \texttt{susp\_inf})$^{d}$ \\
+\texttt{aumc} & 112 & 112 & 112 & 7 not in source \\
+\texttt{eicu} & 114 & 114 & 114 & 5 not in source \\
+\texttt{mimic\_demo} & 114 & 114 & 114 & 3 not in source; 2 no source data (\texttt{epi60}, \texttt{etco2})$^{c}$ \\
+\texttt{eicu\_demo} & 114 & 114 & 114 & 5 not in source \\
 \hline
-Sum & 781 & 781 & \\
+Sum & 781 & 781 & 781 & \\
 \hline
-\texttt{miiv\_demo} (generated reference configuration) & 112 & 112 & 5 not in source; 2 no source data (\texttt{methb}$^{b}$, \texttt{tri}$^{a}$) \\
+\texttt{miiv\_demo} (generated reference configuration) & 112 & 112 & 112 & 5 not in source; 2 no source data (\texttt{methb}$^{b}$, \texttt{tri}$^{a}$) \\
 \hline
 \end{tabular}
 

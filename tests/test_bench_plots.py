@@ -249,9 +249,48 @@ GRID = """<?xml version='1.0' encoding='utf-8'?>
 </testsuite></testsuites>"""
 
 
+RULE, DOUBLE = "-" * 70, "=" * 70
+# The harness's console report in an ext lane log (format of tests/comparison/conftest.py);
+# counts only.
+REPORT = f"""tests running
+{DOUBLE}
+Extensive comparison report: hirid
+  threads: 8
+{DOUBLE}
+  Compared: 2  |  Passed: 2  |  Failed: 0  |  Skipped: 0  |  No data: 1  |  Total: 2
+  Match rate: 100.0%
+  Passes with a [marker]: 1  |  duplicate-key grouped: 0  |  duplicate-key positional: 1  |  unmatched rows: 1
+  Values differing: exact 1 / beyond tol 0  |  concepts with values compared: 2
+{RULE}
+  [PASS] age                   R=    10 rows  Py=    10 rows  values differing: exact 0 / beyond tol 0
+  [PASS] hr                    R=    10 rows  Py=    10 rows  values differing: exact 1 / beyond tol 0  [duplicate-key positional; 10 rows compared; key groups differ (compared across keys) R 2 / Py 2]
+{RULE}
+  No data (1): sep3
+{DOUBLE}
+
+{DOUBLE}
+Extensive comparison report: mimic_demo
+  threads: 8
+{DOUBLE}
+  Compared: 2  |  Passed: 1  |  Failed: 1  |  Skipped: 1  |  Total: 3
+  Match rate: 50.0%
+  Passes with a [marker]: 0  |  duplicate-key grouped: 0  |  duplicate-key positional: 0  |  unmatched rows: 0
+  Values differing: exact 0 / beyond tol 0  |  concepts with values compared: 2
+{RULE}
+  [FAIL] hr                    R=    10 rows  Py=     9 rows  (diff=1)  values differing: exact 0 / beyond tol 0  [unique-key join; 9 rows compared; unmatched R 1 / Py 0]
+         Row count differs
+  [PASS] sep3                  R=    10 rows  Py=    10 rows  (diff=0)  values differing: exact 0 / beyond tol 0
+{RULE}
+  Skipped:
+    etco2                 no data
+{DOUBLE}
+"""
+
+
 @pytest.fixture
 def junit(tmp_path):
     (tmp_path / "x_ext_patched_t1.xml").write_text(EXT)
+    (tmp_path / "x_ext_patched_t1.log").write_text(REPORT)
     (tmp_path / "x_grid_patched_t1.xml").write_text(GRID)
     (tmp_path / "x_ext_stock_t1.xml").write_text(EXT)  # other variant: ignored
     (tmp_path / "x_ext_patched_t2.xml").write_text(EXT)  # other run: ignored
@@ -277,6 +316,51 @@ def test_parity_matrix(junit):
     assert rows[("hr", "mimic_demo")]["outcome"] == "fail"
     assert rows[("cort", "mimic_demo")]["grid"] == "skipped"  # timed out, not "no data"
     assert rows[("cort", "mimic_demo")]["outcome"] == "skipped"
+    # rows: same count and every key matched; a pass can still have unmatched keys
+    assert rows[("age", "hirid")]["load_rows"] == "identical"
+    assert rows[("sep3", "mimic_demo")]["load_rows"] == "identical"
+    assert rows[("hr", "hirid")]["load_rows"] == "differ"
+    assert rows[("hr", "mimic_demo")]["load_rows"] == "differ"
+    assert rows[("sep3", "hirid")]["load_rows"] == ""
+    assert rows[("sofa", "hirid")]["load_rows"] == ""
+
+
+@pytest.mark.parametrize("status,r,py,diff,rest,flag", [
+    ("PASS", 5, 5, None, "", "identical"),
+    ("PASS", 5, 5, "0", "  values differing: exact 2 / beyond tol 0", "identical"),
+    ("PASS", 5, 5, None, "  [duplicate-key positional; 5 rows compared]", "identical"),
+    ("PASS", 5, 5, "0", "  [unique-key join; 5 rows compared; cols only in R ['x']]", "identical"),
+    ("PASS", 5, 4, "1", "", "differ"),
+    ("PASS", 5, 5, "0", "  [unique-key join; 4 rows compared; unmatched R 1 / Py 1]", "differ"),
+    ("PASS", 5, 5, None, "  [positional; 5 rows compared]", "differ"),  # no keys to match
+    ("FAIL", 5, 5, "0", "", "differ"),
+])
+def test_rows_flag(status, r, py, diff, rest, flag):
+    assert make_parity.rows_flag(status, r, py, diff, rest)[0] == flag
+
+
+def test_report_errors(junit, tmp_path):
+    log = tmp_path / "x_ext_patched_t1.log"
+    files = make_parity.junit_files(junit, "t1")
+    log.write_text("tests running\n1 passed\n")
+    with pytest.raises(SystemExit, match="no 'Extensive comparison report' block"):
+        make_parity.build(files)
+    log.unlink()
+    with pytest.raises(SystemExit, match="no lane log"):
+        make_parity.build(files)
+    log.write_text(REPORT.replace("Compared: 2  |  Passed: 2", "Compared: 3  |  Passed: 2"))
+    with pytest.raises(SystemExit, match="does not match its concept lines"):
+        make_parity.build(files)
+    log.write_text(REPORT.replace("unmatched rows: 1", "unmatched rows: 0"))
+    with pytest.raises(SystemExit, match="unmatched"):
+        make_parity.build(files)
+    # a report line for a test the JUnit file does not have, and a passed test it does not list
+    log.write_text(REPORT.replace("  [PASS] sep3 ", "  [PASS] zzzz "))
+    with pytest.raises(SystemExit, match="not in the JUnit files: mimic_demo/zzzz"):
+        make_parity.build(files)
+    log.write_text(REPORT.replace("  [PASS] sep3 ", "  [PASS] etco2"))
+    with pytest.raises(SystemExit, match="mimic_demo/etco2: in the report but skipped"):
+        make_parity.build(files)
 
 
 def test_parity_rejects_duplicates_and_empty(junit, tmp_path):

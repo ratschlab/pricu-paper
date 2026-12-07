@@ -42,8 +42,10 @@ def matrix_rows():
     for c in CONCEPTS:
         for s in SOURCES:
             load, grid = SPECIAL.get((c, s), ("pass", "pass"))
+            flag = "" if load not in ("pass", "fail") else (
+                "identical" if load == "pass" and (c, s) != ("hr", "hirid") else "differ")
             rows.append({"concept": c, "category": "", "source": s, "load": load, "grid": grid,
-                         "outcome": make_parity.combine(load, grid)})
+                         "outcome": make_parity.combine(load, grid), "load_rows": flag})
     return rows
 
 
@@ -65,16 +67,16 @@ def body(tex: str) -> list[str]:
 def test_concept_table_counts_and_order():
     tex, unused = mct.concept_table(matrix_rows(), NOTES)
     assert body(tex) == [
-        r"Source & Compared & Passed & Not compared \\",
-        r"\texttt{mimic} & 7 & 6 &  \\",
-        r"\texttt{hirid} & 3 & 3 & 2 not in source; "
+        r"Source & Compared & Passed & Identical rows & Not compared \\",
+        r"\texttt{mimic} & 7 & 6 & 6 &  \\",
+        r"\texttt{hirid} & 3 & 3 & 2 & 2 not in source; "
         r"2 no source data (\texttt{sep3}, \texttt{susp\_inf})$^{a}$ \\",
-        r"Sum & 10 & 9 & \\",  # the generated configuration stays out of the sum
-        r"\texttt{miiv\_demo} (generated reference configuration) & 5 & 5 & "
+        r"Sum & 10 & 9 & 8 & \\",  # the generated configuration stays out of the sum
+        r"\texttt{miiv\_demo} (generated reference configuration) & 5 & 5 & 5 & "
         r"2 no source data (\texttt{methb}$^{c}$, \texttt{tri}$^{b}$) \\",
     ]
     assert r"\texttt{sofa} is compared in the per-stay test only" in tex
-    assert r"\label{tab:concept}" in tex and "Identical rows" not in tex
+    assert r"\label{tab:concept}" in tex and "exactly the same keys" in tex
     notes = [line for line in tex.splitlines() if line.startswith("$^")]
     assert notes == [
         "$^{a}$~No samples.",
@@ -85,7 +87,8 @@ def test_concept_table_counts_and_order():
 
 
 def test_concept_table_without_no_source_data_has_no_notes():
-    rows = [r | {"load": "pass"} for r in matrix_rows() if r["load"] == "no_source_data"]
+    rows = [r | {"load": "pass", "load_rows": "identical"} for r in matrix_rows()
+            if r["load"] == "no_source_data"]
     rows += [r for r in matrix_rows() if r["load"] != "no_source_data"]
     tex, unused = mct.concept_table(rows, NOTES)
     assert "minipage" not in tex and "no source data" not in tex and len(unused) == 3
