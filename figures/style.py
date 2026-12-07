@@ -52,6 +52,14 @@ def line_style(source: str) -> dict:
     return {"color": FAMILY_COLOURS[family], "linewidth": 1.2}
 
 
+# Figure 1 panels B and C: both PDFs are drawn at a width that the manuscript scales by the same factor
+# (about 0.78), so one font size gives the same printed size in both, close to the text of panel A.
+FIGURE1_SCALE_WIDTH_IN = 5.25  # panel B; panel C is 3.4 in wide
+FIGURE1_RC = {"font.size": 8, "axes.titlesize": 8, "axes.labelsize": 8,
+              "xtick.labelsize": 7, "ytick.labelsize": 7, "legend.fontsize": 7}
+FIGURE1_BAR_LABEL_SIZE = 6.5
+
+
 def apply() -> None:
     """Seaborn whitegrid at journal sizes (7 pt text, embedded TrueType fonts)."""
     sns.set_theme(

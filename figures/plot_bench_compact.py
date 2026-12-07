@@ -37,6 +37,7 @@ XLABELS = {"import": "Import", "load_hr": "Load hr", "load_leaf20": "Load 20\nco
            "load_sofa": "Load SOFA", "grid": "Per-stay\ngrid"}
 MACHINES = [("mac", "macOS (M3 Ultra)", "#bdbdbd"), ("linux", "Linux (EPYC)", "#6e6e6e")]
 METRICS = [("wall_s", r"Speed-up ($\times$)"), ("peak_rss_bytes", r"Memory ratio ($\times$)")]
+BETTER = {"wall_s": "faster", "peak_rss_bytes": "less memory"}  # pricu, above 1
 DOT = "#202020"  # faint dataset dots (alpha below), one colour for all datasets
 SETTING = "default"  # 8 threads, one worker, both tools
 TICKS = [0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500]
@@ -73,7 +74,7 @@ def fmt_value(metric: str, v: float) -> str:
     return f"{v / 3600:.1f} h"
 
 
-def draw(ax, runs: dict[str, br.Run], metric: str, ylabel: str) -> None:
+def draw(ax, runs: dict[str, br.Run], metric: str, ylabel: str, label_size: float = 5.5) -> None:
     width, gap = 0.36, 0.04
     x0 = np.arange(len(WORKLOADS))
     rng = np.random.default_rng(0)
@@ -101,7 +102,7 @@ def draw(ax, runs: dict[str, br.Run], metric: str, ylabel: str) -> None:
             ax.hlines([q1, q3], x - 0.08, x + 0.08, color=style.INK, linewidth=1.4, zorder=4)
             label = fmt_value(metric, statistics.median(r["pricu"].values()))
             ax.text(x, 0.97, label, transform=ax.get_xaxis_transform(), ha="center", va="top",
-                    fontsize=5.5, color=style.MUTED, rotation=90)
+                    fontsize=label_size, color=style.MUTED, rotation=90)
     ax.axhline(1, color=style.INK, linewidth=0.7, zorder=2.5)
     ax.set_yscale("log")
     lo, hi = ax.get_ylim()
@@ -119,14 +120,32 @@ def draw(ax, runs: dict[str, br.Run], metric: str, ylabel: str) -> None:
     ax.set_ylabel(ylabel)
 
 
+def mark_better(ax, metric: str) -> None:
+    """Small upward arrow right of the panel, from the line at 1: the direction in which pricu is better."""
+    lo, hi = ax.get_ylim()
+    top = 1 * (hi / 1) ** 0.55  # a bit more than half way up the log axis above 1
+    tr = ax.get_yaxis_transform()  # x in axes units, y in data units
+    ax.annotate("", xy=(1.03, top), xytext=(1.03, 1.15), xycoords=tr, textcoords=tr,
+                arrowprops={"arrowstyle": "-|>", "color": style.MUTED, "linewidth": 0.7,
+                            "mutation_scale": 5, "shrinkA": 0, "shrinkB": 0}, annotation_clip=False)
+    ax.text(1.06, (1.15 * top) ** 0.5, BETTER[metric], transform=tr, rotation=90, ha="left", va="center",
+            fontsize=plt.rcParams["xtick.labelsize"] - 0.5, color=style.MUTED, clip_on=False)
+
+
 def plot(runs: dict[str, br.Run], path: Path, column: bool) -> None:
     """Two panels side by side at full width, or stacked (*column*) for one figure column."""
+    with plt.rc_context(style.FIGURE1_RC if column else {}):
+        _plot(runs, path, column)
+
+
+def _plot(runs: dict[str, br.Run], path: Path, column: bool) -> None:
     if column:
-        fig, axes = plt.subplots(2, 1, figsize=(3.4, 2.3), sharex=True)
+        fig, axes = plt.subplots(2, 1, figsize=(3.4, 2.95), sharex=True)
     else:
         fig, axes = plt.subplots(1, 2, figsize=(style.DOUBLE_COLUMN_IN, 2.4))
     for ax, (metric, ylabel) in zip(axes, METRICS):
-        draw(ax, runs, metric, ylabel)
+        draw(ax, runs, metric, ylabel, style.FIGURE1_BAR_LABEL_SIZE if column else 5.5)
+        mark_better(ax, metric)
     if not column:
         axes[0].set_title("Wall time (label: pricu median)", loc="left")
         axes[1].set_title("Peak memory (label: pricu median)", loc="left")
