@@ -48,8 +48,9 @@ results/
                        m3ultra-256g/final: the paper's main run (both tools, all five sources, three
                        repeats per job; all 347 jobs ok)
                        epycmilan-62v-1t/prerelease-full-r1, -r2, -r3: the Linux server, three complete
-                       campaigns on three identical virtual machines (327 jobs each, all ok), pooled
-                       into the *_linux tables and figures
+                       campaigns on three identical virtual machines (327 jobs each, all ok); the
+                       *_linux tables and figures use the first repeat of each job in each run
+                       (n = 3 per cell, one per machine)
   aggregates/<set>/<source>_hist.csv, <source>_kde.csv    set = full | demo
   parity/parity_matrix.csv              final comparison: tag release105, with the no-source-data lanes rerun as release106 (JUnit set "final106")
   coverage/concept_coverage.csv, coverage_summary.csv, provenance.json
@@ -97,7 +98,7 @@ comments in that file). `make check` runs the tests, including the small-cell sc
 | `out/parity_matrix.pdf` | supplement | concepts x datasets, concept loading and per-stay grid, from the validation JUnit XML |
 | `out/bench_time.tex`, `bench_memory.tex` | supplement | mean ± SD per dataset x workload x setting, ratios |
 | `out/bench_machine.tex` | supplement | full machine and software record |
-| `out/bench_*_linux.*` | supplement | the same for the Linux server, three runs pooled |
+| `out/bench_*_linux.*` | supplement | the same for the Linux server: the first repeat of each of the three runs (n = 3) |
 | `out/parity_summary.tex` | main text or supplement | parity outcomes per dataset |
 | `out/concept_coverage.tex` | supplement (long table) | every concept: category, unit, recursive, OMOP id and match, datasets with a mapping |
 | `out/concept_coverage_summary.tex` | supplement | concepts per category and per dataset |

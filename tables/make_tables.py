@@ -8,8 +8,9 @@
     out/concept_coverage*.tex, datasets.tex, residuals.tex
                             concepts, datasets and residuals (tables/supplement.py)
 
-Cells: mean +- SD over the repeats; n is marked where it differs from the rest of
-the table. A job that hit a limit is printed as "> value"; ratios are then bounds.
+Cells: mean +- SD over the repeats (with several run directories: over the first
+repeat of each run, see bench_results.load_run); n is marked where it differs from the
+rest of the table. A job that hit a limit is printed as "> value"; ratios are then bounds.
 
     python -m tables.make_tables [--run results/bench/<id>/<run> ...] [--suffix _linux]
     python -m tables.supplement           (only the concept, dataset and residual tables)
@@ -126,8 +127,13 @@ def common_n(run: br.Run) -> int:
 def bench_table(run: br.Run, metric: str) -> str:
     n0 = common_n(run)
     what = "Wall time" if metric == "wall_s" else "Peak memory (resident set size)"
-    reps = ("One run per cell unless marked." if n0 == 1
-            else f"Mean $\\pm$ SD of $n = {n0}$ runs unless marked.")
+    if n0 == 1:
+        reps = "One run per cell unless marked."
+    elif run.first_repeat_per_run:
+        reps = (f"Mean $\\pm$ SD of $n = {n0}$ runs unless marked: the first repeat of each of "
+                f"{len(run.paths)} complete campaigns on identical machines.")
+    else:
+        reps = f"Mean $\\pm$ SD of $n = {n0}$ runs unless marked."
     head = [
         r"\begin{table*}[p]",
         r"\centering\footnotesize",
@@ -255,11 +261,13 @@ def machine_rows(run: br.Run) -> list[tuple[str, str]]:
     if s.get("cpus_allowed_list"):
         rows.append(("CPUs available to the jobs", str(_count_cpus(s["cpus_allowed_list"]))))
     if len(run.paths) > 1:
-        rows.append(("Pooled runs", f"{len(run.paths)} complete campaigns on identical machines"))
+        rows.append(("Campaigns", f"{len(run.paths)} complete campaigns on identical machines"
+                     + ("; the first repeat of each job is used" if run.first_repeat_per_run else "")))
     runs = [x for c in run.cells.values() for x in c.runs]
     finished = sorted(x["finished"][:10] for x in runs if x.get("finished"))
     if finished:
-        rows.append(("Runs", f"{len(runs)}, {finished[0]} to {finished[-1]}"))
+        used = (f"{len(runs)} of {run.n_measured}" if run.n_measured > len(runs) else f"{len(runs)}")
+        rows.append(("Runs", f"{used}, {finished[0]} to {finished[-1]}"))
     return [(k, str(v)) for k, v in rows if v not in (None, "", "None")]
 
 
@@ -331,7 +339,8 @@ def parity_table(path: Path = PARITY_FILE) -> str | None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--run", type=Path, nargs="+",
-                        help="results/bench/<id>/<run>, several runs of one machine are pooled (default: the only one)")
+                        help="results/bench/<id>/<run> (default: the only one); with several runs of one "
+                             "machine, the first repeat of each run is used")
     parser.add_argument("--suffix", default="",
                         help="appended to the benchmark output names and labels (e.g. _linux); "
                              "with a suffix only the benchmark tables are written")
