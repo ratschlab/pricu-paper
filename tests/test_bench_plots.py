@@ -435,3 +435,9 @@ def test_limit_legend_only_when_a_job_hit_a_limit(run, tmp_path):
     clean = br.load_run(make_run(tmp_path / "c" / "r", ["mimic"]))
     t = make_tables.bench_table(clean, "wall_s")
     assert "$>$" not in t and "hit its limit" not in t and "row counts differ" in t
+
+
+def test_caption_title_names_the_setting():
+    assert br.caption_title({"id": "m3ultra-256g"}, "Wall time") == "Workstation: wall time"
+    assert br.caption_title({"id": "epycmilan-62v-1t"}, "Wall time") == "Linux server: wall time"
+    assert br.caption_title({"id": "unknown"}, "Wall time") == "Wall time"

@@ -40,10 +40,16 @@ def bench_config() -> dict[str, Any]:
 
 
 def machine_notes(machine_id: str | None) -> dict[str, str]:
-    """Stated corrections for a machine (config/machine_notes.json), e.g. its storage type."""
+    """Stated facts for a machine (config/machine_notes.json): its storage type, its setting."""
     p = ROOT / "config" / "machine_notes.json"
     notes = json.loads(p.read_text()) if p.exists() else {}
     return notes.get(machine_id or "", {})
+
+
+def caption_title(machine: dict, text: str) -> str:
+    """*text* led by the machine's setting, e.g. "Workstation: wall time per stage" (unchanged without one)."""
+    setting = machine_notes(machine.get("id")).get("setting")
+    return f"{setting}: {text[0].lower()}{text[1:]}" if setting else text
 
 
 def headline_variant(tool: str, workload: str) -> str | None:
