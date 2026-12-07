@@ -130,8 +130,8 @@ def bench_table(run: br.Run, metric: str) -> str:
     if n0 == 1:
         reps = "One run per cell unless marked."
     elif run.first_repeat_per_run:
-        reps = (f"Mean $\\pm$ SD of $n = {n0}$ runs unless marked: the first repeat of each of "
-                f"{len(run.paths)} complete campaigns on identical machines.")
+        reps = (f"Mean $\\pm$ SD of $n = {n0}$ runs unless marked: the first repeat on each of "
+                f"{len(run.paths)} identical machines.")
     else:
         reps = f"Mean $\\pm$ SD of $n = {n0}$ runs unless marked."
     head = [
@@ -180,7 +180,7 @@ def bench_table(run: br.Run, metric: str) -> str:
         r"$>$: the job hit its limit (12\,h import, 4\,h load, 8\,h grid; 180\,GB), "
         r"the value is what it reached; (k/n): k of n runs hit it. "
         r"$^\ddagger$: ricu and pricu row counts differ. "
-        r"Empty: not part of the campaign. Memory in GB ($10^9$ bytes).}",
+        r"Empty: not part of the benchmark. Memory in GB ($10^9$ bytes).}",
         r"\end{table*}",
         "",
     ]
@@ -267,8 +267,8 @@ def machine_rows(run: br.Run) -> list[tuple[str, str]]:
     if s.get("cpus_allowed_list"):
         rows.append(("CPUs available to the jobs", str(_count_cpus(s["cpus_allowed_list"]))))
     if len(run.paths) > 1:
-        rows.append(("Campaigns", f"{len(run.paths)} complete campaigns on identical machines"
-                     + ("; the first repeat of each job is used" if run.first_repeat_per_run else "")))
+        rows.append(("Machines", f"{len(run.paths)} identical machines"
+                     + (", the first repeat of each job is used" if run.first_repeat_per_run else "")))
     runs = [x for c in run.cells.values() for x in c.runs]
     finished = sorted(x["finished"][:10] for x in runs if x.get("finished"))
     if finished:

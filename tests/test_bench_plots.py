@@ -156,13 +156,13 @@ def test_first_repeats_checks_the_repeat_index():
 
 def test_tables_name_the_first_repeat_selection(tmp_path):
     run = br.load_run([make_run(tmp_path / "m" / d, ["mimic"]) for d in ("r1", "r2", "r3")])
-    assert "$n = 3$ runs unless marked: the first repeat of each of 3 complete campaigns" in (
+    assert "$n = 3$ runs unless marked: the first repeat on each of 3 identical machines" in (
         make_tables.bench_table(run, "wall_s"))
     for c in run.cells.values():
         for r in c.runs:
             r["finished"] = "2026-01-01T00:00:00Z"
     rows = dict(make_tables.machine_rows(run))
-    assert rows["Campaigns"].endswith("the first repeat of each job is used")
+    assert rows["Machines"].endswith("the first repeat of each job is used")
     used = sum(c.n for c in run.cells.values())
     assert rows["Runs"] == f"{used} of {run.n_measured}, 2026-01-01 to 2026-01-01"
     assert used < run.n_measured
