@@ -195,6 +195,9 @@ download URL names another version than `datasets.csv`.
 - [x] calibration run on full MIMIC-III, both tools (demos not benchmarked)
 - [x] aggregates and distribution figures, demos and all five full datasets (release tree, before the tag)
 - [x] `make demo` end to end
+- [x] `make comparison SET=demo` end to end on the release tree: the demo rows of the rebuilt parity matrix equal
+  the committed ones
+- [ ] `make comparison SET=full` from this repository (the committed matrix comes from the release validation runs)
 - [x] pre-tag rehearsal of the campaign on the other four full datasets (261 jobs ok, none over a limit; not committed)
 - [ ] full campaign on the tagged pricu version
 - [x] benchmark and parity figures and tables (tested on synthetic results; previews from the calibration run)

@@ -495,7 +495,7 @@ def main(argv: list[str] | None = None) -> int:
     run_dir = work / "runs" / args.run_name
     print(f"pricu {version} from {tree}")
     print(f"R {rinfo['R']}, ricu {rinfo['ricu']} (conda environment {renv.name}); harness patches on")
-    print(f"runs -> {run_dir}")
+    print(f"runs -> {run_dir}", flush=True)
     lanes = [(s, suite) for s in args.sources for suite in args.suites]
 
     if args.dry_run:
