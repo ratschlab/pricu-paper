@@ -9,12 +9,17 @@
 #                                 SOURCES=... one source at a time, RUN_NAME=<name> (default: the set),
 #                                 PRICU=<tree>, SUITES=..., PARITY=1 then make parity on that run,
 #                                 COMPARISON_ARGS=--dry-run checks and collects only
-# make parity JUNIT=<dir> TAG=<t>  validation JUnit XML -> results/parity/parity_matrix.csv
+# make parity JUNIT=<dir> TAG=<t>  validation JUnit XML (and the ext lane logs next to it, for load_rows)
+#                                 -> results/parity/parity_matrix.csv and parity_tests.csv (test counts)
+# make provenance JUNIT=<dir> TAG=<t> [EXTRA=<files>]
+#                                 results/parity/provenance.json: lanes, test counts, times and hashes
+#                                 of that JUnit set (EXTRA: more lane files of the same runs); the
+#                                 curated run description in the record is kept
 # make figures                    out/distributions_*.pdf, bench_*.pdf, parity_matrix.pdf from results/ only
 # make coverage PRICU=<tree>      pricu concept dictionary -> results/coverage/ (configuration only);
 #                                 also checks tables/datasets.csv against the configured download URLs
-# make tables                     out/bench_*.tex, bench_summary.csv, parity_summary.tex, and the concept,
-#                                 dataset and residual tables, from results/ and tables/*.csv only;
+# make tables                     out/bench_*.tex, bench_summary.csv, parity_summary.tex, comparison_*.tex,
+#                                 and the concept, dataset and residual tables, from results/ and tables/*.csv only;
 #                                 RUN=<run dir(s)> sets the main benchmark run, RUN_LINUX=<run dirs> the Linux
 #                                 runs (first repeat of each run; outputs *_linux); both default to the paper's runs
 # make supplement                 only the concept, dataset and residual tables
@@ -28,7 +33,7 @@ RUN_LINUX ?= $(wildcard results/bench/epycmilan-62v-1t/prerelease-full-r*)
 SET ?= demo
 export POLARS_MAX_THREADS ?= 8
 
-.PHONY: aggregates comparison parity coverage figures tables supplement check demo bench
+.PHONY: aggregates comparison parity provenance coverage figures tables supplement check demo bench
 
 aggregates:
 	$(PYTHON) -m figures.make_aggregates $(if $(SOURCES),--sources $(SOURCES),--set $(SET))
@@ -40,6 +45,9 @@ comparison:
 
 parity:
 	$(PYTHON) -m figures.make_parity $(JUNIT) --tag $(TAG)
+
+provenance:
+	$(PYTHON) -m figures.parity_provenance $(JUNIT) --tag $(TAG) $(if $(EXTRA),--extra $(EXTRA))
 
 figures:
 	$(PYTHON) -m figures.plot_pipeline
@@ -55,6 +63,7 @@ coverage:
 tables:
 	$(PYTHON) -m tables.make_tables $(if $(RUN),--run $(RUN))
 	$(if $(RUN_LINUX),$(PYTHON) -m tables.make_tables --run $(RUN_LINUX) --suffix _linux)
+	$(PYTHON) -m tables.make_comparison_tables
 
 supplement:
 	$(PYTHON) -m tables.supplement

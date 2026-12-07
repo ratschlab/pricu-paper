@@ -284,6 +284,32 @@ FAKE_GRID = FAKE_CHECKS + """
     def test_clipped_grid_matches_r(source, concept):
         check_env(source)
 """
+# The harness's console report of the concept tests (the input of make_parity's load_rows).
+FAKE_CONFTEST = """\
+    import re
+
+
+    def pytest_terminal_summary(terminalreporter):
+        stats = terminalreporter.stats
+        done = [(m.group(1), m.group(2), key) for key in ("passed", "failed")
+                for r in stats.get(key, []) if r.when == "call"
+                for m in [re.search(r"test_concept_comparison\\[(\\w+)-(\\w+)\\]", r.nodeid)] if m]
+        write = terminalreporter.write_line
+        for source in sorted({s for s, _, _ in done}):
+            mine = sorted((c, k) for s, c, k in done if s == source)
+            n_pass = sum(k == "passed" for _, k in mine)
+            write("=" * 70)
+            write(f"Extensive comparison report: {source}")
+            write("=" * 70)
+            write(f"  Compared: {len(mine)}  |  Passed: {n_pass}  |  Failed: {len(mine) - n_pass}")
+            write("  Passes with a [marker]: 0  |  duplicate-key grouped: 0  |  "
+                  "duplicate-key positional: 0  |  unmatched rows: 0")
+            write("-" * 70)
+            for c, k in mine:
+                status = "PASS" if k == "passed" else "FAIL"
+                write(f"  [{status}] {c:20s}  R=     5 rows  Py=     5 rows  (diff=0)")
+            write("=" * 70)
+"""
 FAKE_RICU_CONFIG = """\
     import sys
     from pathlib import Path
@@ -305,6 +331,7 @@ def stand_in(tmp_path, monkeypatch):
             extensive: x
         """)
     write(tree / rc.SUITES["ext"][2], FAKE_EXT)
+    write(tree / rc.HARNESS / "conftest.py", FAKE_CONFTEST)
     write(tree / rc.SUITES["grid"][2], FAKE_GRID)
     write(tree / rc.HARNESS / "make_miivdemo_ricu_config.py", FAKE_RICU_CONFIG)
     raw = tmp_path / "raw"
@@ -334,6 +361,7 @@ def test_end_to_end_with_stand_in_tree(stand_in, capsys):
     with open(tmp_path / "parity.csv", newline="") as f:
         rows = {(r["concept"], r["source"]): r for r in csv.DictReader(f)}
     assert rows[("hr", "mimic_demo")]["outcome"] == "pass"
+    assert rows[("hr", "mimic_demo")]["load_rows"] == "identical"
     assert rows[("sofa", "miiv_demo")]["load"] == "no_source_data"
     assert rows[("sofa", "miiv_demo")]["grid"] == "pass"
     assert rows[("dobu_dur", "mimic_demo")]["grid"] == "pass" and ("age", "mimic_demo") not in rows
