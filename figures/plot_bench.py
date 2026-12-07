@@ -5,9 +5,10 @@
     out/bench_detail.pdf   supplement: every workload, both thread settings and pricu's
                            8 threads + 4 workers
 
-Markers are means, whiskers +- one SD over the repeats (none when n = 1). A job that
-hit its time or memory limit is drawn as an open marker at the value it reached with an
-arrow up (the true value is higher), never dropped. ricu import is stock ricu; ricu
+Markers are means, whiskers +- one SD over the repeats (none when n = 1); with
+several run directories, over the first repeat of each run (bench_results.load_run).
+A job that hit its time or memory limit is drawn as an open marker at the value it
+reached with an arrow up (the true value is higher), never dropped. ricu import is stock ricu; ricu
 load and grid are the patched (validated) ricu. Stock load/grid is not shown.
 
     python -m figures.plot_bench [--run results/bench/<id>/<run> ...] [--suffix _linux]
@@ -267,7 +268,8 @@ def plot_detail(run: br.Run, path: Path) -> bool:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--run", type=Path, nargs="+",
-                        help="results/bench/<id>/<run>, several runs of one machine are pooled (default: the only one)")
+                        help="results/bench/<id>/<run> (default: the only one); with several runs "
+                             "of one machine, the first repeat of each run is used")
     parser.add_argument("--suffix", default="", help="appended to the output names, e.g. _linux")
     parser.add_argument("--out-dir", type=Path, default=br.ROOT / "out")
     parser.add_argument("--fmt", default="pdf")

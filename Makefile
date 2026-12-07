@@ -11,11 +11,12 @@
 # make tables                     out/bench_*.tex, bench_summary.csv, parity_summary.tex, and the concept,
 #                                 dataset and residual tables, from results/ and tables/*.csv only;
 #                                 RUN=<run dir(s)> sets the main benchmark run, RUN_LINUX=<run dirs> the Linux
-#                                 runs (pooled; outputs *_linux); both default to the paper's runs
+#                                 runs (first repeat of each run; outputs *_linux); both default to the paper's runs
 # make supplement                 only the concept, dataset and residual tables
 # make check                      tests, including the small-cell scan of results/
 PYTHON ?= .venv/bin/python
-# Benchmark runs in the paper: the Mac (main) and the Linux server (three pooled runs, supplement).
+# Benchmark runs in the paper: the Mac (main, all three repeats) and the Linux server (three runs,
+# the first repeat of each job in each, n = 3; supplement).
 # Empty when absent (e.g. a fresh clone running make demo).
 RUN ?= $(wildcard results/bench/m3ultra-256g/final)
 RUN_LINUX ?= $(wildcard results/bench/epycmilan-62v-1t/prerelease-full-r*)

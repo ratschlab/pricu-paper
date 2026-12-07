@@ -90,16 +90,24 @@ def test_find_run(tmp_path):
     assert br.find_run([tmp_path / "x", tmp_path / "y"]) == [tmp_path / "x", tmp_path / "y"]
 
 
-def test_pools_runs_of_one_machine(tmp_path):
+def test_combines_runs_of_one_machine(tmp_path):
     one = br.load_run(make_run(tmp_path / "m" / "r1", ["mimic"]))
+    assert not one.first_repeat_per_run  # one directory: every repeat
+    assert max(c.n for c in one.cells.values()) == 3
     r2 = make_run(tmp_path / "m" / "r2", ["mimic"])
     res = json.loads((r2 / "pricu_mimic.json").read_text())
     res["machine"]["hardware"]["ram_bytes"] += 8192  # identical VMs differ by a few KB
     (r2 / "pricu_mimic.json").write_text(json.dumps(res))
-    both = br.load_run([tmp_path / "m" / "r1", r2])
+    both = br.load_run([tmp_path / "m" / "r1", r2])  # several directories: first repeat of each
+    assert both.first_repeat_per_run
     assert set(both.cells) == set(one.cells)
-    assert all(c.n == 2 * one.cells[k].n for k, c in both.cells.items())
+    assert all(c.n == 2 and [r["repeat"] for r in c.runs] == [0, 0] for c in both.cells.values())
+    assert both.n_measured == 2 * one.n_measured
     assert both.paths == [tmp_path / "m" / "r1", r2]
+    pooled = br.load_run([tmp_path / "m" / "r1", r2], first_repeat_per_run=False)
+    assert all(c.n == 2 * one.cells[k].n for k, c in pooled.cells.items())
+    first = br.load_run(tmp_path / "m" / "r1", first_repeat_per_run=True)
+    assert all(c.n == 1 for c in first.cells.values())
 
     other = make_run(tmp_path / "o" / "r1", ["mimic"])
     res = json.loads((other / "ricu_mimic.json").read_text())
@@ -107,6 +115,57 @@ def test_pools_runs_of_one_machine(tmp_path):
     (other / "ricu_mimic.json").write_text(json.dumps(res))
     with pytest.raises(SystemExit, match="different machines"):
         br.load_run([tmp_path / "m" / "r1", other])
+
+
+def test_first_repeat_is_the_lowest_repeat_index(tmp_path):
+    runs = []
+    for d in ("r1", "r2", "r3"):
+        root = make_run(tmp_path / "m" / d, ["mimic"])
+        res = json.loads((root / "pricu_mimic.json").read_text())
+        res["runs"].reverse()  # the record order does not matter, the repeat index does
+        (root / "pricu_mimic.json").write_text(json.dumps(res))
+        runs.append(root)
+    run = br.load_run(runs)
+    cell = run.cell("mimic", "pricu", "grid", "default")
+    assert cell.n == 3 and {r["repeat"] for r in cell.runs} == {0}
+    v = cell.value("wall_s")  # the fixture's repeat 0 is the base time in every run
+    assert v.mean == v.median == 40.0 and v.sd == 0.0
+
+
+def test_first_repeat_is_never_replaced(tmp_path):
+    special = {
+        ("mimic", "ricu", "import", "default", "stock", 0): "timeout",
+        ("mimic", "pricu", "load_hr", "default", None, 0): "error",
+    }
+    dirs = [make_run(tmp_path / "m" / "r1", ["mimic"], special), make_run(tmp_path / "m" / "r2", ["mimic"])]
+    run = br.load_run(dirs)
+    limit = run.cell("mimic", "ricu", "import", "default")  # a limit stays a lower bound
+    assert limit.status == "limit" and limit.n == 2 and limit.value("wall_s").lower_bound
+    failed = run.cell("mimic", "pricu", "load_hr", "default")  # not replaced by repeat 1 of r1
+    assert failed.status == "partial" and len(failed.ok) == 1 and failed.n == 2
+
+
+def test_first_repeats_checks_the_repeat_index():
+    rec = {"source": "mimic", "workload": "grid", "setting": "default", "variant": None}
+    assert br.first_repeats([{**rec, "repeat": 2}, {**rec, "repeat": 1}]) == [{**rec, "repeat": 1}]
+    with pytest.raises(SystemExit, match="without a repeat"):
+        br.first_repeats([rec])
+    with pytest.raises(SystemExit, match="twice"):
+        br.first_repeats([{**rec, "repeat": 0}, {**rec, "repeat": 0}])
+
+
+def test_tables_name_the_first_repeat_selection(tmp_path):
+    run = br.load_run([make_run(tmp_path / "m" / d, ["mimic"]) for d in ("r1", "r2", "r3")])
+    assert "$n = 3$ runs unless marked: the first repeat of each of 3 complete campaigns" in (
+        make_tables.bench_table(run, "wall_s"))
+    for c in run.cells.values():
+        for r in c.runs:
+            r["finished"] = "2026-01-01T00:00:00Z"
+    rows = dict(make_tables.machine_rows(run))
+    assert rows["Campaigns"].endswith("the first repeat of each job is used")
+    used = sum(c.n for c in run.cells.values())
+    assert rows["Runs"] == f"{used} of {run.n_measured}, 2026-01-01 to 2026-01-01"
+    assert used < run.n_measured
 
 
 def test_os_label():

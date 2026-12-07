@@ -1,7 +1,9 @@
 """Read one benchmark run (results/bench/<id>/<run>/*.json) into cells for plots and tables.
 
 A cell is one source x tool x workload x setting x variant; its runs are the repeats.
-Reads result files only, never data.
+Several run directories of one machine (complete campaigns on identical machines) are
+combined into one set of cells from the first repeat of each campaign, one value per
+campaign (see load_run). Reads result files only, never data.
 """
 
 from __future__ import annotations
@@ -146,12 +148,14 @@ class Cell:
 
 @dataclass
 class Run:
-    paths: list[Path]  # one or more run directories of the same machine, pooled
+    paths: list[Path]  # one or more run directories of the same machine
     files: dict[str, dict]  # tool -> {source -> result json}
     cells: dict[tuple, Cell]
     machine: dict
     sources: list[str]  # with results, in config order
     planned_cells: set[tuple]  # cells the campaign (config/bench.json) runs
+    first_repeat_per_run: bool = False  # cells hold only the first repeat of each run directory
+    n_measured: int = 0  # run records in the result files, before any selection
 
     def cell(self, source, tool, workload, setting, variant="headline") -> Cell | None:
         if variant == "headline":
@@ -171,8 +175,8 @@ class Run:
 
 
 def find_run(run: Path | list[Path] | None = None, base: Path = BENCH) -> list[Path] | None:
-    """The run directories: *run* (one or several, pooled), else the only one under
-    results/bench/, else None."""
+    """The run directories: *run* (one or several of one machine), else the only one
+    under results/bench/, else None."""
     if run:
         return list(run) if isinstance(run, list) else [run]
     dirs = sorted({p.parent for p in base.glob("*/*/*.json")})
@@ -193,13 +197,50 @@ def _hardware_key(machine: dict) -> tuple:
     )
 
 
-def load_run(path: Path | list[Path], cfg: dict[str, Any] | None = None) -> Run:
-    """One run directory, or several runs of the same machine pooled into one set of cells."""
+def first_repeats(runs: list[dict], name: str = "") -> list[dict]:
+    """The first measurement of each cell among the run records of one result file.
+
+    "First" is the record with the lowest ``repeat`` index (0 for the first repeat),
+    the field bench/run_campaign.py writes for every job. A file holds one tool and
+    source of one run directory, so this is the first repeat of each cell in that run.
+    The record is taken whatever its status: a run that hit a limit stays a lower
+    bound and a failed run stays failed; neither is replaced by a later repeat.
+    """
+    first: dict[tuple, dict] = {}
+    for r in runs:
+        if r.get("repeat") is None:
+            raise SystemExit(f"{name}: a run without a repeat index")
+        key = (r["source"], r["workload"], r["setting"], r.get("variant"))
+        if key in first and first[key]["repeat"] == r["repeat"]:
+            raise SystemExit(f"{name}: repeat {r['repeat']} of {'/'.join(map(str, key))} twice")
+        if key not in first or r["repeat"] < first[key]["repeat"]:
+            first[key] = r
+    chosen = {id(r) for r in first.values()}
+    return [r for r in runs if id(r) in chosen]
+
+
+def load_run(
+    path: Path | list[Path],
+    cfg: dict[str, Any] | None = None,
+    first_repeat_per_run: bool | None = None,
+) -> Run:
+    """One run directory, or several runs of the same machine combined into one set of cells.
+
+    *first_repeat_per_run*: keep only the first repeat (lowest ``repeat`` index, see
+    first_repeats) of each cell in each run directory, so a cell holds one value per
+    run. The default (None) does so when several directories are given: the Linux
+    server's three campaigns on three identical machines then give n = 3 per cell, one
+    per machine, like the three repeats of the single campaign on the Mac. With one
+    directory, all its repeats are used. False uses every repeat of every directory.
+    """
     cfg = cfg or bench_config()
     paths = path if isinstance(path, list) else [path]
+    if first_repeat_per_run is None:
+        first_repeat_per_run = len(paths) > 1
     files: dict[str, dict] = {}
-    pooled: list[tuple[str, str, dict]] = []
+    results: list[tuple[str, str, dict, list[dict]]] = []
     machines = []
+    n_measured = 0
     for p in sorted(q for d in paths for q in d.glob("*.json")):
         res = json.loads(p.read_text())
         if res.get("schema") != 1 or res.get("tool") not in TOOLS:
@@ -213,7 +254,9 @@ def load_run(path: Path | list[Path], cfg: dict[str, Any] | None = None) -> Run:
         if src not in cfg["sources"]:
             raise SystemExit(f"{p.name}: source {src} is not a benchmark source (demos are not reported)")
         files.setdefault(res["tool"], {})[src] = res
-        pooled.append((res["tool"], src, res))
+        n_measured += len(res["runs"])
+        runs = first_repeats(res["runs"], str(p)) if first_repeat_per_run else res["runs"]
+        results.append((res["tool"], src, res, runs))
         machines.append(res["machine"])
     names = ", ".join(str(d) for d in paths)
     if not machines:
@@ -223,9 +266,9 @@ def load_run(path: Path | list[Path], cfg: dict[str, Any] | None = None) -> Run:
 
     cells: dict[tuple, Cell] = {}
     workloads: dict[str, dict] = {}
-    for tool, src, res in pooled:
+    for tool, src, res, runs in results:
         workloads.update(res["workloads"])
-        for r in res["runs"]:
+        for r in runs:
             key = (src, tool, r["workload"], r["setting"], r.get("variant"))
             cells.setdefault(key, Cell(*key)).runs.append(r)
     sources = [s for s in cfg["sources"] if any(s in by for by in files.values())]
@@ -233,7 +276,7 @@ def load_run(path: Path | list[Path], cfg: dict[str, Any] | None = None) -> Run:
         (j.source, j.tool, j.workload, j.setting, j.variant)
         for j in rc.plan_jobs(cfg, workloads, sources)
     }
-    return Run(paths, files, cells, machines[0], sources, planned)
+    return Run(paths, files, cells, machines[0], sources, planned, first_repeat_per_run, n_measured)
 
 
 # Machine record -----------------------------------------------------------------
