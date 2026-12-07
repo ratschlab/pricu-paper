@@ -153,7 +153,7 @@ def coverage_summary_table(rows: list[dict]) -> str:
     rec = Counter(r["category"] for r in rows if r["recursive"] == "1")
     sources = FULL_SOURCES + [s for s in DEMO_SOURCES if s in rows[0]]
     lines = preamble() + [
-        r"\begin{table}[p]",
+        r"\begin{table*}[!tp]",
         r"\centering\footnotesize",
         # AI scaffold: caption to be rewritten by the author.
         rf"\caption{{pricu concept dictionary: {len(rows)} concepts in {len(cats)} categories, "
@@ -178,7 +178,7 @@ def coverage_summary_table(rows: list[dict]) -> str:
         r"\end{tabular}",
         r"\par\smallskip\parbox{\linewidth}{\scriptsize Items: concepts with items for the "
         r"dataset. Derived: recursive concepts with at least one input mapped there.}",
-        r"\end{table}",
+        r"\end{table*}",
         "",
     ]
     return "\n".join(lines)
@@ -191,7 +191,7 @@ def datasets_table(rows: list[dict]) -> str:
     order = {s: i for i, s in enumerate(FULL_SOURCES + DEMO_SOURCES)}
     rows = sorted(rows, key=lambda r: order.get(r["source"], len(order)))
     lines = preamble() + [
-        r"\begin{table}[p]",
+        r"\begin{table*}[!tp]",
         r"\centering\footnotesize",
         # AI scaffold: caption to be rewritten by the author.
         r"\caption{Datasets supported by pricu, with the versions used for the validation.}",
@@ -206,7 +206,7 @@ def datasets_table(rows: list[dict]) -> str:
         label = SOURCE_LABELS.get(r["source"], r["dataset"])
         lines.append(" & ".join([tex(label), tex(r["version"]), doi, tex(r["access"]),
                                  tex(r["licence"])]) + r" \\")
-    lines += [r"\bottomrule", r"\end{tabular}", r"\end{table}", ""]
+    lines += [r"\bottomrule", r"\end{tabular}", r"\end{table*}", ""]
     return "\n".join(lines)
 
 
