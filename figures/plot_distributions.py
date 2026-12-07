@@ -122,19 +122,29 @@ def plot_rows(found: dict, cfg: dict, path: Path) -> None:
     concepts = cfg["concepts"]
     sets = [(name, title) for name, title in (("full", "Full databases"), ("demo", "Open demo datasets"))
             if name in found]
-    fig, axes = plt.subplots(len(sets), len(concepts), squeeze=False, sharex="col",
-                             figsize=(style.DOUBLE_COLUMN_IN, 1.9 * len(sets) + 0.4), layout="constrained")
+    with plt.rc_context(style.FIGURE1_RC):
+        fig, axes = plt.subplots(len(sets), len(concepts), squeeze=False, sharex="col",
+                                 figsize=(style.FIGURE1_SCALE_WIDTH_IN, 1.45 * len(sets) + 0.25),
+                                 layout="constrained")
+        _draw_rows(fig, axes, found, cfg, sets, path)
+
+
+def _draw_rows(fig, axes, found: dict, cfg: dict, sets: list, path: Path) -> None:
+    concepts = cfg["concepts"]
     legend = {}
     for row, (name, title) in zip(axes, sets):
         for ax, (concept, ccfg) in zip(row, concepts.items()):
             for source, data in found[name].items():
                 draw(ax, data, concept, ccfg, source, bars_too=False)
-            label_axes(ax, ccfg)
+            label_axes(ax, ccfg, y=False)
+            # narrow panels: two-line x label, one shared y label (bin widths go in the caption)
+            ax.set_xlabel(f"{ccfg['label'].replace(' first', chr(10) + 'first')} ({ccfg['unit']})")
             for handle, source in zip(ax.get_lines(), found[name]):
                 legend.setdefault(source.removesuffix("_demo"), handle)
         row[0].set_title(title, loc="left")
     for ax in axes[:-1].flat:
         ax.set_xlabel("")
+    fig.supylabel("Share of stays per bin", fontsize=plt.rcParams["axes.labelsize"])
     order = [s for s in style.FAMILY_COLOURS if s in legend]
     fig.legend([legend[s] for s in order], [style.LABELS[s] for s in order], loc="outside upper center",
                ncol=len(order), frameon=False)

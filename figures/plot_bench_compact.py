@@ -73,7 +73,7 @@ def fmt_value(metric: str, v: float) -> str:
     return f"{v / 3600:.1f} h"
 
 
-def draw(ax, runs: dict[str, br.Run], metric: str, ylabel: str) -> None:
+def draw(ax, runs: dict[str, br.Run], metric: str, ylabel: str, label_size: float = 5.5) -> None:
     width, gap = 0.36, 0.04
     x0 = np.arange(len(WORKLOADS))
     rng = np.random.default_rng(0)
@@ -101,7 +101,7 @@ def draw(ax, runs: dict[str, br.Run], metric: str, ylabel: str) -> None:
             ax.hlines([q1, q3], x - 0.08, x + 0.08, color=style.INK, linewidth=1.4, zorder=4)
             label = fmt_value(metric, statistics.median(r["pricu"].values()))
             ax.text(x, 0.97, label, transform=ax.get_xaxis_transform(), ha="center", va="top",
-                    fontsize=5.5, color=style.MUTED, rotation=90)
+                    fontsize=label_size, color=style.MUTED, rotation=90)
     ax.axhline(1, color=style.INK, linewidth=0.7, zorder=2.5)
     ax.set_yscale("log")
     lo, hi = ax.get_ylim()
@@ -121,12 +121,17 @@ def draw(ax, runs: dict[str, br.Run], metric: str, ylabel: str) -> None:
 
 def plot(runs: dict[str, br.Run], path: Path, column: bool) -> None:
     """Two panels side by side at full width, or stacked (*column*) for one figure column."""
+    with plt.rc_context(style.FIGURE1_RC if column else {}):
+        _plot(runs, path, column)
+
+
+def _plot(runs: dict[str, br.Run], path: Path, column: bool) -> None:
     if column:
         fig, axes = plt.subplots(2, 1, figsize=(3.4, 2.95), sharex=True)
     else:
         fig, axes = plt.subplots(1, 2, figsize=(style.DOUBLE_COLUMN_IN, 2.4))
     for ax, (metric, ylabel) in zip(axes, METRICS):
-        draw(ax, runs, metric, ylabel)
+        draw(ax, runs, metric, ylabel, style.FIGURE1_BAR_LABEL_SIZE if column else 5.5)
     if not column:
         axes[0].set_title("Wall time (label: pricu median)", loc="left")
         axes[1].set_title("Peak memory (label: pricu median)", loc="left")
