@@ -147,7 +147,7 @@ def _draw_rows(fig, axes, found: dict, cfg: dict, sets: list, path: Path) -> Non
     fig.supylabel("Share of stays per bin", fontsize=plt.rcParams["axes.labelsize"])
     order = [s for s in style.FAMILY_COLOURS if s in legend]
     fig.legend([legend[s] for s in order], [style.LABELS[s] for s in order], loc="outside lower center",
-               ncol=len(order), frameon=False)  # below, as in Figure 1C
+               ncol=len(order), frameon=False, borderpad=0.97)  # below, as in Figure 1C
     fig.savefig(path, metadata=style.metadata(path))
     plt.close(fig)
 
