@@ -220,13 +220,19 @@ def machine_rows(run: br.Run) -> list[tuple[str, str]]:
         ("OS", br.os_label(os_) + (f" ({os_['build']})" if os_.get("build") else "")),
         ("Kernel / architecture", f"{os_.get('kernel')} / {os_.get('arch')}"),
     ]
+    # One storage row: data, raw files and scratch normally sit on the same disk, so identical
+    # descriptions are shown once and only distinct ones are joined.
     stated = br.machine_notes(m.get("id")).get("storage")
-    for role, st in (m.get("storage") or {}).items():
+    descs: list[str] = []
+    for st in (m.get("storage") or {}).values():
         desc = ", ".join(str(x) for x in (
             st.get("device_model"), st.get("fs_type"),
             stated or ("SSD" if st.get("ssd") else ("not reported as SSD" if st.get("ssd") is False else None)),
             "network" if st.get("network") else None) if x)
-        rows.append((f"Storage ({role})", desc))
+        if desc and desc not in descs:
+            descs.append(desc)
+    if descs:
+        rows.append(("Storage", "; ".join(descs)))
     p = run.result("pricu")
     if p:
         d = p.get("deps", {})

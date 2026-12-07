@@ -303,3 +303,14 @@ def test_machine_notes():
     assert "SATA SSD" in br.machine_notes("epycmilan-62v-1t")["storage"]
     assert br.machine_notes("unknown") == {}
     assert br.machine_notes(None) == {}
+
+
+def test_machine_table_has_one_storage_row(tmp_path):
+    run = br.load_run(make_run(tmp_path / "m" / "r1", ["mimic"]))
+    disk = {"device_model": "Disk A", "fs_type": "apfs", "ssd": True}
+    run.machine["storage"] = {"data": disk, "raw": dict(disk), "scratch": dict(disk)}
+    rows = [k for k, _ in make_tables.machine_rows(run) if k.startswith("Storage")]
+    assert rows == ["Storage"]
+    run.machine["storage"]["scratch"] = {**disk, "device_model": "Disk B"}
+    storage = dict(make_tables.machine_rows(run))["Storage"]
+    assert storage.count(";") == 1 and "Disk A" in storage and "Disk B" in storage
