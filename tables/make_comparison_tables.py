@@ -149,7 +149,7 @@ def concept_table(matrix: list[dict], note_rows: list[dict]) -> tuple[str, list[
         r"\begin{table*}[!t]",
         r"\centering",
         r"\caption{Concept test against the corrected reference. ``Compared'' is the number of "
-        r"concepts for which both tools returned data. ``Identical rows'' is the number of "
+        r"concepts for which both tools return data. ``Identical rows'' is the number of "
         r"concepts for which both tables contain exactly the same keys." + grid_sentence + "}",
         r"\label{tab:concept}",
         r"\begin{tabular}{lrrrp{6.2cm}}",
