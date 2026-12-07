@@ -32,7 +32,7 @@ ricu 0.6.3 has no MIMIC-IV demo; pricu adds its configuration with the items of 
 \addlinespace
 \multicolumn{5}{l}{\textbf{No reference data}}\\
 The dataset holds no data for the concept, so both tools return nothing; the comparison checks that pricu is empty as well. MIMIC-IV records troponin T, not troponin I (\texttt{tri}); the MIMIC-IV demo's methaemoglobin results have no admission and so no ICU stay (\texttt{methb}); the MIMIC-III demo has no end-tidal CO2 values (\texttt{etco2}) and no epinephrine infusion of 60 minutes or more (\texttt{epi60}). & \texttt{tri} (MIMIC-IV, MIMIC-IV demo), \texttt{methb} (MIMIC-IV demo), \texttt{epi60}, \texttt{etco2} (MIMIC-III demo) & MIMIC-IV, MIMIC-IV demo, MIMIC-III demo & 5 concept/dataset pairs & not compared; empty in both \\
-Neither configuration maps microbiology samples (\texttt{samp}) for HiRID, so suspected infection cannot be derived: ricu stops with an error, pricu returns an empty \texttt{susp\_inf} and \texttt{sep3} with a warning. & \texttt{susp\_inf}, \texttt{sep3} & HiRID & 2 concepts & not compared; empty in both \\
+HiRID does not provide microbiology sample data, so \texttt{samp} is not available and suspected infection cannot be derived. ricu stops with an error, and pricu returns an empty \texttt{susp\_inf} and \texttt{sep3} with a warning. & \texttt{susp\_inf}, \texttt{sep3} & HiRID & 2 concepts & not compared; empty in both \\
 \end{longtable}
 \par\smallskip\noindent Reference: CRAN ricu 0.6.3 with the listed ricu bugs patched in memory or worked around. Tolerances: at most 0.2\,\% of the values of a simple concept or a per-step score may differ beyond the numeric tolerance, 5\,\% for other recursive concepts.
 \endgroup

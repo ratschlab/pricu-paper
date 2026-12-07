@@ -7,4 +7,4 @@ sources,concepts,text
 miiv miiv_demo,tri,MIMIC-IV records troponin~T; the troponin~I item used by \texttt{tri} has no measurements.
 miiv_demo,methb,The methaemoglobin results of the demo carry no hospital admission and so belong to no ICU stay.
 mimic_demo,epi60 etco2,The demo has no end-tidal CO$_2$ values and no epinephrine infusion of 60~minutes or longer.
-hirid,sep3 susp_inf,"Neither configuration maps microbiology samples for HiRID, so suspected infection cannot be derived; \texttt{ricu} stops with an error, \texttt{pricu} returns an empty table and a warning."
+hirid,sep3 susp_inf,"HiRID does not provide microbiology sample data, so suspected infection cannot be derived. \texttt{ricu} stops with an error, and \texttt{pricu} returns an empty table with a warning."
