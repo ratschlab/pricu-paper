@@ -6,7 +6,8 @@
 
 Each bar is the median over the five datasets of the per-dataset ratio, drawn from 1
 (no difference) on a log axis; dots are the datasets, whiskers the quartiles across
-them (all in one faint grey). Each per-dataset value is the median over the repeats: the
+them (all in one faint grey). Each per-dataset value is the mean over the repeats, as in
+the benchmark tables and bench_summary.csv: the
 three repeats of the Mac run, and on Linux the first repeat of each of the three runs
 (bench_results.load_run). Both tools run at 8 threads with one worker (ricu import stock,
 load and grid patched, as in the other figures).
@@ -58,8 +59,8 @@ def ratios(run: br.Run, wl: str, metric: str) -> dict:
             continue
         if pv.lower_bound:
             raise SystemExit(f"pricu {src}/{wl} hit a limit; the ratio is undefined")
-        out["ratio"][src] = rv.median / pv.median
-        out["pricu"][src] = pv.median
+        out["ratio"][src] = rv.mean / pv.mean
+        out["pricu"][src] = pv.mean
         if rv.lower_bound:
             out["lower"].add(src)  # ricu stopped at a limit: the ratio is at least this
     return out
