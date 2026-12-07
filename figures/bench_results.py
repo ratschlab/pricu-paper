@@ -47,7 +47,7 @@ def machine_notes(machine_id: str | None) -> dict[str, str]:
 
 
 def caption_title(machine: dict, text: str) -> str:
-    """*text* led by the machine's setting, e.g. "Workstation: wall time per stage" (unchanged without one)."""
+    """*text* led by the machine's setting, e.g. "Mac workstation: wall time per stage" (unchanged without one)."""
     setting = machine_notes(machine.get("id")).get("setting")
     return f"{setting}: {text[0].lower()}{text[1:]}" if setting else text
 

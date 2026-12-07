@@ -38,7 +38,7 @@ ROOT = Path(__file__).resolve().parent.parent
 WORKLOADS = ["import", "load_hr", "load_leaf20", "load_sofa", "grid"]
 XLABELS = {"import": "Import", "load_hr": "Load hr", "load_leaf20": "Load 20\nconcepts",
            "load_sofa": "Load SOFA", "grid": "Per-stay\ngrid"}
-MACHINES = [("mac", "macOS (M3 Ultra)", "#bdbdbd"), ("linux", "Linux (EPYC)", "#6e6e6e")]
+MACHINES = [("mac", "Mac workstation", "#bdbdbd"), ("linux", "Linux server", "#6e6e6e")]
 METRICS = [("wall_s", r"Speed-up ($\times$)"), ("peak_rss_bytes", r"Memory ratio ($\times$)")]
 BETTER = {"wall_s": "faster", "peak_rss_bytes": "less memory"}  # pricu, above 1
 DOT = "#202020"  # faint dataset dots (alpha below), one colour for all datasets
