@@ -39,5 +39,5 @@ AmsterdamUMCdb & Import & 57.1 $\pm$ 0.3 min & 5.84 $\pm$ 0.07 min & 9.8 & 1.21 
  & Per-stay grid & 3.87 $\pm$ 0.29 min & 28.0 $\pm$ 1.2 s & 8.3$^\ddagger$ & 4.91 $\pm$ 0.03 min & 47.9 $\pm$ 1.5 s & 6.2$^\ddagger$ & 14.3 $\pm$ 0.5 s \\
 \bottomrule
 \end{tabular}
-\par\smallskip\parbox{\linewidth}{\scriptsize Threads: \texttt{POLARS\_MAX\_THREADS} (pricu); data.table, fst and readr threads (ricu). pricu \texttt{n\_workers} = 1 except in the 4-workers column. ricu import is stock ricu; ricu load and grid are the patched ricu used in the validation. Ratio: ricu / pricu mean. $>$: the job hit its limit (12\,h import, 4\,h load, 8\,h grid; 180\,GB), the value is what it reached; (k/n): k of n runs hit it. $^\ddagger$: ricu and pricu row counts differ. Empty: not part of the benchmark. Memory in GB ($10^9$ bytes).}
+\par\smallskip\parbox{\linewidth}{\scriptsize Threads: \texttt{POLARS\_MAX\_THREADS} (pricu); data.table, fst and readr threads (ricu). pricu \texttt{n\_workers} = 1 except in the 4-workers column. ricu import is stock ricu; ricu load and grid are the patched ricu used in the validation. Ratio: ricu / pricu mean. $^\ddagger$: ricu and pricu row counts differ. Empty: not part of the benchmark. Memory in GB ($10^9$ bytes).}
 \end{table*}

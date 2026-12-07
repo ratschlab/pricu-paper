@@ -177,9 +177,11 @@ def bench_table(run: br.Run, metric: str) -> str:
         r"pricu \texttt{n\_workers} = 1 except in the 4-workers column. "
         r"ricu import is stock ricu; ricu load and grid are the patched ricu used in the validation. "
         r"Ratio: ricu / pricu mean. "
-        r"$>$: the job hit its limit (12\,h import, 4\,h load, 8\,h grid; 180\,GB), "
-        r"the value is what it reached; (k/n): k of n runs hit it. "
-        r"$^\ddagger$: ricu and pricu row counts differ. "
+        # Explain the limit marks only where a job hit one.
+        + (r"$>$: the job hit its limit (12\,h import, 4\,h load, 8\,h grid; 180\,GB), "
+           r"the value is what it reached; (k/n): k of n runs hit it. "
+           if any("$>$" in row for row in body) else "")
+        + r"$^\ddagger$: ricu and pricu row counts differ. "
         r"Empty: not part of the benchmark. Memory in GB ($10^9$ bytes).}",
         r"\end{table*}",
         "",

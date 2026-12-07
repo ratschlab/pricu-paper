@@ -428,3 +428,10 @@ def test_ram_label():
     assert br.ram_label(256 * 2**30) == "256 GB"
     assert br.ram_label(994 * 2**30) == "1 TB"
     assert br.ram_label(None) == "?"
+
+
+def test_limit_legend_only_when_a_job_hit_a_limit(run, tmp_path):
+    assert "hit its limit" in make_tables.bench_table(run, "wall_s")
+    clean = br.load_run(make_run(tmp_path / "c" / "r", ["mimic"]))
+    t = make_tables.bench_table(clean, "wall_s")
+    assert "$>$" not in t and "hit its limit" not in t and "row counts differ" in t
