@@ -2,3 +2,4 @@
 __pycache__/
 .pytest_cache/
 config/paths.local.json
+/scratch/
