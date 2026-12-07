@@ -130,15 +130,16 @@ def bench_table(run: br.Run, metric: str) -> str:
     if n0 == 1:
         reps = "One run per cell unless marked."
     elif run.first_repeat_per_run:
-        reps = (f"Mean $\\pm$ SD of $n = {n0}$ runs unless marked: the first repeat of each of "
-                f"{len(run.paths)} complete campaigns on identical machines.")
+        reps = (f"Mean $\\pm$ SD of $n = {n0}$ runs unless marked: the first repeat on each of "
+                f"{len(run.paths)} identical machines.")
     else:
         reps = f"Mean $\\pm$ SD of $n = {n0}$ runs unless marked."
     head = [
         r"\begin{table*}[p]",
         r"\centering\footnotesize",
         # AI scaffold: caption to be rewritten by the author.
-        rf"\caption{{{what} per stage, ricu vs pricu. {tex(br.machine_short(run.machine))}. "
+        rf"\caption{{{br.caption_title(run.machine, what)} per stage, ricu vs pricu. "
+        rf"{tex(br.machine_short(run.machine))}. "
         rf"{reps}}}",
         rf"\label{{tab:bench-{'time' if metric == 'wall_s' else 'memory'}}}",
         r"\begin{tabular}{llllrllrl}",
@@ -177,10 +178,12 @@ def bench_table(run: br.Run, metric: str) -> str:
         r"pricu \texttt{n\_workers} = 1 except in the 4-workers column. "
         r"ricu import is stock ricu; ricu load and grid are the patched ricu used in the validation. "
         r"Ratio: ricu / pricu mean. "
-        r"$>$: the job hit its limit (12\,h import, 4\,h load, 8\,h grid; 180\,GB), "
-        r"the value is what it reached; (k/n): k of n runs hit it. "
-        r"$^\ddagger$: ricu and pricu row counts differ. "
-        r"Empty: not part of the campaign. Memory in GB ($10^9$ bytes).}",
+        # Explain the limit marks only where a job hit one.
+        + (r"$>$: the job hit its limit (12\,h import, 4\,h load, 8\,h grid; 180\,GB), "
+           r"the value is what it reached; (k/n): k of n runs hit it. "
+           if any("$>$" in row for row in body) else "")
+        + r"$^\ddagger$: ricu and pricu row counts differ. "
+        r"Empty: not part of the benchmark. Memory in GB ($10^9$ bytes).}",
         r"\end{table*}",
         "",
     ]
@@ -267,8 +270,8 @@ def machine_rows(run: br.Run) -> list[tuple[str, str]]:
     if s.get("cpus_allowed_list"):
         rows.append(("CPUs available to the jobs", str(_count_cpus(s["cpus_allowed_list"]))))
     if len(run.paths) > 1:
-        rows.append(("Campaigns", f"{len(run.paths)} complete campaigns on identical machines"
-                     + ("; the first repeat of each job is used" if run.first_repeat_per_run else "")))
+        rows.append(("Machines", f"{len(run.paths)} identical machines"
+                     + (", the first repeat of each job is used" if run.first_repeat_per_run else "")))
     runs = [x for c in run.cells.values() for x in c.runs]
     finished = sorted(x["finished"][:10] for x in runs if x.get("finished"))
     if finished:
@@ -282,7 +285,7 @@ def machine_table(run: br.Run) -> str:
         r"\begin{table*}[!tp]",
         r"\centering\footnotesize",
         # AI scaffold: caption to be rewritten by the author.
-        rf"\caption{{Machine and software of the benchmark run "
+        rf"\caption{{{br.caption_title(run.machine, 'Machine and software of the benchmark run')} "
         rf"({tex(br.machine_short(run.machine))}).}}",
         r"\label{tab:bench-machine}",
         r"\begin{tabular}{ll}",
@@ -305,7 +308,7 @@ def machine_pair_table(left: br.Run, right: br.Run, right_suffix: str = "_linux"
             r"\begin{minipage}[t]{0.485\textwidth}",
             r"\centering\footnotesize",
             # AI scaffold: caption to be rewritten by the author.
-            rf"\caption{{Machine and software of the benchmark run "
+            rf"\caption{{{br.caption_title(run.machine, 'Machine and software of the benchmark run')} "
             rf"({tex(br.machine_short(run.machine))}).}}",
             rf"\label{{{label}}}",
             r"\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.49\linewidth}@{}}",

@@ -156,13 +156,13 @@ def test_first_repeats_checks_the_repeat_index():
 
 def test_tables_name_the_first_repeat_selection(tmp_path):
     run = br.load_run([make_run(tmp_path / "m" / d, ["mimic"]) for d in ("r1", "r2", "r3")])
-    assert "$n = 3$ runs unless marked: the first repeat of each of 3 complete campaigns" in (
+    assert "$n = 3$ runs unless marked: the first repeat on each of 3 identical machines" in (
         make_tables.bench_table(run, "wall_s"))
     for c in run.cells.values():
         for r in c.runs:
             r["finished"] = "2026-01-01T00:00:00Z"
     rows = dict(make_tables.machine_rows(run))
-    assert rows["Campaigns"].endswith("the first repeat of each job is used")
+    assert rows["Machines"].endswith("the first repeat of each job is used")
     used = sum(c.n for c in run.cells.values())
     assert rows["Runs"] == f"{used} of {run.n_measured}, 2026-01-01 to 2026-01-01"
     assert used < run.n_measured
@@ -428,3 +428,16 @@ def test_ram_label():
     assert br.ram_label(256 * 2**30) == "256 GB"
     assert br.ram_label(994 * 2**30) == "1 TB"
     assert br.ram_label(None) == "?"
+
+
+def test_limit_legend_only_when_a_job_hit_a_limit(run, tmp_path):
+    assert "hit its limit" in make_tables.bench_table(run, "wall_s")
+    clean = br.load_run(make_run(tmp_path / "c" / "r", ["mimic"]))
+    t = make_tables.bench_table(clean, "wall_s")
+    assert "$>$" not in t and "hit its limit" not in t and "row counts differ" in t
+
+
+def test_caption_title_names_the_setting():
+    assert br.caption_title({"id": "m3ultra-256g"}, "Wall time") == "Workstation: wall time"
+    assert br.caption_title({"id": "epycmilan-62v-1t"}, "Wall time") == "Linux server: wall time"
+    assert br.caption_title({"id": "unknown"}, "Wall time") == "Wall time"
