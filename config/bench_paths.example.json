@@ -5,6 +5,7 @@
   "ricu_r_scripts": "external/pricu/tests/comparison/r_scripts",
   "scratch": "/path/to/scratch",
   "lane_lock": null,
+  "comparison": null,
   "sources": {
     "mimic": {"raw": "/data/raw", "pricu": "/data/pricu", "ricu": "/data/ricu"},
     "miiv": {"raw": "/data/raw", "pricu": "/data/pricu", "ricu": "/data/ricu"},

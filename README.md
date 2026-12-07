@@ -34,6 +34,7 @@ figures/
   get_demos.py         downloads and imports the open demos with pricu
   make_aggregates.py   needs imported data; writes results/aggregates/ through safe_hist
   make_parity.py       validation JUnit XML -> results/parity/parity_matrix.csv (outcomes only)
+  run_comparison.py    runs pricu's comparison suite against ricu 0.6.3 -> the JUnit XML for make_parity
   bench_results.py     reads one benchmark run for the plot and table scripts
   plot_*.py            read results/ only, never data: distributions, bench, parity
 tables/make_tables.py  benchmark time/memory, machine record and parity tables (LaTeX)
@@ -57,24 +58,83 @@ results/
                        concepts x datasets from the concept dictionary of the pricu tree
 out/                   figure PDFs and table .tex of the archived version
 tests/                 safe_hist on synthetic data; small-cell scan of results/; campaign and plots on fixtures
-Makefile               demo | bench | aggregates | parity | coverage | figures | tables | supplement | check
+Makefile               demo | bench | aggregates | comparison | parity | coverage | figures | tables | supplement | check
+scratch/               git-ignored; default work directory of make comparison when no scratch is configured
 ```
-Planned: the git submodule `external/pricu/` at the pinned tag (for `benchmarks/` and the ricu harness scripts);
-until the tag exists, `config/bench_paths.local.json` points at a pricu checkout.
+Planned: the git submodule `external/pricu/` at the pinned tag (for `benchmarks/`, the ricu harness scripts and the
+comparison suite); until the tag exists, `config/bench_paths.local.json` points at a pricu checkout.
 
 ## Two ways to run it
 - **Demo path (anyone):** `make demo` downloads the three open demos (MIMIC-III, MIMIC-IV and eICU), imports them
   with pricu, writes the demo aggregates, draws the figures, writes the tables from whatever is in `results/`, and
   runs the checks. The demos are not benchmarked: they are too small to say anything about speed.
+  `make comparison SET=demo` then reruns pricu's comparison with ricu on the three demos (it needs the R
+  environment; see [The ricu comparison](#the-ricu-comparison)).
 - **Full path (credentialed data):** point `config/paths.local.json` at the pricu imports and
   `config/bench_paths.local.json` at the raw files, both imports and the R environment, then
   `make bench BENCH_ID=<machine label>` (`RUN_NAME=<name>` resumes a run, `SOURCES=...` limits it),
   `make aggregates SET=full` (or `SOURCES=mimic`, one source at a time), `make figures`, `make tables`.
+  `make comparison SET=full` (or `SOURCES=mimic`, one source at a time) reruns the comparison with ricu.
   The committed `results/` are from this path. To run the campaign on another machine (Linux), follow
   [bench/RUNBOOK_linux.md](bench/RUNBOOK_linux.md): setup, data preparation, run, checks and what to hand back.
 
 Python environment: `env/requirements.txt` (psutil for the campaign's memory cap). Until pricu is on PyPI, a pricu release tree is put on the path (see the
 comments in that file). `make check` runs the tests, including the small-cell scan of `results/`.
+
+## The ricu comparison
+`make comparison` runs the comparison suite of the pricu tree (`tests/comparison/`) against CRAN ricu 0.6.3 with the
+harness's in-memory corrections, the reference of the paper. `make parity` turns its JUnit XML into
+`results/parity/parity_matrix.csv`.
+
+```bash
+make comparison SET=demo                             # the three open demos (after make demo)
+make comparison SET=full SOURCES=mimic               # credentialed data, one source at a time
+make comparison SET=demo COMPARISON_ARGS=--dry-run   # checks and test collection only, no lane runs
+make comparison SET=demo PARITY=1                    # then make parity on that run
+```
+
+Per source it runs two lanes, one after the other, each in its own pytest process: `ext` (every concept) and
+`grid` (the per-stay grid of every concept that is not static; the list comes from the tree's concept
+dictionary). `SUITES="ext grid other"` adds the core and id-table tests, which the matrix does not use. Before the
+first lane it checks the following and stops with a message if one fails: the pricu tree has the suite, the Python
+imports pricu from that tree, conda runs R 4.3.3 with ricu 0.6.3 and arrow in the environment the harness will
+use, and every source has raw files.
+
+| What | Where it comes from (the first that is set) |
+|---|---|
+| pricu tree | `PRICU=<tree>`; the tree that holds `ricu_r_scripts` of `config/bench_paths.local.json`; `external/pricu` (the submodule) |
+| Python | `$(PYTHON)`, with `<tree>/src` first on `PYTHONPATH` |
+| R environment | `PRICU_RICU_ENV`; the conda environment of `rscript` in the paths file (that conda installation goes first on `PATH`); `pricu-cran063` |
+| raw files of a source | `sources.<source>.raw` of the paths file; `pricu_data` of `config/paths.local.json` (where `make demo` puts the demos); pricu's default data directory. Each must hold `<source>/` |
+| work directory | `comparison` of the paths file; `<scratch>/comparison`; `scratch/comparison` in this repository |
+
+So the demo path needs no paths file: after `make demo`, with the R environment `pricu-cran063` and the submodule
+checked out, `make comparison SET=demo` finds everything (until the tag, add `PRICU=<pricu tree>`). The full
+datasets use the benchmark's paths file as it is.
+
+What it writes, under the work directory:
+- `runs/<RUN_NAME>/<source>_<suite>_patched_<RUN_NAME>.xml`, a `.log` per lane, and `lanes.log` (versions, start,
+  end and outcome counts per lane). `RUN_NAME` defaults to the set (`demo` or `full`) and is the `TAG` of
+  `make parity`. Files of other sources stay, so a run can be built one source at a time. The matrix covers the
+  sources of one run directory: for the paper's matrix, run both sets under one `RUN_NAME`, then
+  `make parity JUNIT=<work>/runs/<RUN_NAME> TAG=<RUN_NAME>` (or add `PARITY=1` to the last call).
+- `cache/`: both tools' imports and ricu's results, reused by later runs (the harness regenerates ricu's results when
+  its scripts or the concept dictionary change). It grows to the size of both imports of every source; delete it
+  to start over.
+- `data/<source>/`: links to the raw files, without import outputs, so that both tools import from the raw files.
+
+The JUnit XML and the logs stay out of `results/`: they are test logs with local paths, and only the outcome matrix
+is a result. The suite runs with the flags from pricu's comparison README that keep row values out of failure
+reports (`--assert=plain --tb=short --show-capture=no`; never `-l` or `-s`), and a second pass removes any line that
+looks like a frame preview from the logs and the XML. More pytest arguments go after `--` in `COMPARISON_ARGS`
+(e.g. `COMPARISON_ARGS='-- -k "not sofa"'`); arguments that would undo those flags are refused. Every lane runs in
+UTC, as pricu does. `PRICU_N_WORKERS` (concept-level threads, default 1) and the harness's R timeouts
+(`PRICU_R_TIMEOUT`, `PRICU_GRID_R_TIMEOUT`; generous defaults here) are taken from the environment. With
+`lane_lock` in the paths file, each lane holds that lock, so no lane runs during a benchmark job. The exit status is
+1 if a lane has a failed test, skipped every test or wrote no JUnit file.
+
+The full comparison takes long and needs a lot of memory on the large sources, eICU most of all (pricu's
+`tests/comparison/README.md`): run it one source at a time, and not while the benchmark runs.
 
 ## Method in short
 - Same machine and raw files; each tool imports with its own importer (ricu to fst, pricu to Parquet).

@@ -360,6 +360,23 @@ Per-job stderr goes to `$SCRATCH/logs/$BENCH_ID/$RUN/<job>.log`. The result file
 `--retry-errors` reruns only errors of earlier sessions; the earlier records move to `retried_runs`. Do not use it
 for `timeout` or `killed_memory`; those are final.
 
+### 7.5 The ricu comparison (not part of the campaign)
+
+The same setup (pricu tree, R environment, raw files, paths file) also runs pricu's comparison with ricu
+(README, "The ricu comparison"). Run it only if the user asks, after the campaign has finished, one source at a
+time and inside tmux:
+
+```bash
+cd $PAPER
+make comparison SET=full SOURCES=mimic PYTHON=$PY COMPARISON_ARGS=--dry-run   # checks R 4.3.3 + ricu 0.6.3, counts the tests
+make comparison SET=full SOURCES=mimic PYTHON=$PY 2>&1 | tee -a $SCRATCH/comparison_full.log
+```
+
+It takes the tree from `ricu_r_scripts` and the raw files from `sources.<s>.raw`, and writes JUnit XML and logs to
+`$SCRATCH/comparison/runs/full/`, its cache to `$SCRATCH/comparison/cache/` (both imports again, so plan the disk
+space for it). Do not commit any of it. Hand back only the outcome counts it prints; leave out `PARITY=1` unless
+the user asks for it (it rewrites `results/parity/parity_matrix.csv`).
+
 ## 8. Validate and hand back
 
 ### 8.1 Checks

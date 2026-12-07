@@ -4,6 +4,11 @@
 #                                 RUN_NAME=<name> resumes a run, SOURCES=... limits it, BENCH_ARGS=... passes more
 # make aggregates SET=demo|full   per-stay values -> results/aggregates/<set>/ (needs imported data)
 # make aggregates SOURCES=mimic   one source at a time
+# make comparison SET=demo|full   pricu's comparison suite against ricu 0.6.3 (R 4.3.3), one lane per source
+#                                 and suite -> JUnit XML in <work>/runs/<RUN_NAME>/ (README: The ricu comparison);
+#                                 SOURCES=... one source at a time, RUN_NAME=<name> (default: the set),
+#                                 PRICU=<tree>, SUITES=..., PARITY=1 then make parity on that run,
+#                                 COMPARISON_ARGS=--dry-run checks and collects only
 # make parity JUNIT=<dir> TAG=<t>  validation JUnit XML -> results/parity/parity_matrix.csv
 # make figures                    out/distributions_*.pdf, bench_*.pdf, parity_matrix.pdf from results/ only
 # make coverage PRICU=<tree>      pricu concept dictionary -> results/coverage/ (configuration only);
@@ -23,10 +28,15 @@ RUN_LINUX ?= $(wildcard results/bench/epycmilan-62v-1t/prerelease-full-r*)
 SET ?= demo
 export POLARS_MAX_THREADS ?= 8
 
-.PHONY: aggregates parity coverage figures tables supplement check demo bench
+.PHONY: aggregates comparison parity coverage figures tables supplement check demo bench
 
 aggregates:
 	$(PYTHON) -m figures.make_aggregates $(if $(SOURCES),--sources $(SOURCES),--set $(SET))
+
+comparison:
+	$(PYTHON) -m figures.run_comparison $(if $(SOURCES),--sources $(SOURCES),--set $(SET)) \
+		$(if $(PRICU),--pricu $(PRICU)) $(if $(RUN_NAME),--run-name '$(RUN_NAME)') \
+		$(if $(SUITES),--suites $(SUITES)) $(if $(filter 1,$(PARITY)),--parity) $(COMPARISON_ARGS)
 
 parity:
 	$(PYTHON) -m figures.make_parity $(JUNIT) --tag $(TAG)
