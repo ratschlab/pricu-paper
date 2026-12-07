@@ -6,7 +6,7 @@
 
 Each bar is the median over the five datasets of the per-dataset ratio, drawn from 1
 (no difference) on a log axis; dots are the datasets, whiskers the quartiles across
-them. Each per-dataset value is the median over the repeats. Both tools run at 8 threads
+them (all in one faint grey). Each per-dataset value is the median over the repeats. Both tools run at 8 threads
 with one worker (ricu import stock, load and grid patched, as in the other figures).
 Above each bar: pricu's median wall time / peak memory over the datasets.
 
@@ -37,6 +37,7 @@ XLABELS = {"import": "Import", "load_hr": "Load hr", "load_leaf20": "Load 20\nco
            "load_sofa": "Load SOFA", "grid": "Per-stay\ngrid"}
 MACHINES = [("mac", "macOS (M3 Ultra)", "#bdbdbd"), ("linux", "Linux (EPYC)", "#6e6e6e")]
 METRICS = [("wall_s", r"Speed-up ($\times$)"), ("peak_rss_bytes", r"Memory ratio ($\times$)")]
+DOT = "#202020"  # faint dataset dots (alpha below), one colour for all datasets
 SETTING = "default"  # 8 threads, one worker, both tools
 TICKS = [0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500]
 
@@ -91,13 +92,13 @@ def draw(ax, runs: dict[str, br.Run], metric: str, ylabel: str) -> None:
             q1, q3 = np.percentile(vals, [25, 75])
             ax.bar(x, med - 1, bottom=1, width=width, color=colour, edgecolor="white",
                    linewidth=0.8, zorder=2)
-            ax.vlines(x, q1, q3, color=style.INK, linewidth=0.9, zorder=3)
-            ax.hlines([q1, q3], x - 0.06, x + 0.06, color=style.INK, linewidth=0.9, zorder=3)
             jit = rng.uniform(-0.09, 0.09, len(vals))
             for (src, v), j in zip(r["ratio"].items(), jit):
-                open_ = src in r["lower"]
-                ax.scatter(x + j, v, s=11, zorder=4, linewidths=0.6, edgecolors="white" if not open_ else
-                           style.FAMILY_COLOURS[src], facecolors="white" if open_ else style.FAMILY_COLOURS[src])
+                open_ = src in r["lower"]  # ricu stopped at a limit: hollow dot
+                ax.scatter(x + j, v, s=7, zorder=3, linewidths=0.5, edgecolors=DOT,
+                           facecolors="none" if open_ else DOT, alpha=0.45)
+            ax.vlines(x, q1, q3, color=style.INK, linewidth=1.4, zorder=4)
+            ax.hlines([q1, q3], x - 0.08, x + 0.08, color=style.INK, linewidth=1.4, zorder=4)
             label = fmt_value(metric, statistics.median(r["pricu"].values()))
             ax.text(x, 0.97, label, transform=ax.get_xaxis_transform(), ha="center", va="top",
                     fontsize=5.5, color=style.MUTED, rotation=90)
@@ -121,7 +122,7 @@ def draw(ax, runs: dict[str, br.Run], metric: str, ylabel: str) -> None:
 def plot(runs: dict[str, br.Run], path: Path, column: bool) -> None:
     """Two panels side by side at full width, or stacked (*column*) for one figure column."""
     if column:
-        fig, axes = plt.subplots(2, 1, figsize=(3.4, 2.55), sharex=True)
+        fig, axes = plt.subplots(2, 1, figsize=(3.4, 2.3), sharex=True)
     else:
         fig, axes = plt.subplots(1, 2, figsize=(style.DOUBLE_COLUMN_IN, 2.4))
     for ax, (metric, ylabel) in zip(axes, METRICS):
@@ -130,16 +131,15 @@ def plot(runs: dict[str, br.Run], path: Path, column: bool) -> None:
         axes[0].set_title("Wall time (label: pricu median)", loc="left")
         axes[1].set_title("Peak memory (label: pricu median)", loc="left")
     handles = [Patch(color=c, label=lab) for _, lab, c in MACHINES]
-    srcs = runs["mac"].sources
-    handles += [Line2D([], [], marker="o", linestyle="", markersize=3.5, markerfacecolor=style.FAMILY_COLOURS[s],
-                       markeredgecolor="white", label=style.LABELS[s]) for s in srcs]
-    handles += [Line2D([], [], color=style.INK, linewidth=0.9, label="quartiles")]
-    ncol = 4 if column else len(handles)
+    handles += [Line2D([], [], marker="o", linestyle="", markersize=2.8, markerfacecolor=DOT,
+                       markeredgecolor=DOT, alpha=0.45, label="databases"),
+                Line2D([], [], color=style.INK, linewidth=1.4, label="quartiles")]
+    ncol = len(handles)
     fig.legend(handles=handles, loc="lower center", ncol=ncol, bbox_to_anchor=(0.5, 0.0),
                columnspacing=1.0, handletextpad=0.4)
     if column:
         axes[0].tick_params(axis="x", labelbottom=False)
-    fig.tight_layout(rect=(0, 0.13 if column else 0.07, 1, 1), h_pad=0.3)
+    fig.tight_layout(rect=(0, 0.07 if column else 0.07, 1, 1), h_pad=0.3)
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path, metadata=style.metadata(path))
     plt.close(fig)
