@@ -215,7 +215,7 @@ def machine_rows(run: br.Run) -> list[tuple[str, str]]:
         ("Logical CPUs / SMT", f"{hw.get('logical_cpus')} / {'on' if hw.get('smt') else 'off'}"),
         ("Max clock", f"{hw['max_mhz']:.0f} MHz" if hw.get("max_mhz") else None),
         ("L3 cache", _fmt_bytes_gib(hw.get("l3_cache_bytes")) if hw.get("l3_cache_bytes") else None),
-        ("RAM", _fmt_bytes_gib(hw.get("ram_bytes"))),
+        ("RAM", br.ram_label(hw.get("ram_bytes")) if hw.get("ram_bytes") else ""),
         ("Firmware", hw.get("firmware")),
         ("OS", br.os_label(os_) + (f" ({os_['build']})" if os_.get("build") else "")),
         ("Kernel / architecture", f"{os_.get('kernel')} / {os_.get('arch')}"),
@@ -293,6 +293,37 @@ def machine_table(run: br.Run) -> str:
     return "\n".join(lines)
 
 
+def machine_pair_table(left: br.Run, right: br.Run, right_suffix: str = "_linux") -> str:
+    """Both machine tables side by side in one float, each with its own caption and label.
+
+    Same rows and captions as `machine_table`; the value column wraps, so each half fits in half the
+    text width. The labels match the separate tables (tab:bench-machine and, with the suffix,
+    tab:bench-linux-machine), so a manuscript includes either this file or the two separate ones.
+    """
+    def half(run: br.Run, label: str) -> list[str]:
+        return [
+            r"\begin{minipage}[t]{0.485\textwidth}",
+            r"\centering\footnotesize",
+            # AI scaffold: caption to be rewritten by the author.
+            rf"\caption{{Machine and software of the benchmark run "
+            rf"({tex(br.machine_short(run.machine))}).}}",
+            rf"\label{{{label}}}",
+            r"\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.49\linewidth}@{}}",
+            r"\toprule",
+            *[f"{tex(k)} & {tex(v)} \\\\" for k, v in machine_rows(run)],
+            r"\bottomrule",
+            r"\end{tabular}",
+            r"\end{minipage}",
+        ]
+    sfx = right_suffix.replace("_", "-")
+    lines = [r"\begin{table*}[!tp]", r"\centering"]
+    lines += half(left, "tab:bench-machine")
+    lines += [r"\hfill"]
+    lines += half(right, f"tab:bench{sfx}-machine")
+    lines += [r"\end{table*}", ""]
+    return "\n".join(lines)
+
+
 def summary_csv(run: br.Run, path: Path) -> None:
     fields = ["source", "tool", "workload", "setting", "variant", "n", "n_ok", "status",
               "wall_s_mean", "wall_s_sd", "wall_s_median", "wall_s_min", "wall_s_max",
@@ -350,6 +381,9 @@ def main() -> None:
     parser.add_argument("--suffix", default="",
                         help="appended to the benchmark output names and labels (e.g. _linux); "
                              "with a suffix only the benchmark tables are written")
+    parser.add_argument("--linux", type=Path, nargs="+",
+                        help="runs of the second machine: also write bench_machines.tex, both machine "
+                             "tables side by side")
     parser.add_argument("--parity", type=Path, default=PARITY_FILE)
     parser.add_argument("--out-dir", type=Path, default=br.ROOT / "out")
     args = parser.parse_args()
@@ -370,6 +404,10 @@ def main() -> None:
             written[-1].write_text(text)
         written.append(args.out_dir / f"bench_summary{sfx}.csv")
         summary_csv(run, written[-1])
+        if args.linux and not sfx:
+            linux = br.load_run(br.find_run(args.linux))
+            written.append(args.out_dir / "bench_machines.tex")
+            written[-1].write_text(machine_pair_table(run, linux))
     if args.suffix:
         for p in written:
             print(f"wrote {p}")

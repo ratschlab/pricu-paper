@@ -61,7 +61,7 @@ coverage:
 	$(PYTHON) -m tables.make_coverage $(if $(PRICU),--pricu $(PRICU))
 
 tables:
-	$(PYTHON) -m tables.make_tables $(if $(RUN),--run $(RUN))
+	$(PYTHON) -m tables.make_tables $(if $(RUN),--run $(RUN)) $(if $(RUN_LINUX),--linux $(RUN_LINUX))
 	$(if $(RUN_LINUX),$(PYTHON) -m tables.make_tables --run $(RUN_LINUX) --suffix _linux)
 	$(PYTHON) -m tables.make_comparison_tables
 
