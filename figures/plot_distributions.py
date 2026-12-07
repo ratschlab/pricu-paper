@@ -146,8 +146,10 @@ def _draw_rows(fig, axes, found: dict, cfg: dict, sets: list, path: Path) -> Non
         ax.set_xlabel("")
     fig.supylabel("Share of stays per bin", fontsize=plt.rcParams["axes.labelsize"])
     order = [s for s in style.FAMILY_COLOURS if s in legend]
-    fig.legend([legend[s] for s in order], [style.LABELS[s] for s in order], loc="outside lower center",
-               ncol=len(order), frameon=False, borderpad=0.97)  # below, as in Figure 1C
+    leg = fig.legend([legend[s] for s in order], [style.LABELS[s] for s in order], loc="outside lower center",
+                     ncol=len(order), frameon=False, borderpad=0.97)  # below, as in Figure 1C
+    for line in leg.get_lines():  # thicker colour bars than the curves, so the colours read at small size
+        line.set_linewidth(3)
     fig.savefig(path, metadata=style.metadata(path))
     plt.close(fig)
 
