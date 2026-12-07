@@ -1,0 +1,10 @@
+# AI scaffold -- rewrite. Notes below the concept-test table (supplement, tab:concept): why a
+# concept has no source data in a dataset. One note per line; it applies to every pair of the
+# listed sources and concepts (space-separated) that the parity matrix marks "no source data".
+# Letters follow the order of the lines that are used. text is LaTeX. Prose only: the counts
+# in the table come from results/parity/.
+sources,concepts,text
+miiv miiv_demo,tri,MIMIC-IV records troponin~T; the troponin~I item used by \texttt{tri} has no measurements.
+miiv_demo,methb,The methaemoglobin results of the demo carry no hospital admission and so belong to no ICU stay.
+mimic_demo,epi60 etco2,The demo has no end-tidal CO$_2$ values and no epinephrine infusion of 60~minutes or longer.
+hirid,sep3 susp_inf,"Neither configuration maps microbiology samples for HiRID, so suspected infection cannot be derived; \texttt{ricu} stops with an error, \texttt{pricu} returns an empty table and a warning."

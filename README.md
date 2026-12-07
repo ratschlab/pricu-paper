@@ -33,7 +33,8 @@ figures/
   safe_hist.py         only writer of aggregate files; enforces the small-cell rule
   get_demos.py         downloads and imports the open demos with pricu
   make_aggregates.py   needs imported data; writes results/aggregates/ through safe_hist
-  make_parity.py       validation JUnit XML -> results/parity/parity_matrix.csv (outcomes only)
+  make_parity.py       validation JUnit XML -> results/parity/parity_matrix.csv (outcomes only), parity_tests.csv
+  parity_provenance.py JUnit set -> results/parity/provenance.json (lanes, counts, times, hashes)
   run_comparison.py    runs pricu's comparison suite against ricu 0.6.3 -> the JUnit XML for make_parity
   bench_results.py     reads one benchmark run for the plot and table scripts
   plot_*.py            read results/ only, never data: distributions, bench, parity
@@ -42,6 +43,10 @@ tables/make_coverage.py
                        pricu concept dictionary -> results/coverage/ (configuration only, no data);
                        checks datasets.csv against the configured download URLs
 tables/supplement.py   concept coverage, dataset and residual tables (LaTeX)
+tables/make_comparison_tables.py
+                       concept-test and per-stay tables of the ricu comparison (LaTeX), from results/parity/
+tables/comparison_notes.csv
+                       reasons behind the "no source data" pairs of the concept-test table (curated prose)
 tables/datasets.csv    dataset versions, DOIs, access and licence (curated, checked against the public pages)
 tables/residuals.csv   public residuals of the ricu comparison (curated; aggregate sizes only)
 results/
@@ -54,6 +59,9 @@ results/
                        (n = 3 per cell, one per machine)
   aggregates/<set>/<source>_hist.csv, <source>_kde.csv    set = full | demo
   parity/parity_matrix.csv              final comparison: tag release105, with the no-source-data lanes rerun as release106 (JUnit set "final106")
+  parity/parity_tests.csv               the same JUnit set: test counts per source, suite, test and outcome
+  parity/provenance.json                that run: tags, pricu commits, ricu and R versions, lanes with counts and times,
+                                        sha256 of both files
   coverage/concept_coverage.csv, coverage_summary.csv, provenance.json
                        concepts x datasets from the concept dictionary of the pricu tree
 out/                   figure PDFs and table .tex of the archived version
@@ -84,7 +92,12 @@ comments in that file). `make check` runs the tests, including the small-cell sc
 ## The ricu comparison
 `make comparison` runs the comparison suite of the pricu tree (`tests/comparison/`) against CRAN ricu 0.6.3 with the
 harness's in-memory corrections, the reference of the paper. `make parity` turns its JUnit XML into
-`results/parity/parity_matrix.csv`.
+`results/parity/parity_matrix.csv` (one outcome per concept, source and test) and `parity_tests.csv` (test counts
+per source, test and outcome). `make tables` writes the supplement's concept-test and per-stay tables from these two
+files (`out/comparison_concept.tex`, `out/comparison_stay.tex`); the reasons behind "no source data" come from
+`tables/comparison_notes.csv`. `make provenance` records the run behind the matrix in
+`results/parity/provenance.json`: per lane the tag, test counts by outcome, start and duration, and the hashes of
+both files; tags, pricu commits and the R and ricu versions are curated in that record and kept when it is rebuilt.
 
 ```bash
 make comparison SET=demo                             # the three open demos (after make demo)
@@ -124,7 +137,7 @@ What it writes, under the work directory:
 - `data/<source>/`: links to the raw files, without import outputs, so that both tools import from the raw files.
 
 The JUnit XML and the logs stay out of `results/`: they are test logs with local paths, and only the outcome matrix
-is a result. The suite runs with the flags from pricu's comparison README that keep row values out of failure
+is a result (with the test counts and the provenance record derived from it). The suite runs with the flags from pricu's comparison README that keep row values out of failure
 reports (`--assert=plain --tb=short --show-capture=no`; never `-l` or `-s`), and a second pass removes any line that
 looks like a frame preview from the logs and the XML. More pytest arguments go after `--` in `COMPARISON_ARGS`
 (e.g. `COMPARISON_ARGS='-- -k "not sofa"'`); arguments that would undo those flags are refused. Every lane runs in
@@ -160,6 +173,8 @@ The full comparison takes long and needs a lot of memory on the large sources, e
 | `out/bench_machine.tex` | supplement | full machine and software record |
 | `out/bench_*_linux.*` | supplement | the same for the Linux server: the first repeat of each of the three runs (n = 3) |
 | `out/parity_summary.tex` | main text or supplement | parity outcomes per dataset |
+| `out/comparison_concept.tex` | supplement (`tab:concept`) | concept test per dataset: compared, passed, not compared (with the reasons for "no source data") |
+| `out/comparison_stay.tex` | supplement (`tab:stay`) | per-stay test per dataset: tests passed, failed and skipped |
 | `out/concept_coverage.tex` | supplement (long table) | every concept: category, unit, recursive, OMOP id and match, datasets with a mapping |
 | `out/concept_coverage_summary.tex` | supplement | concepts per category and per dataset |
 | `out/datasets.tex` | supplement | dataset versions, DOIs, access and licence |
