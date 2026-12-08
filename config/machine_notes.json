@@ -1,5 +1,5 @@
 {
-  "_comment": "Stated by the person who ran the benchmark, per machine id: corrections to the automatically recorded machine facts (shown in the machine tables instead of the recorded value), and \"setting\", the short name used as the title of the benchmark table captions.",
+  "_comment": "Per machine id: corrections to the automatically recorded machine facts (shown in the machine tables instead of the recorded value), and \"setting\", the short name used as the title of the benchmark table captions.",
   "m3ultra-256g": {
     "setting": "Mac workstation"
   },

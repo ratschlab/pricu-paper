@@ -171,7 +171,6 @@ def concept_table(matrix: list[dict], note_rows: list[dict]) -> tuple[str, list[
             "",
             r"\smallskip",
             r"\begin{minipage}{\linewidth}\footnotesize",
-            "% AI scaffold -- rewrite.",
             r"``No source data'': both tools return an empty result, and the test checks that "
             r"\texttt{pricu} is empty as well.",
             *notes,

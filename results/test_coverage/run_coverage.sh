@@ -1,14 +1,8 @@
 #!/usr/bin/env bash
-# Line coverage of pricu over the whole test effort (run of 2026-12-07 on the release tree from trunk b29db72).
-# Same lanes as the final comparison (full_2026-12-02.sh), each with
-# COV_DIR set in run_lane.sh, plus the unit suite and the integration tests on the open demos. Every
-# step waits for the global lane lock, so it never overlaps another validation lane.
-#
-# Memory: the machine is shared, keep the total under ~100 GB. The worker counts below are the ones
-# of the final run, whose largest lane stayed well below that; the watchdog caps the total at 95 GB.
-#
-# Output (code coverage only, no data): logs/coverage_2026-12-07b/ (lane logs, JUnit, per-lane coverage
-# files) and logs/coverage_2026-12-07b/analysis/ (combined reports per scope).
+# Line coverage of pricu (release tree from trunk b29db72): the unit suite, the integration tests on
+# the open demos and the comparison lanes of the final run, each with coverage. Needs the comparison
+# harness (run_lane.sh, watchdog.sh) next to this script; they are not part of this repository.
+# Output (code coverage only): logs/coverage_2026-12-07b/analysis/, one report per scope.
 set -u
 W=${PRICU_WORK:?set PRICU_WORK to the release work directory}
 D=$(cd "$(dirname "$0")" && pwd)

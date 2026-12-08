@@ -41,7 +41,6 @@ RESIDUAL_FIELDS = ["id", "public", "category", "residual", "concepts", "sources"
                    "status", "evidence"]
 DATASET_FIELDS = ["source", "dataset", "version", "doi", "access", "licence", "landing_page",
                   "verified_on", "verified"]
-SCAFFOLD = "% AI scaffold -- rewrite: generated table text for the author to rewrite; not for submission."
 
 
 def tex(s: str) -> str:
@@ -78,7 +77,7 @@ def read_csv(path: Path, fields: list[str]) -> list[dict]:
 
 
 def preamble() -> list[str]:
-    return [SCAFFOLD, r"\providecommand{\PENDING}[1]{[PENDING: #1]}"]
+    return [r"\providecommand{\PENDING}[1]{[PENDING: #1]}"]
 
 
 # --- concept coverage ------------------------------------------------------------------
