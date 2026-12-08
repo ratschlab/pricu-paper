@@ -203,7 +203,7 @@ def footer(fig, run: br.Run, headline: str, notes: dict) -> None:
     if notes.get("not_run"):
         extra.append("not run: job planned but not in the results")
     if notes.get("partial"):
-        extra.append("k/n ok: median of the runs that finished")
+        extra.append("k/n ok: mean of the runs that finished")
     lines.append("; ".join(e for e in extra if e))
     fig.text(0.0, 0.0, "\n".join(lines), ha="left", va="top", fontsize=5, color=MUTED,
              transform=fig.transFigure)
