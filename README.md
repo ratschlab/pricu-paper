@@ -8,7 +8,7 @@ Benchmark, comparison, figures and tables of the pricu Application Note. The pri
 | Folder | What |
 |---|---|
 | `env/` | Pinned Python requirements and the R environment (R 4.3.3, CRAN ricu 0.6.3) |
-| `config/` | Benchmark and distribution settings; example path files (real paths go in git-ignored `*.local.json`) |
+| `config/` | Benchmark and distribution settings, and example path files (real paths go in git-ignored `*.local.json`) |
 | `bench/` | Benchmark runner and the R stage scripts, see [bench/README.md](bench/README.md) and the [Linux runbook](bench/RUNBOOK_linux.md) |
 | `figures/`, `tables/` | Scripts for the figures and the LaTeX tables, from `results/` and the curated `tables/*.csv` |
 | `results/` | Benchmark timings, binned distribution aggregates, the comparison outcome matrix, concept coverage, test coverage |
@@ -70,4 +70,5 @@ code coverage, and provenance records.
 Histograms count one value per ICU stay. No published cell holds 1 to 9 stays, and counts are rounded to 10.
 Density curves are left blank where fewer than 10 stays lie nearby.
 `figures/safe_hist.py` is the only writer of aggregate files and enforces this. `make check` re-checks the
-aggregate files and scans every file in `results/` for local paths. Access to the full databases needs the providers' approval. The demos are open.
+aggregate files and scans every file in `results/` for local paths.
+Access to the full databases needs the providers' approval. The demos are open.
