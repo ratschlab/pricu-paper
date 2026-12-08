@@ -16,9 +16,9 @@ cleaning beyond the dictionary's valid range.
 
 Writes ``results/aggregates/<set>/<source>_hist.csv`` (histogram cells) and
 ``<source>_kde.csv`` (a KDE of the per-stay values on a fixed grid, fixed bandwidth
-per concept) through :mod:`figures.safe_hist` only. The number of stays with a value is the sum of a concept's cells; the cohort
-size is printed (rounded) but not written, so that no two independently rounded
-totals can be subtracted. Per-stay values stay in memory; nothing prints or logs
+per concept) through :mod:`figures.safe_hist` only. The number of stays with a value is
+the sum of a concept's cells. The cohort size is printed (rounded) but not written, so
+that no two independently rounded totals can be subtracted. Per-stay values stay in memory; nothing prints or logs
 them.
 
     python -m figures.make_aggregates --set demo
@@ -92,7 +92,7 @@ def write_source(source: str, cfg: dict) -> None:
         kde_rows += [{"concept": c, **row} for row in rows]
     del values
 
-    for kind in ("hist", "kde", "counts"):  # counts: files of an earlier layout
+    for kind in ("hist", "kde", "counts"):  # counts: no longer written, remove stale copies
         (out / f"{source}_{kind}.csv").unlink(missing_ok=True)
     safe_hist.write_tables({out / f"{source}_hist.csv": (HIST_COLUMNS, hist_rows),
                             out / f"{source}_kde.csv": (KDE_COLUMNS, kde_rows)}, k, r)

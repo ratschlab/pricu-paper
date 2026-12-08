@@ -103,7 +103,6 @@ def coverage_table(rows: list[dict]) -> str:
     lines = preamble() + [
         r"\begingroup\scriptsize\setlength{\tabcolsep}{3pt}",
         r"\begin{longtable}{lp{3.6cm}p{1.6cm}clccccc}",
-        # AI scaffold: caption to be rewritten by the author.
         r"\caption{Concepts of the pricu concept dictionary and the datasets that map them.}"
         r"\label{tab:concept-coverage}\\",
         r"\toprule", head, r"\midrule", r"\endfirsthead",
@@ -155,7 +154,6 @@ def coverage_summary_table(rows: list[dict]) -> str:
     lines = preamble() + [
         r"\begin{table*}[!tp]",
         r"\centering\footnotesize",
-        # AI scaffold: caption to be rewritten by the author.
         rf"\caption{{pricu concept dictionary: {len(rows)} concepts in {len(cats)} categories, "
         rf"{sum(rec.values())} of them recursive.}}",
         r"\label{tab:concept-summary}",
@@ -193,7 +191,6 @@ def datasets_table(rows: list[dict]) -> str:
     lines = preamble() + [
         r"\begin{table*}[!tp]",
         r"\centering\footnotesize",
-        # AI scaffold: caption to be rewritten by the author.
         r"\caption{Datasets supported by pricu, with the versions used for the validation.}",
         r"\label{tab:datasets}",
         r"\begin{tabular}{lllp{3.4cm}p{3.6cm}}",
@@ -228,7 +225,6 @@ def residuals_table(rows: list[dict]) -> str:
     lines = preamble() + [
         r"\begingroup\scriptsize\setlength{\tabcolsep}{3pt}",
         r"\begin{longtable}{p{4.6cm}p{2.6cm}p{2.0cm}p{3.6cm}p{2.2cm}}",
-        # AI scaffold: caption to be rewritten by the author.
         r"\caption{Differences between pricu and the ricu reference that remain after validation, "
         r"and how they were handled.}\label{tab:residuals}\\",
         r"\toprule", head, r"\midrule", r"\endfirsthead",

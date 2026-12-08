@@ -1,110 +1,76 @@
-# Runbook: the ricu vs pricu benchmark campaign on a Linux server
+# Runbook: the benchmark campaign on a Linux server
 
-For a coding agent on a Linux machine. Follow the steps in order; each one says what to check before you go on.
-At the end you hand back result files and a short report (section 8). The campaign itself (jobs, settings,
-measurement, limits, output schema) is described in [bench/README.md](README.md); read it once before you start.
-This runbook only adds what is needed to set it up on a new machine and run it cleanly.
+How to set up and run the ricu vs pricu benchmark on a new Linux machine. The campaign itself (jobs, settings,
+measurement, limits, output schema) is described in [bench/README.md](README.md).
 
-The first target is `pex5` (two-socket Intel Xeon, Ubuntu 24.04, shared group server); the notes for it are in
-the appendix. The reference run is `results/bench/m3ultra-256g/` (Apple M3 Ultra): open one of its files to see
-what a complete result looks like (the keys; the numbers are not needed for anything here).
+Raw and imported clinical data stay on the machine, under the data use agreements of each dataset. The campaign
+and the checks below write only timings, memory, row and column counts and statuses.
 
-## 1. Rules
+## Requirements
 
-1. **Data.** Never open, print, `head` or `cat` raw or imported clinical data (MIMIC-III, MIMIC-IV, eICU, HiRID,
-   AmsterdamUMCdb), never load it in an interactive session, never copy it off the machine. You may list file and
-   directory *names* and sizes (metadata) to check a layout. The campaign writes only aggregates (timings, memory,
-   row/column counts, statuses), and so do the checks below. If a log or error message shows data values, stop and
-   tell the user; do not quote it.
-2. **One heavy job at a time.** Imports and campaign jobs run one after another, never in parallel, and nothing else
-   heavy of yours runs meanwhile (no tests, no builds, no second campaign).
-3. **Commits.** Commit nothing except the result files `results/bench/<id>/<run-name>/*.json`, on a new branch of
-   ratschlab/pricu-paper. No code, config or doc changes; if something in the code needs fixing, report it instead.
-4. **Remotes.** Push only to ratschlab/pricu-paper. Never push to any other repository, never merge a PR.
-5. **No AI attribution.** No `Co-Authored-By` or similar trailers in commits, no "Generated with ..." lines in PR
-   bodies, issues or comments.
-6. **No root changes without the user.** Do not use `sudo` unless the user explicitly asks you to (governor: section 6, item 1).
+| Resource | Needed |
+|---|---|
+| CPU | at least 8 logical CPUs (after NUMA binding); the `default` setting uses 8 threads |
+| RAM | about 135 GB free while the largest job runs |
+| Memory cap | `limits.mem_limit_gb` in `config/bench.json` (180 GB), summed RSS of a job's process tree |
+| Disk, raw files | about 170 GB for the five sources, read only |
+| Disk, imports | about 60 GB pricu Parquet and 40 GB ricu fst, prepared once |
+| Disk, scratch | 60 GB free before each import job, 130 GB before the aumc import, 30 GB before any other job |
+| Disk, software | about 5 GB (R environment, venv, pricu tree) |
+| Time | several days for the campaign, plus several hours to prepare the imports |
 
-## 2. Prerequisites and sizing
+All data, scratch and software directories must be on a local disk (not NFS or tmpfs): interpreter and package
+start-up are inside the measurement. The campaign refuses a scratch directory on tmpfs and warns on a network
+file system.
 
-| Resource | Needed | Notes |
-|---|---|---|
-| CPU | at least 8 logical CPUs (after NUMA binding) | the `default` setting uses 8 threads |
-| RAM | about 135 GB free while the largest job runs; more is better | largest peaks on the Mac: ricu `aumc` import about 89 GB, pricu `hirid` import about 67 GB; a job is flagged `noisy` if, before it starts, less than 1.5 x its peak is available |
-| Memory cap | `limits.mem_limit_gb` in `config/bench.json`: 180 GB | summed RSS of the job's process tree; see below if the machine has less RAM |
-| Disk, raw files | about 170 GB for the five sources (hirid and aumc are most of it) | read only |
-| Disk, imports | about 60 GB pricu Parquet + about 40 GB ricu fst | prepared once (section 4) |
-| Disk, scratch | 60 GB free before each import job, 130 GB before the aumc import, 30 GB before any other job | checked by the campaign; a job without enough space is skipped (exit 3) |
-| Disk, software | about 5 GB (R env, venv, pricu tree) | local disk, not NFS: interpreter and package start-up is inside the measurement |
-| Time | the Mac needed about 15 h for four sources (about 17 h of measured job time with MIMIC-III); plan for 2 to 3 days on an older server | ricu imports took up to about 1.5 h each on the Mac; preparing the imports (section 4) takes several more hours |
+On a machine with less than about 200 GB of RAM, lower `limits.mem_limit_gb` to the RAM minus about 16 GB before
+the first job of a run (it cannot change within a run). A job over the cap is recorded as `killed_memory`. A cap
+above the physical RAM lets the kernel's OOM killer end the job first, which is recorded as `killed`.
 
-All data directories and the scratch directory must be on a local disk. The campaign refuses a scratch directory on
-tmpfs (RAM) and warns on a network file system.
+## Setup
 
-**Memory cap.** On a machine with less than about 200 GB of RAM, lower `limits.mem_limit_gb` in
-`config/bench.json` to the RAM minus about 16 GB *before the first job of the run* (it cannot change within a
-run), and say so in the report. Do not commit that change. A job that goes over the cap is killed and recorded
-with status `killed_memory` and its limit; tables show it as `> limit`. That is a result, not an error. A cap
-above the physical RAM is worse: the kernel's OOM killer then ends the job first, which is recorded as `killed`
-(retried once, then left as is).
+### Variables
 
-## 3. Setup
-
-### 3.1 Variables
-
-Pick the locations once and use them in every command below (put them in `~/pricu-bench.env` and `source` it in
-every new shell). All on local disks; check with `findmnt -T <dir> -o TARGET,FSTYPE,SOURCE` (the FSTYPE must not
-be `nfs*`, `tmpfs`, `cifs`).
+Put these in `~/pricu-bench.env` and `source` it in every shell:
 
 ```bash
-export WORK=$HOME/pricu-release                 # code: pricu-paper and the pricu release tree
+export WORK=$HOME/pricu-release                 # code: pricu-paper and the pricu tree
 export PAPER=$WORK/pricu-paper
-export PRICU_TREE=$WORK/pricu-tree              # pricu 0.1.0 (3.3)
-export RENV=$HOME/miniconda3/envs/pricu-cran063 # R environment (3.5); adjust to your conda location
+export PRICU_TREE=$WORK/pricu-tree              # pricu 0.1.0
+export RENV=$HOME/miniconda3/envs/pricu-cran063 # R environment
 export RAW=/path/to/raw                         # holds mimic/ miiv/ eicu/ hirid/ aumc/ with the raw files
-export DATA=/path/to/bench-data                 # $DATA/pricu/<source>, $DATA/ricu/<source> (section 4)
+export DATA=/path/to/bench-data                 # $DATA/pricu/<source>, $DATA/ricu/<source>
 export SCRATCH=/path/to/bench-scratch           # campaign scratch: import jobs, logs, locks
 export PY=$PAPER/.venv/bin/python
-export BENCH_ID=pex5                            # machine label (section 5)
-export RUN=final                                # run name (section 5)
+export BENCH_ID=<machine>                       # machine label, directory under results/bench/
+export RUN=final                                # run name
 unset POLARS_MAX_THREADS                        # the campaign sets it per job
 ```
 
-### 3.2 pricu-paper
+Check each location with `findmnt -T <dir> -o TARGET,FSTYPE,SOURCE`: the FSTYPE must not be `nfs*`, `tmpfs` or
+`cifs`.
+
+### Code
 
 ```bash
-git clone git@github.com:ratschlab/pricu-paper.git $PAPER   # or: git -C $PAPER fetch && git -C $PAPER switch main && git -C $PAPER pull --ff-only
-git -C $PAPER log --oneline -1
-git -C $PAPER status --short                                 # must be empty
+git clone https://github.com/ratschlab/pricu-paper.git $PAPER
+git clone https://github.com/ratschlab/pricu.git $PRICU_TREE && git -C $PRICU_TREE checkout <tag>
 ```
 
-Check: the checkout is `main` at or after `c37614b` (contains the symlink fix of PR #6 and the psutil pin). Do not
-pull or change the checkout while a run is in progress.
-
-### 3.3 pricu 0.1.0
-
-The benchmark measures pricu 0.1.0. Until it is tagged, it is the release tree from the release build, which is not
-in any repository yet:
-
-- **Before the tag:** the user copies the release tree to the machine, e.g. from the build machine
-  `rsync -a --delete --exclude .git/ --exclude __pycache__/ --exclude htmlcov/ --exclude '*.egg-info/'
-  <release tree>/ <host>:<$PRICU_TREE>/`. If `$PRICU_TREE` does not exist, stop and ask the user for it.
-- **After the tag:** `git clone git@github.com:ratschlab/pricu.git $PRICU_TREE && git -C $PRICU_TREE checkout <tag>`.
-
-A copied tree has no git history, so the results record `pricu.commit` as null (as the Mac run did); a checkout
-of the tag records the commit.
-
-Check:
+A pricu 0.1.0 release tree copied to `$PRICU_TREE` works as well. It has no git history, so the results record
+`pricu.commit` as null. Check:
 
 ```bash
-grep -m1 __version__ $PRICU_TREE/src/pricu/__init__.py                      # 0.1.0
-ls $PRICU_TREE/benchmarks                 # compare.py machine.py measure.py run.py stages.py workloads.json
+grep -m1 __version__ $PRICU_TREE/src/pricu/__init__.py      # 0.1.0
+ls $PRICU_TREE/benchmarks                                    # compare.py machine.py measure.py run.py stages.py workloads.json
 ls $PRICU_TREE/tests/comparison/r_scripts/source_overrides   # aumc.R eicu.R hirid.R miiv.R mimic.R (+ demos)
 ```
 
-### 3.4 Python environment
+Do not change the checkouts while a run is in progress.
 
-Python 3.11 (the Mac run used 3.11.14). With [uv](https://docs.astral.sh/uv/) (no root needed):
+### Python environment
+
+Python 3.11, here with [uv](https://docs.astral.sh/uv/):
 
 ```bash
 cd $PAPER
@@ -112,23 +78,17 @@ uv venv .venv --python 3.11
 uv pip install --python .venv/bin/python -r env/requirements.txt -e $PRICU_TREE
 ```
 
-Without uv, any Python 3.11 works the same way (`python3.11 -m venv .venv`, then
-`.venv/bin/pip install -r env/requirements.txt -e $PRICU_TREE`); a conda env with `python=3.11` can provide
-the interpreter. One venv serves both the campaign runner and the pricu stages.
+`python3.11 -m venv .venv` and `pip install` work the same way. One venv serves the campaign runner and the pricu
+stages.
 
-### 3.5 R environment and ricu 0.6.3
+### R environment and ricu 0.6.3
 
-The R side is R 4.3.3 from conda-forge with the package versions of the Mac run (`env/r-environment.yml`), plus
-CRAN ricu 0.6.3, which is not on conda-forge. If there is no conda, install Miniforge in your home first
-(`curl -fsSLO https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-Linux-x86_64.sh &&
-bash Miniforge3-Linux-x86_64.sh -b -p $HOME/miniforge3`, then use `$HOME/miniforge3/bin/conda` below and set
-`RENV=$HOME/miniforge3/envs/pricu-cran063`).
+R 4.3.3 from conda-forge (`env/r-environment.yml`), plus CRAN ricu 0.6.3, which is not on conda-forge:
 
 ```bash
-CONDA=$HOME/miniconda3/bin/conda            # or $HOME/miniforge3/bin/conda; mamba works the same way
+CONDA=$HOME/miniconda3/bin/conda            # or Miniforge; mamba works the same way
 $CONDA env create -f $PAPER/env/r-environment.yml -p $RENV
 
-# ricu 0.6.3 from CRAN (pure R, no compiler needed), checked against its SHA-256
 mkdir -p $SCRATCH && cd $(mktemp -d -p $SCRATCH)
 curl -fsSLO https://cran.r-project.org/src/contrib/Archive/ricu/ricu_0.6.3.tar.gz \
   || curl -fsSLO https://cran.r-project.org/src/contrib/ricu_0.6.3.tar.gz
@@ -136,10 +96,9 @@ echo "c2fb9a467f05c1c0bb39a1edcea2c02d399a837b7a750d720136bcb115b2ca23  ricu_0.6
 $RENV/bin/R CMD INSTALL ricu_0.6.3.tar.gz
 ```
 
-Use a new environment. Do not reuse an older ricu environment (`ricu` 0.6.0 and other versions are refused by the
-campaign).
+Use a new environment. The campaign refuses any ricu version other than 0.6.3.
 
-### 3.6 Verify
+### Verify
 
 ```bash
 cd $PAPER
@@ -148,14 +107,12 @@ $PY -c "import sys, pricu, polars, pyarrow, psutil; print(sys.version.split()[0]
 $RENV/bin/Rscript --vanilla bench/r/probe.R session
 # expect JSON with "r":"4.3.3", ricu 0.6.3, data.table 1.17.8, fst 0.9.8, fstcore 0.10.0, readr 2.1.5,
 # vroom 1.6.5, jsonlite 2.0.0, prt 0.2.1, backports 1.5.0, "openmp":{"datatable":true,"fst":true}
-make check PYTHON=$PY      # all tests pass
+make check PYTHON=$PY
 ```
 
-Stop and fix anything that differs before going on.
+## Data
 
-## 4. Data
-
-### 4.1 Raw files
+### Raw files
 
 | source | dataset | version |
 |---|---|---|
@@ -165,12 +122,9 @@ Stop and fix anything that differs before going on.
 | `hirid` | HiRID | 1.1.1 |
 | `aumc` | AmsterdamUMCdb | 1.0.2 |
 
-(`config/bench.json`, `source_versions`). `$RAW/<source>/` holds the files as distributed (the layout
-`pricu download` produces; MIMIC-IV with `hosp/` and `icu/`, HiRID with `observation_tables/` and
-`pharma_records/`). Symlinked directories are fine. Do not write anything into `$RAW`. If you do not know where
-the raw files are on this machine, ask the user; do not search the disks for them.
-
-Check the layout against pricu's source config without reading any data (file names only):
+`$RAW/<source>/` holds the files as distributed, in the layout `pricu download` produces (MIMIC-IV with `hosp/`
+and `icu/`, HiRID with `observation_tables/` and `pharma_records/`). Symlinked directories are fine. Nothing is
+written into `$RAW`. Compare the layout with pricu's source configuration (file names only):
 
 ```bash
 for s in mimic miiv eicu hirid aumc; do
@@ -179,14 +133,12 @@ for s in mimic miiv eicu hirid aumc; do
 done
 ```
 
-### 4.2 Why the imports are prepared separately
+### Imports
 
-The campaign's `import` jobs import from `$RAW` into `$SCRATCH/jobs/<job>/` and delete the result after counting it,
-so they leave nothing behind. The `load_*` and `grid` jobs read existing imports from `<pricu>/<source>/` and
-`<ricu>/<source>/` of the paths file. Prepare both once, with the same pricu and ricu versions as the benchmark,
-one at a time, before the campaign. Temporary files go to `$SCRATCH/tmp` (on pex5 `/tmp` is RAM).
+The campaign's `import` jobs delete their output after counting it. The `load_*` and `grid` jobs read imports
+prepared once beforehand, with the same pricu and ricu versions. Prepare them one at a time, inside tmux.
 
-### 4.3 pricu imports (Parquet)
+pricu (Parquet):
 
 ```bash
 mkdir -p $DATA/pricu $SCRATCH/tmp
@@ -197,13 +149,10 @@ for s in mimic eicu miiv hirid aumc; do
 done
 ```
 
-`link-raw` symlinks the raw files into `$DATA/pricu/<source>/` (it fails if that directory already exists; remove
-an unfinished one first), and the importer writes the Parquet files next to the links.
+`link-raw` fails if `$DATA/pricu/<source>/` already exists. Remove an unfinished one first.
 
-### 4.4 ricu imports (fst)
-
-The raw tree is mirrored with real directories and file links (the campaign's own `mirror_raw`), so ricu writes
-only into `$DATA/ricu`. Import is stock ricu, as in the campaign.
+ricu (fst, stock ricu as in the campaign). The raw tree is mirrored with real directories and file links, so ricu
+writes only into `$DATA/ricu`:
 
 ```bash
 cd $PAPER
@@ -215,27 +164,12 @@ for s in mimic eicu miiv hirid aumc; do
 done
 ```
 
-Both loops run for hours (ricu imports up to about 1.5 h per source on the Mac, longer on an older CPU): run them
-inside tmux (section 6, item 5), one loop after the other. Check: for every source, pricu `tables` > 0 and ricu
-`tables == expected_tables`. Put only these counts in the
-report, nothing else from the data.
+Check: pricu `tables` > 0 and ricu `tables == expected_tables` for every source.
 
-## 5. Config
+## Paths file
 
-Write `config/bench_paths.local.json` (git-ignored; template `config/bench_paths.example.json`). Use absolute
+Write `config/bench_paths.local.json` (git-ignored, template `config/bench_paths.example.json`) with absolute
 paths:
-
-| field | value |
-|---|---|
-| `python` | `$PY`, the venv Python with pricu (runs the pricu stages) |
-| `rscript` | `$RENV/bin/Rscript` (called by absolute path, not through `conda run`) |
-| `pricu_benchmarks` | `$PRICU_TREE/benchmarks` (later: `external/pricu/benchmarks` at the tag) |
-| `ricu_r_scripts` | `$PRICU_TREE/tests/comparison/r_scripts` (ricu patches and source wrappers) |
-| `scratch` | `$SCRATCH` (local disk; job directories, logs, run locks) |
-| `lane_lock` | `null`, unless the user names a lock directory shared with other pricu jobs on this machine |
-| `sources.<s>.raw` | `$RAW` (the *parent* of `<s>/`) |
-| `sources.<s>.pricu` | `$DATA/pricu` |
-| `sources.<s>.ricu` | `$DATA/ricu` |
 
 ```bash
 cd $PAPER
@@ -250,49 +184,31 @@ cfg = {"python": e["PY"], "rscript": f"{e['RENV']}/bin/Rscript",
        "scratch": e["SCRATCH"], "lane_lock": None, "sources": src}
 open("config/bench_paths.local.json", "w").write(json.dumps(cfg, indent=2) + "\n")
 EOF
-git status --short     # still empty (the file is ignored)
 ```
 
-- **`BENCH_ID`** is the machine label written into every result (`--id`); it is the directory name under
-  `results/bench/`. Use `pex5` on pex5. No host name, user name or path is stored otherwise.
-- **`RUN`** is the run name (`--run-name`, directory under `results/bench/$BENCH_ID/`). Use `final` for the
-  paper's run (as on the Mac), unless the user says otherwise. Always pass it explicitly: the default is the UTC date, which changes overnight.
-- **`lane_lock`**: with a directory set, each job takes it (`mkdir`) and waits while another process holds it, so the
-  campaign can share the machine with other pricu jobs that use the same lock. `--no-lock` ignores it.
+`raw`, `pricu` and `ricu` are the parents of `<source>/`. `rscript` is called by absolute path, not through
+`conda run`. Set `lane_lock` to a directory only if other pricu jobs on the machine share that lock.
 
-## 6. Linux hygiene for clean timings
+## Machine settings
 
-Do these checks before each source and record the answers for the report. The machine record (CPU, RAM, NUMA,
-governor, CPU and memory binding, storage, load before and after) is written into every result file
-automatically; you only have to make the conditions as good as the machine allows.
+The machine record (CPU, RAM, NUMA, governor, binding, storage, load) is written into every result file. Before
+each source:
 
-1. **CPU governor.** `cat /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor | sort | uniq -c`. `performance`
-   is best. Changing it needs root (`sudo cpupower frequency-set -g performance`): ask the user, do not do it
-   yourself. If it stays as it is, that is fine; it is recorded (`settings.cpu_governor`).
-2. **Other load.** `uptime`, `top -b -n 1 | head -20`, `free -g`. A job is flagged `noisy` if, in the second before
-   it starts, more than 10 % of the CPUs it may use are busy, or less than 1.5 x its peak memory is available. Noisy
-   runs are kept and reported, not rerun. If the machine is busy (load well above 10 % of the cores), wait or ask
-   the user before you start a source. Never stop other people's processes.
-3. **NUMA.** On a multi-socket machine (`lscpu | grep -i numa`), run the whole campaign bound to one node so that
-   threads and memory stay local:
-   `numactl --cpunodebind=0 --preferred=0 <command>`. `--preferred` keeps memory on node 0 but falls back to the
-   other node instead of failing when node 0 is full (on a shared server, `--membind=0` could get a job OOM-killed).
-   Use the same binding for every invocation of a run; the binding is recorded (`settings.numactl`,
-   `cpus_allowed_list`, `mems_allowed_list`), and with it the busy-CPU check counts only the node's CPUs.
-4. **Page cache.** Keep the configured policy (`warm`: the inputs of a source and tool are read once before its
-   first job). Do not pass `--no-warm`, do not drop caches.
-5. **Detach.** Run the campaign inside `tmux` (or `screen`, or `nohup`), so that a lost connection does not stop it
-   (the campaign stops on SIGHUP and SIGTERM). Keep a log with `tee`.
-6. **Environment.** No `POLARS_MAX_THREADS`, `OMP_NUM_THREADS`, `OMP_THREAD_LIMIT` or `R_DATATABLE_NUM_THREADS*`
-   in your shell (`env | grep -E 'POLARS|OMP|THREAD'` prints nothing). The campaign sets the thread variables per
-   job.
+- **CPU governor:** `performance` if possible (`cpupower frequency-set -g performance`, needs root). The setting
+  is recorded either way.
+- **Load:** check `uptime` and `free -g`. Wait if the machine is busy.
+- **NUMA:** on a multi-socket machine, bind the whole run to one node with
+  `numactl --cpunodebind=0 --preferred=0 <command>`. Use the same binding for every invocation of a run.
+- **Page cache:** keep the configured `warm` policy. Do not pass `--no-warm` and do not drop caches.
+- **Detach:** run inside `tmux` or `screen`. The campaign stops on SIGHUP and SIGTERM.
+- **Environment:** `env | grep -E 'POLARS|OMP|THREAD'` prints nothing. The campaign sets the thread variables
+  per job.
 
-## 7. Run
+## Run
 
-Run the campaign script directly, as on the Mac. `make bench BENCH_ID=... RUN_NAME=... SOURCES=...` is equivalent
-(it unsets the Makefile's `POLARS_MAX_THREADS` for the runner, so the record matches the Mac run).
+`make bench BENCH_ID=... RUN_NAME=... SOURCES=...` is equivalent to calling the script directly.
 
-### 7.1 Dry run
+Dry run (checks the config, the paths file and the raw directories):
 
 ```bash
 cd $PAPER
@@ -300,13 +216,8 @@ $PY bench/run_campaign.py --id $BENCH_ID --run-name $RUN --dry-run | tail -3
 # expect "327 of 327 to run -> .../results/bench/<id>/<run>"   (mimic 66, miiv 66, eicu 63, hirid 66, aumc 66)
 ```
 
-The dry run checks the config, the paths file and the raw directories. It does not check the R environment or the
-imports; the smoke run does.
-
-### 7.2 Smoke run
-
-Three short jobs on full MIMIC-III (`load_hr`, pricu, patched ricu, stock ricu; one repeat), written to
-`$SCRATCH/smoke/` instead of `results/`:
+Smoke run (one `load_hr` job per tool and variant on MIMIC-III, written to `$SCRATCH/smoke/`). It also checks
+ricu 0.6.3, the harness patches, the thread settings and both imports:
 
 ```bash
 numactl --cpunodebind=0 --preferred=0 \
@@ -314,57 +225,43 @@ numactl --cpunodebind=0 --preferred=0 \
     --workloads load_hr --settings default --max-repeats 1
 ```
 
-Check: three lines `mimic ... load_hr t8 w1 #0: ok ...` on stderr, exit status 0. This also checks ricu 0.6.3,
-the harness patches (`patched` vs `stock`), the thread settings and both imports of `mimic`. Leave the smoke
-directory alone; it is not part of the results.
-
-### 7.3 Full campaign, one source at a time
-
-Same `$RUN` for all sources; one invocation per source lets you check each (8.1) and the machine load (6) before
-the next. The smaller sources go first.
-
-Order: `mimic`, `eicu`, `miiv`, `hirid`, `aumc`. For each source, inside tmux (`tmux new -s pricu-bench`, later
-`tmux attach -t pricu-bench`):
+Full campaign, one source at a time in the order `mimic`, `eicu`, `miiv`, `hirid`, `aumc`, same `$RUN` for all:
 
 ```bash
 source ~/pricu-bench.env && cd $PAPER
 numactl --cpunodebind=0 --preferred=0 \
   $PY bench/run_campaign.py --id $BENCH_ID --run-name $RUN --sources mimic 2>&1 | tee -a $SCRATCH/campaign_$RUN.log
-echo "campaign exit ${PIPESTATUS[0]}"
 ```
 
-Each finished job prints one line (`source tool [variant] workload tN wM #repeat: status wall s GB [noisy]`).
-Per-job stderr goes to `$SCRATCH/logs/$BENCH_ID/$RUN/<job>.log`. The result files
+Each finished job prints one line. Per-job stderr goes to `$SCRATCH/logs/$BENCH_ID/$RUN/`. The result files
 `results/bench/$BENCH_ID/$RUN/<tool>_<source>.json` are rewritten after every job.
 
-### 7.4 Resume, exit statuses, job statuses
+### Resume and exit status
 
-- **Resume:** run the same command again with the same `--id` and `--run-name`; finished jobs are skipped. The
-  campaign refuses to continue a run if the pricu version, the R packages, the harness, the R stage scripts, the
-  measurement code, the limits, the page-cache policy or the hardware differ (start a new `--run-name` only if the
-  user agrees). It does not check the NUMA binding: keep it the same yourself.
-- **Exit 0:** all jobs of this invocation are done; the last stdout line is the result directory.
-- **Exit 3:** at least one job was skipped because the scratch disk had too little free space (the jobs are
-  listed). Free space (only your own files: e.g. leftover `$SCRATCH/jobs/`, `$SCRATCH/tmp/`), then resume.
-- **Exit 1 with a message:** a check failed before or between jobs (paths, versions, locks); see section 9.
-- **Exit 129 / 143:** stopped by SIGHUP / SIGTERM; resume.
+Running the same command again resumes the run. The campaign refuses to continue if the pricu version, the R
+packages, the harness, the stage scripts, the measurement code, the limits, the page-cache policy or the hardware
+differ. It does not check the NUMA binding.
 
-| job status | meaning | what to do |
-|---|---|---|
-| `ok` | finished, output checked | nothing |
-| `timeout` | over the time limit (12 h import, 4 h load, 8 h grid) | nothing; a result (`> limit`) |
-| `killed_memory` | over the memory cap | nothing; a result (`> limit`); report it |
-| `killed` | killed from outside (OOM killer, someone else) | rerun once automatically; if still `killed`, report it |
-| `error` | non-zero exit, or the output check failed (`detail.check_failed`: `threads`, `variant`, `count`, `tables`; or `detail.error` and `detail.where`, the exception class and function) | find the cause (section 9), fix the environment (not the code), then resume with `--retry-errors` |
+| exit | meaning |
+|---|---|
+| 0 | all jobs of this invocation done; the last stdout line is the result directory |
+| 1 | a check failed before or between jobs (paths, versions, locks) |
+| 3 | a job was skipped for lack of scratch space; free space, then resume |
+| 129, 143 | stopped by SIGHUP or SIGTERM; resume |
 
-`--retry-errors` reruns only errors of earlier sessions; the earlier records move to `retried_runs`. Do not use it
-for `timeout` or `killed_memory`; those are final.
+| job status | meaning |
+|---|---|
+| `ok` | finished, output checked |
+| `timeout`, `killed_memory` | over the time limit or the memory cap; final, shown as `> limit` |
+| `killed` | killed from outside; rerun once automatically |
+| `error` | non-zero exit, or the output check failed (`detail.check_failed`: `threads`, `variant`, `count`, `tables`) |
 
-### 7.5 The ricu comparison (not part of the campaign)
+After fixing the environment behind an `error`, resume with `--retry-errors`.
 
-The same setup (pricu tree, R environment, raw files, paths file) also runs pricu's comparison with ricu
-(README, "The ricu comparison"). Run it only if the user asks, after the campaign has finished, one source at a
-time and inside tmux:
+## The ricu comparison
+
+The same setup runs pricu's comparison with ricu (README, "How the numbers are made"). Run it after the
+campaign, one source at a time:
 
 ```bash
 cd $PAPER
@@ -372,159 +269,18 @@ make comparison SET=full SOURCES=mimic PYTHON=$PY COMPARISON_ARGS=--dry-run   # 
 make comparison SET=full SOURCES=mimic PYTHON=$PY 2>&1 | tee -a $SCRATCH/comparison_full.log
 ```
 
-It takes the tree from `ricu_r_scripts` and the raw files from `sources.<s>.raw`, and writes JUnit XML and logs to
-`$SCRATCH/comparison/runs/full/`, its cache to `$SCRATCH/comparison/cache/` (both imports again, so plan the disk
-space for it). Do not commit any of it. Hand back only the outcome counts it prints; leave out `PARITY=1` unless
-the user asks for it (it rewrites `results/parity/parity_matrix.csv`).
+JUnit XML and logs go to `$SCRATCH/comparison/runs/full/`, the harness cache (both imports again) to
+`$SCRATCH/comparison/cache/`. `PARITY=1` rewrites `results/parity/parity_matrix.csv`.
 
-## 8. Validate and hand back
-
-### 8.1 Checks
+## Checks
 
 ```bash
 cd $PAPER
 $PY bench/run_campaign.py --id $BENCH_ID --run-name $RUN --dry-run | tail -1   # "0 of 327 to run"
-ls results/bench/$BENCH_ID/$RUN/                                               # 10 files: {pricu,ricu}_{mimic,miiv,eicu,hirid,aumc}.json
-$PY - results/bench/$BENCH_ID/$RUN <<'EOF'
-import collections, json, pathlib, sys
-run = pathlib.Path(sys.argv[1])
-machine = None
-for f in sorted(run.glob("*.json")):
-    r = json.loads(f.read_text())
-    runs = r["runs"]
-    st = dict(collections.Counter(x["status"] for x in runs))
-    print(f"{f.name}: {len(runs)} runs {st} noisy={sum(x['noisy'] for x in runs)} "
-          f"retried={len(r['retried_runs'])} sessions={len(r['sessions'])}")
-    for x in runs:
-        if x["status"] != "ok":
-            d = x["detail"]
-            print("   ", x["workload"], x["setting"], x["variant"], "r", x["repeat"], x["status"],
-                  {k: d.get(k) for k in ("check_failed", "error", "where") if d.get(k)})
-    machine = machine or (r["machine"], r["settings"], r.get("deps"), r["pricu"])
-m, s, deps, pricu = machine
-hw, os_ = m["hardware"], m["os"]
-print("hardware:", {k: hw[k] for k in ("model", "cpu_model", "sockets", "physical_cores",
-      "logical_cpus", "smt", "max_mhz", "numa_nodes", "ram_bytes")})
-print("os:", os_["version"], os_["kernel"], os_["arch"])
-print("storage:", {k: (v["fs_type"], v["network"], v["ssd"]) for k, v in m["storage"].items()})
-print("speed settings:", {k: s.get(k) for k in ("page_cache", "mem_limit_bytes", "polars_max_threads_env",
-      "cpu_governor", "cpus_allowed_list", "mems_allowed_list", "numactl")})
-print("pricu:", pricu)
-print("null hardware/os fields:", [k for k, v in {**hw, **os_}.items() if v is None])
-EOF
-make check PYTHON=$PY      # includes the scan of every file under results/ (no local paths, no small cells)
-```
-
-Expected: 327 runs in total (pricu 36 per source, 33 for eicu; ricu 30 per source); the Linux fields filled
-(`cpu_model`, `sockets`, `numa_nodes`, `cpu_governor`, `cpus_allowed_list`, `numactl` when bound; `model` and
-`firmware` may be null if DMI is not readable); storage not `nfs`/`tmpfs`; `pricu.version` 0.1.0.
-
-### 8.2 Medians (for the report)
-
-`tables/make_tables.py` writes into `out/` by default, which is tracked; write to scratch instead:
-
-```bash
+ls results/bench/$BENCH_ID/$RUN/              # {pricu,ricu}_{mimic,miiv,eicu,hirid,aumc}.json
+make check PYTHON=$PY                         # includes the scan of every file under results/
 $PY -m tables.make_tables --run results/bench/$BENCH_ID/$RUN --out-dir $SCRATCH/report
-$PY - $SCRATCH/report/bench_summary.csv <<'EOF'
-import csv, sys
-cell = {}
-for r in csv.DictReader(open(sys.argv[1])):
-    tool = r["tool"] + (f" {r['variant']}" if r["variant"] else "")
-    v = f"{r['wall_s_median']} s / {r['peak_rss_gb_median']} GB"
-    if r["lower_bound"] not in ("", "0"):
-        v = "> " + v
-    cell.setdefault((r["source"], r["workload"], r["setting"]), {})[tool] = v
-tools = ["pricu", "ricu patched", "ricu stock"]
-print("| source | workload | setting | " + " | ".join(tools) + " |")
-print("|---|---|---|" + "---|" * len(tools))
-for (s, w, st), c in sorted(cell.items()):
-    print(f"| {s} | {w} | {st} | " + " | ".join(c.get(t, "") for t in tools) + " |")
-EOF
 ```
 
-### 8.3 Commit and PR
-
-```bash
-cd $PAPER
-git switch -c results/$BENCH_ID-$RUN
-git add results/bench/$BENCH_ID/$RUN/*.json
-git status --short          # only these files staged; nothing else modified
-git commit -m "Benchmark results: $BENCH_ID, run $RUN"
-git push -u origin results/$BENCH_ID-$RUN
-gh pr create -R ratschlab/pricu-paper --base main --head results/$BENCH_ID-$RUN \
-  --title "Benchmark results: $BENCH_ID, run $RUN" --body-file $SCRATCH/report.md
-```
-
-Do not merge. If you cannot push, stop after the commit and tell the user where the files are
-(`results/bench/$BENCH_ID/$RUN/`).
-
-### 8.4 Report
-
-Write `$SCRATCH/report.md` (PR body) and send the same text back as your final message:
-
-```markdown
-## Benchmark run <BENCH_ID> / <RUN>
-
-Machine: <cpu_model>, <sockets> sockets, <physical_cores> cores / <logical_cpus> threads, <numa_nodes> NUMA nodes,
-<RAM GB> GB; <os version>, kernel <kernel>. Governor: <governor>. Binding: <numactl command or none>.
-Storage (fs type, SSD): raw <..>, data <..>, scratch <..>. Memory cap: <GB> (changed from 180? why).
-Versions: pricu <version> (<commit or release tree>), Python <..>, polars <..>; R <..>, ricu <..>, data.table <..>,
-fst <..>. pricu-paper commit <sha>.
-
-Prepared imports: pricu tables per source <..>; ricu tables / expected per source <..>.
-
-| file | runs | statuses | noisy | retried |
-|---|---|---|---|---|
-| pricu_mimic.json | .. | ok .. | .. | .. |
-| ... | | | | |
-
-Over a limit (timeout / killed_memory): <none, or job list with limit>
-Errors: <none, or job list with check_failed / error class and what was done>
-Sessions: <invocations, interruptions, resumes, exit-3 skips>
-Machine load: <busy or quiet; other users' jobs; anything unusual>
-
-<medians table from 8.2>
-
-Notes: <deviations from this runbook, open problems>
-```
-
-No data values, no paths outside the repository, no host names other than the `BENCH_ID`.
-
-## 9. Troubleshooting
-
-| symptom | cause | fix |
-|---|---|---|
-| `no raw files for miiv` at the first ricu miiv import | checkout before PR #6: symlinked raw directories (MIMIC-IV `hosp/`, `icu/`) were not followed | fixed on `main` since `6518d7b`; update the checkout (between runs, not during one) |
-| `ModuleNotFoundError: No module named 'psutil'` at the first job | venv without psutil (needed for the memory cap) | `uv pip install --python $PY -r env/requirements.txt` |
-| `ricu 0.6.0 found, 0.6.3 expected` (or another version) at the first ricu job | `rscript` points at an older R environment | build the environment of 3.5 and point `rscript` at it |
-| ricu jobs `error` with `check_failed: ["threads"]` | data.table, fst or readr report other thread counts than the job asked for: no OpenMP (`probe.R session` shows `"openmp":{"datatable":false}`), `OMP_THREAD_LIMIT` or a thread variable in the environment, or fewer than 8 CPUs in the affinity mask | compare `detail.threads_set` / `threads_after` with the job; fix the environment (R env from 3.5, clean variables, binding to a node with at least 8 CPUs), then resume with `--retry-errors` |
-| pricu jobs `error` with `check_failed: ["threads"]` | the Polars thread pool differs from `POLARS_MAX_THREADS` | check the affinity mask (`taskset -p $$`, at least 8 CPUs) |
-| `check_failed: ["variant"]` | the harness wrapper did not activate the patches, or a stock run reported patches | check `ricu_r_scripts` points at the release tree's `tests/comparison/r_scripts` |
-| import `error` with `count` or `tables` | the import output could not be counted, or ricu wrote fewer tables than it has raw files for | check the raw layout (4.1) and the job log in `$SCRATCH/logs/` (exception class only; do not quote data) |
-| `error` on every load/grid job of a source with `FileNotFoundError` or similar in `detail.error` | the prepared import is missing or incomplete | redo 4.3 or 4.4 for that source, then `--retry-errors` |
-| `<file>: <x> differs from the earlier session` | versions or limits changed in the middle of a run | restore the previous state, or start a new `--run-name` with the user's agreement |
-| `another campaign is writing ...` | a second invocation for the same run (or a stale one still running) | `ps -ef | grep run_campaign`; never run two at once |
-| `scratch dir is on tmpfs (RAM)` / warning about a network file system | scratch on `/tmp` or NFS | move `scratch` to a local disk |
-| `no <raw>/<source> directory` | `raw` in the paths file is not the parent of `<source>/` | fix the paths file |
-| `make check` fails in `test_no_local_paths` | a path got into a result file | do not commit; report it |
-
-## Appendix: pex5
-
-Checked read-only on 2026-12-02; re-check, things change on a shared server.
-
-- 2 x Intel Xeon E5-2640 v4 (Broadwell, 2.4 GHz, turbo 3.4 GHz), 20 cores / 40 threads, 2 NUMA nodes (node 0:
-  CPUs 0-9 and 20-29), 503 GB RAM, SATA SSDs. Ubuntu 24.04.5 LTS, kernel 6.8. Bound to node 0, the campaign has
-  20 logical CPUs, so a job is `noisy` when more than 2 of them are busy.
-- Shared group server: other users' jobs were running (load average about 4, a large part of the RAM in use, but
-  more than 300 GB available). The 180 GB memory cap can stay. Expect noisy runs; check load before each source.
-- Governor `ondemand` (driver `intel_cpufreq`), turbo on; changing it needs sudo (ask the user).
-- `/tmp` is tmpfs (RAM): always set `TMPDIR` to a disk directory for the import preparation; never put `scratch`
-  there. The home directory was on the local root disk, which had little free space (about 30 GB): enough for the
-  code and environments, not for data. The large local volumes are under `/mnt` and `/raid0` (one had about 590 GB
-  free); put `$DATA` and `$SCRATCH` on one with at least 300 GB free (450 GB if the raw files are copied there too).
-- No R and no conda on `PATH`; a Miniconda (conda 25.5) is in the home directory, with conda-forge configured.
-  An older environment there has ricu 0.6.0: do not use it; create `pricu-cran063` from `env/r-environment.yml`.
-- Python: system 3.12; uv is installed in `~/.local/bin` (not on `PATH` in non-interactive shells) and already has
-  CPython 3.11.14, the version of the Mac run.
-- `numactl`, `numastat`, `tmux`, `screen`, `git`, `gh` (logged in, ssh) are installed.
-- Not checked: where the raw files are on pex5 (ask the user), whether the pricu release tree is there (3.3).
+The run holds 327 jobs: pricu 36 per source (33 for eicu), ricu 30 per source. `make_tables` writes to the tracked
+`out/` by default. `--out-dir` keeps the tables of a new run apart.

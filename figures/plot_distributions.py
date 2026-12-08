@@ -167,7 +167,7 @@ def plot_by_source(found: dict, cfg: dict, path: Path) -> None:
     Figure 1B; the bin widths are in that caption."""
     concepts = cfg["concepts"]
     sources = [(s, d) for hists in found.values() for s, d in hists.items()]
-    # printed no taller than the earlier layout, so the supplement float keeps its page
+    # height chosen so the supplement float fits on one page
     fig = plt.figure(figsize=(style.DOUBLE_COLUMN_IN, 1.3 * len(concepts)), layout="constrained")
     grid = fig.add_gridspec(2 * len(concepts), len(sources), height_ratios=[1, 0.01] * len(concepts))
     for i, (concept, ccfg) in enumerate(concepts.items()):

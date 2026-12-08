@@ -137,7 +137,6 @@ def bench_table(run: br.Run, metric: str) -> str:
     head = [
         r"\begin{table*}[p]",
         r"\centering\footnotesize",
-        # AI scaffold: caption to be rewritten by the author.
         rf"\caption{{{br.caption_title(run.machine, what)} per stage, ricu vs pricu. "
         rf"{tex(br.machine_short(run.machine))}. "
         rf"{reps}}}",
@@ -284,7 +283,6 @@ def machine_table(run: br.Run) -> str:
     lines = [
         r"\begin{table*}[!tp]",
         r"\centering\footnotesize",
-        # AI scaffold: caption to be rewritten by the author.
         rf"\caption{{{br.caption_title(run.machine, 'Machine and software of the benchmark run')} "
         rf"({tex(br.machine_short(run.machine))}).}}",
         r"\label{tab:bench-machine}",
@@ -307,7 +305,6 @@ def machine_pair_table(left: br.Run, right: br.Run, right_suffix: str = "_linux"
         return [
             r"\begin{minipage}[t]{0.485\textwidth}",
             r"\centering\footnotesize",
-            # AI scaffold: caption to be rewritten by the author.
             rf"\caption{{{br.caption_title(run.machine, 'Machine and software of the benchmark run')} "
             rf"({tex(br.machine_short(run.machine))}).}}",
             rf"\label{{{label}}}",
@@ -361,7 +358,6 @@ def parity_table(path: Path = PARITY_FILE) -> str | None:
     lines = [
         r"\begin{table*}[!tp]",
         r"\centering\footnotesize",
-        # AI scaffold: caption to be rewritten by the author.
         r"\caption{ricu vs pricu parity: concepts per dataset by outcome.}",
         r"\label{tab:parity}",
         r"\begin{tabular}{l" + "r" * len(outcomes) + "}",

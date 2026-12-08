@@ -194,7 +194,7 @@ def find_run(run: Path | list[Path] | None = None, base: Path = BENCH) -> list[P
 
 def _hardware_key(machine: dict) -> tuple:
     hw = dict(machine.get("hardware") or {})
-    if hw.get("ram_bytes"):  # identical virtual machines report a few KB more or less
+    if hw.get("ram_bytes"):  # identical virtual machines can report slightly different RAM
         hw["ram_bytes"] = round(hw["ram_bytes"] / 2**30)
     return (
         machine.get("id"),
@@ -234,10 +234,8 @@ def load_run(
 
     *first_repeat_per_run*: keep only the first repeat (lowest ``repeat`` index, see
     first_repeats) of each cell in each run directory, so a cell holds one value per
-    run. The default (None) does so when several directories are given: the Linux
-    server's three campaigns on three identical machines then give n = 3 per cell, one
-    per machine, like the three repeats of the single campaign on the Mac. With one
-    directory, all its repeats are used. False uses every repeat of every directory.
+    run. The default (None) does so when several directories are given, and uses all
+    repeats of a single directory. False uses every repeat of every directory.
     """
     cfg = cfg or bench_config()
     paths = path if isinstance(path, list) else [path]
@@ -289,7 +287,7 @@ def load_run(
 
 
 def ram_label(n: float | None) -> str:
-    """Memory size as people quote it: "256 GB", or "1 TB" from about 900 GiB up (a 994 GiB VM)."""
+    """Memory size as people quote it: "256 GB", or "1 TB" from about 900 GiB up."""
     if n is None:
         return "?"
     gib = n / 2**30

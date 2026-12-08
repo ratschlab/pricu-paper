@@ -5,7 +5,7 @@
 # make aggregates SET=demo|full   per-stay values -> results/aggregates/<set>/ (needs imported data)
 # make aggregates SOURCES=mimic   one source at a time
 # make comparison SET=demo|full   pricu's comparison suite against ricu 0.6.3 (R 4.3.3), one lane per source
-#                                 and suite -> JUnit XML in <work>/runs/<RUN_NAME>/ (README: The ricu comparison);
+#                                 and suite -> JUnit XML in <work>/runs/<RUN_NAME>/ (README: How the numbers are made);
 #                                 SOURCES=... one source at a time, RUN_NAME=<name> (default: the set),
 #                                 PRICU=<tree>, SUITES=..., PARITY=1 then make parity on that run,
 #                                 COMPARISON_ARGS=--dry-run checks and collects only

@@ -1,8 +1,8 @@
 # Test coverage
 
 Line coverage of `src/pricu` in the release tree, measured with pytest-cov (coverage.py 7.15)
-on 2026-12-07. The tree was built from trunk `b29db72` with release build steps 10 to 39,
-which remove callbacks that no concept of the release dictionary uses.
+on 2026-12-07. The tree was built from trunk `b29db72`. The release build removes callbacks
+that no concept of the release dictionary uses.
 Tree hash (sha256 over `src/` and `tests/`, 164 files):
 `8929bbc3dfff503ebd57af8581af13020bb7e0d3610af010d7fc11d33c43f193`.
 
@@ -17,5 +17,5 @@ Each scope has a text report (`<scope>.txt`) and the coverage.py JSON report (`<
 which lists the covered and missing lines per file. The reports hold code line numbers only, no data.
 The comparison lanes passed with the same outcome for every test as the final comparison run.
 
-`run_coverage.sh` is the driver that produced them. It runs in the release work directory
-(`PRICU_WORK`) next to the comparison harness and needs credentialed data for the full scope.
+`run_coverage.sh` produced them. It runs in a work directory (`PRICU_WORK`) next to the
+comparison harness and needs credentialed data for the full scope.
