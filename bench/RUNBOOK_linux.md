@@ -10,7 +10,7 @@ and the checks below write only timings, memory, row and column counts and statu
 
 | Resource | Needed |
 |---|---|
-| CPU | at least 8 logical CPUs (after NUMA binding); the `default` setting uses 8 threads |
+| CPU | at least 8 logical CPUs after NUMA binding (the `default` setting uses 8 threads) |
 | RAM | about 135 GB free while the largest job runs |
 | Memory cap | `limits.mem_limit_gb` in `config/bench.json` (180 GB), summed RSS of a job's process tree |
 | Disk, raw files | about 170 GB for the five sources, read only |
@@ -34,15 +34,16 @@ above the physical RAM lets the kernel's OOM killer end the job first, which is 
 Put these in `~/pricu-bench.env` and `source` it in every shell:
 
 ```bash
-export WORK=$HOME/pricu-release                 # code: pricu-paper and the pricu tree
+export WORK=$HOME/pricu-benchmark               # code: pricu-paper and the pricu tree
 export PAPER=$WORK/pricu-paper
-export PRICU_TREE=$WORK/pricu-tree              # pricu 0.1.0
+export PRICU_TREE=$WORK/pricu                   # pricu 0.1.0
+export PRICU_TAG=pricu-0.1.0-release-tag        # replace with the tag of the pricu 0.1.0 release
 export RENV=$HOME/miniconda3/envs/pricu-cran063 # R environment
 export RAW=/path/to/raw                         # holds mimic/ miiv/ eicu/ hirid/ aumc/ with the raw files
 export DATA=/path/to/bench-data                 # $DATA/pricu/<source>, $DATA/ricu/<source>
 export SCRATCH=/path/to/bench-scratch           # campaign scratch: import jobs, logs, locks
 export PY=$PAPER/.venv/bin/python
-export BENCH_ID=<machine>                       # machine label, directory under results/bench/
+export BENCH_ID=your-machine-name               # machine label, directory under results/bench/
 export RUN=final                                # run name
 unset POLARS_MAX_THREADS                        # the campaign sets it per job
 ```
@@ -54,7 +55,7 @@ Check each location with `findmnt -T <dir> -o TARGET,FSTYPE,SOURCE`: the FSTYPE 
 
 ```bash
 git clone https://github.com/ratschlab/pricu-paper.git $PAPER
-git clone https://github.com/ratschlab/pricu.git $PRICU_TREE && git -C $PRICU_TREE checkout <tag>
+git clone https://github.com/ratschlab/pricu.git $PRICU_TREE && git -C $PRICU_TREE checkout $PRICU_TAG
 ```
 
 A pricu 0.1.0 release tree copied to `$PRICU_TREE` works as well. It has no git history, so the results record
@@ -86,7 +87,7 @@ stages.
 R 4.3.3 from conda-forge (`env/r-environment.yml`), plus CRAN ricu 0.6.3, which is not on conda-forge:
 
 ```bash
-CONDA=$HOME/miniconda3/bin/conda            # or Miniforge; mamba works the same way
+CONDA=$HOME/miniconda3/bin/conda            # or Miniforge, mamba works the same way
 $CONDA env create -f $PAPER/env/r-environment.yml -p $RENV
 
 mkdir -p $SCRATCH && cd $(mktemp -d -p $SCRATCH)
@@ -225,12 +226,15 @@ numactl --cpunodebind=0 --preferred=0 \
     --workloads load_hr --settings default --max-repeats 1
 ```
 
+Check: three lines `mimic ... load_hr t8 w1 #0: ok ...` on stderr, exit status 0.
+
 Full campaign, one source at a time in the order `mimic`, `eicu`, `miiv`, `hirid`, `aumc`, same `$RUN` for all:
 
 ```bash
 source ~/pricu-bench.env && cd $PAPER
 numactl --cpunodebind=0 --preferred=0 \
   $PY bench/run_campaign.py --id $BENCH_ID --run-name $RUN --sources mimic 2>&1 | tee -a $SCRATCH/campaign_$RUN.log
+echo "campaign exit ${PIPESTATUS[0]}"
 ```
 
 Each finished job prints one line. Per-job stderr goes to `$SCRATCH/logs/$BENCH_ID/$RUN/`. The result files
@@ -244,16 +248,16 @@ differ. It does not check the NUMA binding.
 
 | exit | meaning |
 |---|---|
-| 0 | all jobs of this invocation done; the last stdout line is the result directory |
+| 0 | no job skipped. The job statuses are in the result files, whose directory is the last stdout line |
 | 1 | a check failed before or between jobs (paths, versions, locks) |
-| 3 | a job was skipped for lack of scratch space; free space, then resume |
-| 129, 143 | stopped by SIGHUP or SIGTERM; resume |
+| 3 | a job was skipped for lack of scratch space. Free space, then resume |
+| 129, 143 | stopped by SIGHUP or SIGTERM. Resume |
 
 | job status | meaning |
 |---|---|
 | `ok` | finished, output checked |
-| `timeout`, `killed_memory` | over the time limit or the memory cap; final, shown as `> limit` |
-| `killed` | killed from outside; rerun once automatically |
+| `timeout`, `killed_memory` | over the time limit or the memory cap. Final, shown as `> limit` |
+| `killed` | killed from outside. Rerun once automatically |
 | `error` | non-zero exit, or the output check failed (`detail.check_failed`: `threads`, `variant`, `count`, `tables`) |
 
 After fixing the environment behind an `error`, resume with `--retry-errors`.

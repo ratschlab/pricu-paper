@@ -6,7 +6,7 @@ r"""The supplement's two comparison tables (LaTeX), from the committed parity re
                                 results/parity/parity_tests.csv (test counts) and the matrix
 
 Both files come from the same JUnit XML (python -m figures.make_parity). Every number is
-counted here; the only prose read from a file is the reason behind each "no source data" pair,
+counted here. The only prose read from a file is the reason behind each "no source data" pair,
 in tables/comparison_notes.csv, keyed by source and concept. A pair without a note prints
 \PENDING. Captions follow the manuscript and live in this script, like the other tables.
 
@@ -34,7 +34,7 @@ NOTES = ROOT / "tables" / "comparison_notes.csv"
 NOTE_FIELDS = ["sources", "concepts", "text"]
 # Row order of both tables.
 ORDER = ["mimic", "miiv", "hirid", "aumc", "eicu", "mimic_demo", "eicu_demo", "miiv_demo"]
-# ricu has no configuration for these sources; the reference runs on a generated one, so they
+# ricu has no configuration for these sources. The reference runs on a generated one, so they
 # are listed below the sum of the concept table.
 GENERATED_CONFIG = {"miiv_demo": "generated reference configuration"}
 NUMBER_WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"]
@@ -72,7 +72,7 @@ def note_marks(pairs: list[tuple[str, str]],
                rows: list[dict]) -> tuple[dict, list[str], list[dict]]:
     r"""Footnote mark per (source, concept) pair, the footnote lines and the unused notes.
 
-    Letters follow the order of the curated notes; a pair without a note gets a \PENDING
+    Letters follow the order of the curated notes. A pair without a note gets a \PENDING
     note after them.
     """
     def find(source: str, concept: str) -> int | tuple[str, str]:
@@ -226,7 +226,7 @@ def stay_table(tests: list[dict], matrix: list[dict]) -> str:
 
 def write_all(out_dir: Path, matrix: Path = MATRIX, tests: Path = TESTS,
               notes: Path = NOTES) -> list[Path]:
-    """Write the tables whose inputs exist; returns the files written."""
+    """Write the tables whose inputs exist. Returns the files written."""
     if not matrix.exists():
         print(f"make_comparison_tables: no {matrix.name} (make parity), no comparison tables")
         return []

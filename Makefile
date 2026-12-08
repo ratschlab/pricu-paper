@@ -1,33 +1,34 @@
 # make demo                       open demos: download + import (pricu), demo aggregates, figures,
-#                                 tables, checks; no benchmark (benchmarks run on the full datasets only)
-# make bench BENCH_ID=<machine>   benchmark campaign (config/bench.json, config/bench_paths.local.json);
+#                                 tables, checks. No benchmark (benchmarks run on the full datasets only)
+# make bench BENCH_ID=<machine>   benchmark campaign (config/bench.json, config/bench_paths.local.json).
 #                                 RUN_NAME=<name> resumes a run, SOURCES=... limits it, BENCH_ARGS=... passes more
 # make aggregates SET=demo|full   per-stay values -> results/aggregates/<set>/ (needs imported data)
 # make aggregates SOURCES=mimic   one source at a time
 # make comparison SET=demo|full   pricu's comparison suite against ricu 0.6.3 (R 4.3.3), one lane per source
-#                                 and suite -> JUnit XML in <work>/runs/<RUN_NAME>/ (README: How the numbers are made);
+#                                 and suite -> JUnit XML in <work>/runs/<RUN_NAME>/ (README: How the numbers are made).
 #                                 SOURCES=... one source at a time, RUN_NAME=<name> (default: the set),
-#                                 PRICU=<tree>, SUITES=..., PARITY=1 then make parity on that run,
+#                                 PRICU=<tree>, SUITES=..., PARITY=1 runs make parity on the whole run directory,
 #                                 COMPARISON_ARGS=--dry-run checks and collects only
 # make parity JUNIT=<dir> TAG=<t>  validation JUnit XML (and the ext lane logs next to it, for load_rows)
 #                                 -> results/parity/parity_matrix.csv and parity_tests.csv (test counts)
 # make provenance JUNIT=<dir> TAG=<t> [EXTRA=<files>]
 #                                 results/parity/provenance.json: lanes, test counts, times and hashes
-#                                 of that JUnit set (EXTRA: more lane files of the same runs); the
+#                                 of that JUnit set (EXTRA: more lane files of the same runs). The
 #                                 curated run description in the record is kept
-# make figures                    out/distributions_*.pdf, bench_*.pdf, parity_matrix.pdf from results/ only
-# make coverage PRICU=<tree>      pricu concept dictionary -> results/coverage/ (configuration only);
-#                                 also checks tables/datasets.csv against the configured download URLs
+# make figures                    out/pipeline.pdf, distributions_*.pdf, bench_*.pdf, parity_matrix.pdf
+#                                 from results/ only
+# make coverage PRICU=<tree>      pricu concept dictionary -> results/coverage/ (configuration only).
+#                                 Also checks tables/datasets.csv against the configured download URLs
 # make tables                     out/bench_*.tex, bench_summary.csv, parity_summary.tex, comparison_*.tex,
-#                                 and the concept, dataset and residual tables, from results/ and tables/*.csv only;
+#                                 and the concept, dataset and residual tables, from results/ and tables/*.csv only.
 #                                 RUN=<run dir(s)> sets the main benchmark run, RUN_LINUX=<run dirs> the Linux
-#                                 runs (first repeat of each run; outputs *_linux); both default to the paper's runs
+#                                 runs (first repeat of each run, outputs *_linux). Both default to the paper's runs
 # make supplement                 only the concept, dataset and residual tables
 # make check                      tests, including the small-cell scan of results/
 PYTHON ?= .venv/bin/python
 # Benchmark runs in the paper: the Mac (main, all three repeats) and the Linux server (three runs,
-# the first repeat of each job in each, n = 3; supplement).
-# Empty when absent (e.g. a fresh clone running make demo).
+# the first repeat of each job in each, n = 3, supplement).
+# Empty if these run directories are missing.
 RUN ?= $(wildcard results/bench/m3ultra-256g/final)
 RUN_LINUX ?= $(wildcard results/bench/epycmilan-62v-1t/prerelease-full-r*)
 SET ?= demo

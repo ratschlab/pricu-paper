@@ -2,23 +2,23 @@
 
 Needs imported pricu data (see config/paths.example.json). For each source:
 
-- cohort: ICU stays (``id_type="icustay"``) whose ``age`` concept is >= adult_age;
-  stays without an age are left out;
+- cohort: ICU stays (``id_type="icustay"``) whose ``age`` concept is >= adult_age.
+  Stays without an age are left out.
 - window: the first 24 h of the stay, i.e. the hourly grid steps from ICU admission
-  up to 24 h, cut at ICU discharge (``extract_ts`` with ``clip=True``);
+  up to (not including) 24 h, cut at ICU discharge (``extract_ts`` with ``clip=True``).
 - one value per stay and concept (``stat`` in the config: SOFA max, ``hr``
-  median, ``crea`` max) over the hourly values in that window; stays without a
+  median, ``crea`` max) over the hourly values in that window. Stays without a
   value are left out of that concept's histogram.
 
 Values are pricu's harmonised values in the concept dictionary's unit (e.g.
-``crea`` in mg/dL; pricu converts the umol/L of HiRID and AmsterdamUMCdb), with no
+``crea`` in mg/dL, converted by pricu from the umol/L of HiRID and AmsterdamUMCdb), with no
 cleaning beyond the dictionary's valid range.
 
 Writes ``results/aggregates/<set>/<source>_hist.csv`` (histogram cells) and
 ``<source>_kde.csv`` (a KDE of the per-stay values on a fixed grid, fixed bandwidth
-per concept) through :mod:`figures.safe_hist` only. The number of stays with a value is
-the sum of a concept's cells. The cohort size is printed (rounded) but not written, so
-that no two independently rounded totals can be subtracted. Per-stay values stay in memory; nothing prints or logs
+per concept) through :mod:`figures.safe_hist` only. The published number of stays with a
+value is the sum of a concept's rounded cells. The cohort size is printed (rounded) but
+not written, so that no two independently rounded totals can be subtracted. Per-stay values stay in memory. Nothing prints or logs
 them.
 
     python -m figures.make_aggregates --set demo
@@ -67,7 +67,7 @@ def per_stay_values(source: str, cfg: dict) -> tuple[int, dict]:
         raise ValueError(f"{source}: concepts not loaded: {missing}")
 
     adults = sta.df.filter(pl.col("age") >= cfg["adult_age"]).select(stay)  # sta: stays with an age
-    # The grid starts at ICU admission; max_len includes the step at 24 h, drop it.
+    # The grid starts at ICU admission. max_len includes the step at 24 h, so drop it.
     first = (dyn.df.join(adults, on=stay, how="semi")
              .filter(pl.col("time") < pl.col("time").min().over(stay) + window))
     values = {}
@@ -92,7 +92,7 @@ def write_source(source: str, cfg: dict) -> None:
         kde_rows += [{"concept": c, **row} for row in rows]
     del values
 
-    for kind in ("hist", "kde", "counts"):  # counts: no longer written, remove stale copies
+    for kind in ("hist", "kde", "counts"):  # counts: not written by this script, removed if present
         (out / f"{source}_{kind}.csv").unlink(missing_ok=True)
     safe_hist.write_tables({out / f"{source}_hist.csv": (HIST_COLUMNS, hist_rows),
                             out / f"{source}_kde.csv": (KDE_COLUMNS, kde_rows)}, k, r)

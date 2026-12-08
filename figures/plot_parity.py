@@ -1,7 +1,7 @@
 """Parity matrix figure from results/parity/parity_matrix.csv (reads no data).
 
-    out/parity_matrix.pdf   concepts (grouped by category) x datasets; per dataset two
-                            columns: L = concept loading, G = per-stay grid
+    out/parity_matrix.pdf   concepts (grouped by category) x datasets, two columns per
+                            dataset: L = concept loading, G = per-stay grid
 
     python -m figures.plot_parity
 """

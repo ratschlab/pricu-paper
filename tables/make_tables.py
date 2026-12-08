@@ -9,8 +9,8 @@
                             concepts, datasets and residuals (tables/supplement.py)
 
 Cells: mean +- SD over the repeats (with several run directories: over the first
-repeat of each run, see bench_results.load_run); n is marked where it differs from the
-rest of the table. A job that hit a limit is printed as "> value"; ratios are then bounds.
+repeat of each run, see bench_results.load_run). n is marked where it differs from the
+rest of the table. A job that hit a limit is printed as "> value", and ratios are then bounds.
 
     python -m tables.make_tables [--run results/bench/<id>/<run> ...] [--suffix _linux]
     python -m tables.supplement           (only the concept, dataset and residual tables)
@@ -72,7 +72,7 @@ def num(x: float, d: int | None = None) -> str:
 
 
 def fmt_value(cell: br.Cell, metric: str, common_n: int) -> str:
-    """'45.8 (44.1--47.0) s', '> 12 h', 'error'; with n and flags where needed."""
+    """'45.8 $\pm$ 1.2 s', '$>$ 12 h' or 'error', with n and flags where needed."""
     v = cell.value(metric)
     if v is None:
         return "error"
@@ -102,7 +102,7 @@ def _g(x: float | None, div: float = 1.0) -> str:
 
 
 def ratio(a: br.Cell | None, b: br.Cell | None, metric: str) -> str:
-    """ricu / pricu; a bound if one side hit a limit."""
+    """ricu / pricu, a bound if one side hit a limit."""
     if a is None or b is None:
         return ""
     va, vb = a.value(metric), b.value(metric)
@@ -297,7 +297,7 @@ def machine_table(run: br.Run) -> str:
 def machine_pair_table(left: br.Run, right: br.Run, right_suffix: str = "_linux") -> str:
     """Both machine tables side by side in one float, each with its own caption and label.
 
-    Same rows and captions as `machine_table`; the value column wraps, so each half fits in half the
+    Same rows and captions as `machine_table`. The value column wraps, so each half fits in half the
     text width. The labels match the separate tables (tab:bench-machine and, with the suffix,
     tab:bench-linux-machine), so a manuscript includes either this file or the two separate ones.
     """

@@ -26,7 +26,7 @@ def test_plan_counts_per_source():
         by.setdefault((j.tool, j.variant), []).append(j)
     # pricu: import 2 settings x 3; 4 load/grid workloads x 2 settings x 3; w4 on 2 workloads x 3
     assert len(by[("pricu", None)]) == 6 + 24 + 6
-    # ricu import: stock, once per thread setting
+    # ricu import: stock, at both thread settings
     assert {(j.workload, j.threads) for j in by[("ricu", "stock")] if j.stage == "import"} == {
         ("import", 8),
         ("import", 1),

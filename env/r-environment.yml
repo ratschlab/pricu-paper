@@ -1,6 +1,6 @@
 # R environment of the ricu side of the benchmark (conda-forge only, any platform).
 # Versions match the environment of the m3ultra-256g runs: the packages bench/r/probe.R
-# records under "deps" are pinned exactly; the rest of ricu's dependencies are pinned to the
+# records under "deps" are pinned exactly. The rest of ricu's dependencies are pinned to the
 # same versions. ricu itself is not on conda-forge: install CRAN ricu 0.6.3 into this
 # environment afterwards (bench/RUNBOOK_linux.md, "R environment and ricu 0.6.3"), as pricu's
 # tests/comparison/r_scripts/setup_ricu_env.sh does.
@@ -22,7 +22,7 @@ dependencies:
   - r-prt=0.2.1
   - r-backports=1.5.0
   # optional packages ricu uses when installed (units: unit handling in attach_src and
-  # unit concepts; progress, pillar), so present here as on the Mac
+  # unit concepts, plus progress and pillar), so present here as on the Mac
   - r-units=0.8_7
   - r-progress=1.2.3
   - r-pillar=1.11.0

@@ -13,19 +13,19 @@ lanes, one pytest process each, one after the other:
 - ``grid``: the per-stay grid of every concept that is not static (``test_grid_comparison.py``),
   the list taken from the tree's concept dictionary.
 
-``--suites ... other`` adds the core and id-table tests, which the parity matrix does not read.
-A lane writes ``<work>/runs/<run-name>/<source>_<suite>_patched_<run-name>.xml`` and a log next
-to it; the run name is also the tag ``make parity`` selects the files by. Lanes of other sources
+``--suites ext grid other`` also runs the core and id-table tests, which the parity matrix does
+not read. A lane writes ``<work>/runs/<run-name>/<source>_<suite>_patched_<run-name>.xml`` and a
+log next to it. The run name is also the tag ``make parity`` selects the files by. Lanes of other sources
 already in the run directory stay, so a run can be built one source at a time.
 
 Paths (none is needed for the demos if the defaults hold):
 
 - pricu tree: ``--pricu``, else the tree that holds ``ricu_r_scripts`` of
-  config/bench_paths.local.json, else ``external/pricu`` (the submodule at the pinned tag).
+  config/bench_paths.local.json, else a pricu checkout at ``external/pricu``.
   The tree's ``src`` goes first on ``PYTHONPATH``, so the code under test is the tree's.
 - raw data of a source: ``sources.<source>.raw`` of config/bench_paths.local.json, else
   ``pricu_data`` of config/paths.local.json (where ``make demo`` puts the demos), else pricu's
-  default data directory; the directory must hold ``<source>/``.
+  default data directory. The directory must hold ``<source>/``.
 - R: the conda environment ``PRICU_RICU_ENV``, else the one that holds ``rscript`` of the paths
   file, else ``pricu-cran063``. It must have R 4.3.3, ricu 0.6.3 and arrow.
 - work directory: ``comparison`` of the paths file, else ``<scratch>/comparison``, else
@@ -36,9 +36,9 @@ Each lane sees only its own source: ``<work>/data/<source>/`` links the raw file
 outputs), so both tools import from the raw files into the harness cache. Lanes run in UTC.
 With ``lane_lock`` in the paths file, each lane holds that lock while it runs.
 
-Only outcome counts are printed. pytest runs with flags that keep row values out of failure
-reports; a second pass removes any line that still looks like a frame preview from the log and
-the XML.
+Apart from paths and versions, only outcome counts are printed. pytest runs with flags that keep
+row values out of failure reports. A second pass removes any line that still looks like a frame
+preview from the log and the XML.
 """
 
 from __future__ import annotations
@@ -105,9 +105,9 @@ R_CHECK = (
 )
 R_HELP = (
     "Create the environment from env/r-environment.yml and add CRAN ricu 0.6.3 "
-    "(bench/RUNBOOK_linux.md, section 3.5), or run tests/comparison/r_scripts/setup_ricu_env.sh "
-    "of the pricu tree. PRICU_RICU_ENV names another conda environment; rscript in "
-    "config/bench_paths.local.json selects the conda installation."
+    "(bench/RUNBOOK_linux.md, \"R environment and ricu 0.6.3\"), or run "
+    "tests/comparison/r_scripts/setup_ricu_env.sh of the pricu tree. PRICU_RICU_ENV names another "
+    "conda environment; rscript in config/bench_paths.local.json selects the conda installation."
 )
 PY_CHECK = (
     "import pricu, pytest; from pricu.data.paths import data_dir; "
@@ -193,7 +193,7 @@ def r_env(paths: Mapping, environ: Mapping[str, str]) -> REnv:
     prefix = None
     if paths.get("rscript"):
         env_dir = Path(paths["rscript"]).parent.parent  # <env>/bin/Rscript
-        # The harness finds conda on PATH; put the installation that holds this environment
+        # The harness finds conda on PATH. Put the installation that holds this environment
         # first, so that "conda run -n" resolves the name to this environment.
         condabin = env_dir.parent.parent / "condabin"
         if env_dir.parent.name == "envs" and condabin.is_dir():
@@ -268,7 +268,7 @@ def harness_env(environ: Mapping[str, str], tree: Path, renv: REnv) -> dict[str,
         "PYTHONPATH": os.pathsep.join(filter(None, [str(tree / "src"), environ.get("PYTHONPATH")])),
         "PRICU_RICU_ENV": renv.name,
         "PRICU_RICU_PATCHES": "1",
-        # ricu builds some origins in the local time zone and pricu works in UTC; UTC everywhere
+        # ricu builds some origins in the local time zone, pricu works in UTC. UTC everywhere
         # keeps the reference independent of the machine's setting.
         "TZ": "UTC",
     })
@@ -311,7 +311,7 @@ def lane_env(base: Mapping[str, str], data: Path, cache: Path, grid: list[str] |
 
 
 def clear_links(dest: Path) -> None:
-    """Remove a directory that link_raw made; refuse anything that holds more than links."""
+    """Remove a directory that link_raw made. Refuse one that holds anything but links."""
     if dest.is_symlink():
         raise SystemExit(f"{dest} is a link; not removing it")
     for root, _dirs, files in os.walk(dest):
@@ -358,7 +358,7 @@ def scrub_text(text: str) -> tuple[str, int]:
 
 
 def scrub_file(path: Path) -> int:
-    """Remove preview lines from a log or JUnit file in place; returns how many."""
+    """Remove preview lines from a log or JUnit file in place. Returns how many."""
     if path.suffix != ".xml":
         text, n = scrub_text(path.read_text(errors="replace"))
         if n:

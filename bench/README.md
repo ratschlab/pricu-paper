@@ -21,7 +21,7 @@ import). The campaign checks that the R environment has ricu 0.6.3.
 The measurement code and the workload definitions come from pricu's `benchmarks/`
 (`measure.py`, `machine.py`, `stages.py`, `workloads.json`), the ricu patches from pricu's
 `tests/comparison/r_scripts/`. `pricu_benchmarks` and `ricu_r_scripts` in the paths file
-point at them. The example paths file uses `external/pricu`, pricu at the pinned tag.
+point at them. The example paths assume a pricu checkout at `external/pricu`.
 
 ## Jobs
 
@@ -39,7 +39,8 @@ The process also gets `R_DATATABLE_NUM_THREADS`, `OMP_NUM_THREADS`, `OPENBLAS_NU
 and `VROOM_THREADS`. The script reports the data.table, fst and readr threads before and
 after the work. These are the configured caps, not a count of threads a call used.
 
-Repeats: 3 for every job of both tools, ricu imports included.
+Repeats: 3 for every job of both tools, ricu imports included, except the stock ricu
+sensitivity runs of `load`/`grid` (one repeat).
 
 ricu variants:
 - `patched` (primary, `load`/`grid`): the stage script runs under the harness wrapper
@@ -61,14 +62,15 @@ The same calls as the comparison harness, for the workloads of `workloads.json`:
 |---|---|---|
 | `import` | `import_src` | `import_src(force = TRUE)` |
 | `load_*` | `load_concepts(concepts, interval)` | `load_concepts(concepts, interval, merge_data = TRUE)` |
-| `grid` | `extract_ts(concepts, clip=True, static=...)` | `stay_windows` -> `expand` -> `merge(grid, load_concepts(..., merge_data = TRUE), all.x = TRUE)`; static concepts restricted to the stays (as `mv_dyn`/`mv_sta` in `generate_grid_reference.R`) |
+| `grid` | `extract_ts(concepts, clip=True, static=...)` | `stay_windows` -> `expand` -> `merge(grid, load_concepts(..., merge_data = TRUE), all.x = TRUE)`, static concepts restricted to the stays (as `mv_dyn`/`mv_sta` in `generate_grid_reference.R`) |
 
 pricu loads the dynamic concepts for the cohort stays only. ricu loads them for all stays and
 then joins them onto the grid. Both return the grid, so `grid` times the whole pipeline. The
 comparison, not the benchmark, checks that the values agree.
 
-Each stage reports `rows` and `cols` (for `grid` also `static_rows`, `static_cols`) to check
-that both tools did the same work. For `import`, tables, rows and columns are counted after
+Each `load` and `grid` stage reports `rows` and `cols`, and `grid` also `static_rows` and
+`static_cols` when the workload has static concepts. These show whether both tools did the
+same work. For `import`, tables, rows and columns are counted after
 the run, outside the measurement, from Parquet footers (pricu) and fst metadata (ricu,
 `bench/r/probe.R count`).
 
@@ -86,8 +88,9 @@ the run, outside the measurement, from Parquet footers (pricu) and fst metadata 
 - Every job, and the campaign itself, runs with `TZ=UTC`: ricu builds the MIMIC-IV
   patient-level time origin in the local time zone, so R must not depend on the machine's
   setting. The result files record it as `settings.tz`.
-- Inputs are read once before the first job of a source and tool in a session (warm page
-  cache), not before every job. `--no-warm` skips this.
+- Each invocation reads the inputs once before the first job that uses them (warm page
+  cache): the raw files once per source, each prepared import once per source and tool.
+  `--no-warm` skips this.
 - Within a cell the tools alternate, and which one goes first flips with each repeat.
 - Imports run in `<scratch>/jobs/<job>/`: the raw files are linked there (ricu: real
   directories with file links, so nothing is written next to the raw data), `TMPDIR` points

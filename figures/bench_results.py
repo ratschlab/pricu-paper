@@ -1,6 +1,6 @@
 """Read one benchmark run (results/bench/<id>/<run>/*.json) into cells for plots and tables.
 
-A cell is one source x tool x workload x setting x variant; its runs are the repeats.
+A cell is one source x tool x workload x setting x variant. Its runs are the repeats.
 Several run directories of one machine (complete campaigns on identical machines) are
 combined into one set of cells from the first repeat of each campaign, one value per
 campaign (see load_run). Reads result files only, never data.
@@ -53,7 +53,7 @@ def caption_title(machine: dict, text: str) -> str:
 
 
 def headline_variant(tool: str, workload: str) -> str | None:
-    """ricu import is always stock; ricu load/grid are reported patched."""
+    """ricu import is always stock. ricu load/grid are reported patched."""
     if tool == "pricu":
         return None
     return "stock" if workload == "import" else "patched"
@@ -68,7 +68,7 @@ class Bound:
     hi: float
     lower_bound: bool = False
     mean: float | None = None
-    sd: float | None = None  # sample standard deviation; None for one run or a limit
+    sd: float | None = None  # sample standard deviation, None for one run or a limit
 
 
 @dataclass
@@ -112,7 +112,7 @@ class Cell:
         return rows.pop() if len(rows) == 1 else None
 
     def value(self, metric: str) -> Bound | None:
-        """Mean, sample SD, median and min-max over the ok runs; for a limit cell, a lower bound.
+        """Mean, sample SD, median and min-max over the ok runs. For a limit cell, a lower bound.
 
         A job stopped at its time limit ran at least that long and used at least the
         peak memory seen until then. A job stopped at the memory limit (summed RSS of
@@ -209,8 +209,8 @@ def first_repeats(runs: list[dict], name: str = "") -> list[dict]:
     "First" is the record with the lowest ``repeat`` index (0 for the first repeat),
     the field bench/run_campaign.py writes for every job. A file holds one tool and
     source of one run directory, so this is the first repeat of each cell in that run.
-    The record is taken whatever its status: a run that hit a limit stays a lower
-    bound and a failed run stays failed; neither is replaced by a later repeat.
+    The record is taken whatever its status. A run that hit a limit stays a lower
+    bound and a failed run stays failed. Neither is replaced by a later repeat.
     """
     first: dict[tuple, dict] = {}
     for r in runs:

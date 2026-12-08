@@ -1,11 +1,11 @@
 #!/usr/bin/env Rscript
-# Helpers that run outside the measured processes; print one JSON line.
+# Helpers that run outside the measured processes. Each prints one JSON line.
 #
 #   Rscript probe.R session            R, package versions, BLAS/LAPACK, OpenMP, default threads
 #   Rscript probe.R count DIR SOURCE   tables, rows, columns of the fst files in DIR (metadata only)
 #
 # count mirrors pricu's benchmarks/stages.py parquet_stats: one table per top-level .fst
-# file or directory of .fst files, symlinks skipped; rows summed, columns of the first file.
+# file or directory of .fst files, symlinks skipped. Rows are summed, columns come from the first file.
 
 args <- commandArgs(trailingOnly = TRUE)
 emit <- function(x) cat(jsonlite::toJSON(x, auto_unbox = TRUE, digits = NA, null = "null"), "\n", sep = "")

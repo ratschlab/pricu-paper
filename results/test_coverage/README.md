@@ -15,7 +15,8 @@ Tree hash (sha256 over `src/` and `tests/`, 164 files):
 
 Each scope has a text report (`<scope>.txt`) and the coverage.py JSON report (`<scope>.json`),
 which lists the covered and missing lines per file. The reports hold code line numbers only, no data.
-The comparison lanes passed with the same outcome for every test as the final comparison run.
+The comparison scopes use the lanes of the final comparison run.
 
-`run_coverage.sh` produced them. It runs in a work directory (`PRICU_WORK`) next to the
-comparison harness and needs credentialed data for the full scope.
+`run_coverage.sh` produced them. It needs the comparison harness scripts `run_lane.sh` and
+`watchdog.sh` next to it, which are not part of this repository, and the layout of its work
+directory (`PRICU_WORK`). The full scope needs credentialed data.

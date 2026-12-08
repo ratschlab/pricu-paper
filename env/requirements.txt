@@ -1,8 +1,7 @@
 # Python environment for figures/ and tests/ (Python 3.11).
-# pricu itself is not on PyPI yet. Until the pinned tag exists, put a pricu release
-# tree on the path instead of installing it, e.g.
-#   uv venv .venv --python 3.11 && uv pip install -r env/requirements.txt
-#   echo /path/to/pricu/src > .venv/lib/python3.11/site-packages/pricu_tree.pth
+# Install pricu 0.1.0 into the same environment, from PyPI or from a checkout of the release tag:
+#   uv pip install --python .venv/bin/python -r env/requirements.txt pricu==0.1.0
+#   uv pip install --python .venv/bin/python -r env/requirements.txt -e /path/to/pricu
 polars==2.1.0
 pyarrow==24.0.0
 pydantic==2.13.4

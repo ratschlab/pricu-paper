@@ -2,7 +2,7 @@
 # Stage "grid": per-stay grid of the workload's dynamic concepts plus its static concepts,
 # as the end-to-end block (mv_dyn, mv_sta) of the harness's generate_grid_reference.R:
 # stay_windows -> expand to the clipped grid -> load_concepts(merge_data = TRUE) left-joined
-# onto the grid; static concepts loaded once and restricted to the stays. This is what
+# onto the grid. Static concepts are loaded once and restricted to the stays. This is what
 # pricu's extract_ts(clip=True, static=...) is validated against. See common.R for the
 # arguments.
 #

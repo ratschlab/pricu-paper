@@ -6,7 +6,7 @@
     out/datasets.tex                  dataset versions, DOIs and access (tables/datasets.csv)
     out/residuals.tex                 long table of the public residuals (tables/residuals.csv)
 
-The coverage CSV comes from ``python -m tables.make_coverage``; the two other CSVs are
+The coverage CSV comes from ``python -m tables.make_coverage``. The two other CSVs are
 curated by hand. The tables need ``booktabs`` and ``longtable``.
 
     python -m tables.supplement [--out-dir out]
@@ -68,7 +68,7 @@ def rich(s: str) -> str:
 
 
 def read_csv(path: Path, fields: list[str]) -> list[dict]:
-    """Rows of a CSV whose header is *fields*; lines starting with '#' are comments."""
+    """Rows of a CSV whose header is *fields*. Lines starting with '#' are comments."""
     with open(path, newline="") as f:
         rows = list(csv.DictReader(line for line in f if not line.startswith("#")))
     if rows and list(rows[0]) != fields:
@@ -258,7 +258,7 @@ def residuals_table(rows: list[dict]) -> str:
 
 def write_all(out_dir: Path, coverage: Path = COVERAGE, datasets: Path = DATASETS,
               residuals: Path = RESIDUALS) -> list[Path]:
-    """Write every table whose input exists; returns the files written."""
+    """Write every table whose input exists. Returns the files written."""
     from tables.make_coverage import FIELDS as COVERAGE_FIELDS
 
     written = []

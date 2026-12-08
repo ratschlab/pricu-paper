@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Line coverage of pricu (release tree from trunk b29db72): the unit suite, the integration tests on
 # the open demos and the comparison lanes of the final run, each with coverage. Needs the comparison
-# harness (run_lane.sh, watchdog.sh) next to this script; they are not part of this repository.
-# Output (code coverage only): logs/coverage_2026-12-07b/analysis/, one report per scope.
+# harness (run_lane.sh, watchdog.sh) next to this script. They are not part of this repository.
+# Output (code coverage only): $LOGDIR/analysis/, one report per scope.
 set -u
 W=${PRICU_WORK:?set PRICU_WORK to the release work directory}
 D=$(cd "$(dirname "$0")" && pwd)
@@ -15,7 +15,7 @@ log() { echo "=== $(date '+%F %T') $*" >> "$LOGDIR/lanes.log"; }
 
 pgrep -f "validation/watchdog.sh" >/dev/null || { rm -f $V/STOP_WATCHDOG; CAP_GB=95 nohup $D/watchdog.sh "$LOGDIR" > /dev/null 2>&1 & }
 
-# 1. Unit suite and integration tests on the open demos (the CI scope), under the lane lock.
+# 1. Unit suite and integration tests on the open demos, under the lane lock.
 LOCK=$V/.lane_lock
 until mkdir "$LOCK" 2>/dev/null; do sleep 20; done
 echo "$$ coverage unit+integration $(date '+%F %T')" > "$LOCK/owner"
@@ -44,8 +44,7 @@ PRICU_N_WORKERS=1 $D/run_lane.sh eicu ext patched
 PRICU_N_WORKERS=1 $D/run_lane.sh eicu grid patched
 touch $V/STOP_WATCHDOG
 
-# 3. Combine per scope: unit; + integration on the demos; + comparison on the demos (CI-reproducible);
-#    + comparison on the full databases (everything).
+# 3. Combine into the four scopes of README.md.
 A=$LOGDIR/analysis; mkdir -p "$A"
 cd $W/pricu || exit 1
 c=$COV_DIR
