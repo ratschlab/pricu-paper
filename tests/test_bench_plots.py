@@ -185,8 +185,8 @@ def test_plots_single_source(tmp_path):
 
 
 def test_n_note_marks_single_runs(tmp_path):
-    # Every job has 3 repeats; a cell with one run (here: ricu imports whose other
-    # repeats are missing) is still marked and drawn without a whisker.
+    # A cell with one run (here: ricu imports without repeats 1 and 2) is marked and
+    # drawn without a whisker.
     single = {
         (s, "ricu", "import", st, "stock", r)
         for s in SOURCES for st in ("default", "single") for r in (1, 2)
@@ -250,7 +250,7 @@ GRID = """<?xml version='1.0' encoding='utf-8'?>
 
 
 RULE, DOUBLE = "-" * 70, "=" * 70
-# The harness's console report in an ext lane log (format of tests/comparison/conftest.py);
+# The harness's console report in an ext lane log (format of tests/comparison/conftest.py),
 # counts only.
 REPORT = f"""tests running
 {DOUBLE}
@@ -305,7 +305,7 @@ def test_parity_matrix(junit):
     assert rows[("sep3", "hirid")]["load"] == "no_source_data"
     assert rows[("sep3", "hirid")]["grid"] == "no_source_data"
     assert rows[("sep3", "hirid")]["outcome"] == "no_source_data"
-    # an older harness skipped without checking pricu: not counted as "no source data"
+    # a skip without the pricu check is not counted as "no source data"
     assert rows[("etco2", "mimic_demo")]["load"] == "skipped"
     assert rows[("cort", "hirid")]["grid"] == "not_available"
     assert rows[("cort", "hirid")]["outcome"] == "not_defined"
@@ -316,7 +316,7 @@ def test_parity_matrix(junit):
     assert rows[("hr", "mimic_demo")]["outcome"] == "fail"
     assert rows[("cort", "mimic_demo")]["grid"] == "skipped"  # timed out, not "no data"
     assert rows[("cort", "mimic_demo")]["outcome"] == "skipped"
-    # rows: same count and every key matched; a pass can still have unmatched keys
+    # identical: same count and every key matched. A pass can still have unmatched keys.
     assert rows[("age", "hirid")]["load_rows"] == "identical"
     assert rows[("sep3", "mimic_demo")]["load_rows"] == "identical"
     assert rows[("hr", "hirid")]["load_rows"] == "differ"

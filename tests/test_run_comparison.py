@@ -59,7 +59,7 @@ def fake_tree(root: Path, concepts: dict | None = None) -> Path:
 
 
 def test_check_tree(tmp_path):
-    with pytest.raises(SystemExit, match="submodule"):
+    with pytest.raises(SystemExit, match="PRICU=<tree>"):
         rc.check_tree(tmp_path / "none", ["ext"], ["mimic_demo"])
     tree = fake_tree(tmp_path / "tree")
     with pytest.raises(SystemExit, match="test_extensive_comparison.py"):

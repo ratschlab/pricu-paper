@@ -3,28 +3,28 @@
 Input: the JUnit files of one validation run of pricu's comparison suite against patched
 ricu, named ``<lane>_<suite>_patched_<tag>.xml`` with suite ``ext`` (concept loading,
 ``test_concept_comparison``) or ``grid`` (per-stay grids, ``test_clipped_grid_matches_r``).
-Only test ids and outcomes are read; skip messages are matched against fixed phrases
+Only test ids and outcomes are read. Skip messages are matched against fixed phrases
 and never copied.
 
 Per concept, source and test (``load``, ``grid``):
-    pass, fail, no_source_data (ricu and pricu both returned no data: the dataset holds none
-    for the concept), not_available (pricu: the concept is
-    not available for the source), skipped (other reason), not_tested (no such test)
+    pass, fail, no_source_data (the harness found that ricu and pricu both return no data),
+    not_available (pricu: the concept is not available for the source), skipped (other
+    reason), not_tested (no such test)
 Combined ``outcome``: fail if any test failed, else pass if any passed, else no_source_data,
 else skipped, else not_defined (the suite does not test the concept for this source
 because the concept dictionary has no items for it there).
 
 ``load_rows`` (for a concept test that passed or failed): ``identical`` if the test passed, both
-tables have the same number of rows and every row found its counterpart by key; ``differ``
+tables have the same number of rows and every row found its counterpart by key, ``differ``
 otherwise. A test can pass with a tolerated share of unmatched rows, so the outcome alone does
 not say this. It comes from the harness's console report ("Extensive comparison report") in the
 log next to each ``ext`` file (``<lane>_ext_patched_<tag>.log``, beside the file a link points
-to); only the status, row-count, ``diff`` and marker fields of each concept line are parsed, and
+to). Only the status, row-count, ``diff`` and marker fields of each concept line are parsed, and
 only the flag is kept.
 
 Next to the matrix, ``parity_tests.csv`` counts the individual test cases of the same files
 per source, suite, test function and outcome (same classes). The matrix keeps one outcome per
-concept; the per-stay table of the supplement counts tests, which include a concept at more
+concept. The per-stay table of the supplement counts tests, which include a concept at more
 than one grid interval and the grid tests that are not about one concept (stay windows,
 several concepts at once).
 
@@ -59,8 +59,8 @@ def classify(tc: ET.Element) -> str:
         return "pass"
     msg = sk.get("message") or ""
     if msg.startswith("no source data for"):
-        # The harness checked that pricu is empty as well. Older runs skipped as
-        # "no data in R" without that check; those count as "skipped".
+        # The harness checked that pricu is empty as well. A skip without that check
+        # ("no data in R") counts as "skipped".
         return "no_source_data"
     if re.match(r"extract_ts\(\w+\) not available for ", msg) or re.match(
         r"'\w+' is not defined for \w+; R's grid has no values for it", msg
@@ -100,7 +100,7 @@ REPORT_SUMMARY = re.compile(r"  Compared: (\d+)  \|  Passed: (\d+)  \|  Failed: 
 REPORT_UNMATCHED = re.compile(r"  Passes with a \[marker\]: .*\|  unmatched rows: (\d+)")
 REPORT_LINE = re.compile(r"  \[(PASS|FAIL)\] (\S+)\s+R=\s*(\d+) rows  Py=\s*(\d+) rows"
                          r"(?:  \(diff=(\d+)\))?(.*)")
-# Comparison paths (compare_utils.PATH_*); the marker is printed when the comparison was not a
+# Comparison paths (compare_utils.PATH_*). The marker is printed when the comparison was not a
 # unique-key join with every row matched.
 REPORT_MARKER = re.compile(r"  \[(none|unique-key join|duplicate-key grouped|duplicate-key "
                            r"positional|positional); (.*)\]$")
@@ -271,7 +271,7 @@ def write(rows: list[dict], path: Path, fields: list[str] = FIELDS) -> None:
 
 
 def write_all(files: list[Path], path: Path) -> list[dict]:
-    """The matrix at *path* and the test counts next to it; returns the matrix rows."""
+    """The matrix at *path* and the test counts next to it. Returns the matrix rows."""
     rows = build(files)
     write(rows, path)
     write(count_tests(files), tests_path(path), TEST_FIELDS)

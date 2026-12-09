@@ -2,8 +2,8 @@
 
     out/pipeline.pdf
 
-A schematic (no data, no numbers; counts go in the caption, so the panel does not change
-with a validation run). Function names are pricu's public API.
+A schematic without data or numbers. Counts go in the caption, so the panel does not change
+with a validation run. Function names are pricu's public API.
 
     python -m figures.plot_pipeline [--out-dir out] [--fmt pdf]
 """
@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parent.parent
 BOX_FILL, BOX_EDGE = "#f5f5f5", style.RULE
 MONO = "DejaVu Sans Mono"
 
-# (x, width) of the stage columns in axes units (0..100); boxes share y and height.
+# (x, width) of the stage columns in axes units (0..100). Boxes share y and height.
 STAGES = [
     ("raw", 0.0, 17.0),
     ("parquet", 25.0, 13.0),
@@ -34,7 +34,7 @@ STAGES = [
     ("concepts", 66.5, 16.0),
     ("outputs", 87.0, 13.0),
 ]
-Y0, H = 21.0, 57.0  # box bottom and height; the axes run to Y_TOP
+Y0, H = 21.0, 57.0  # box bottom and height, the axes run to Y_TOP
 Y_TOP = 79.0
 ARROW_Y = Y0 + H / 2
 

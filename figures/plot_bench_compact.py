@@ -1,17 +1,16 @@
 """Compact benchmark figure for the main text (reads result files only, never data).
 
     out/bench_compact.pdf         speedup (ricu wall time / pricu wall time) and memory ratio
-                                  (ricu peak / pricu peak) per workload; one bar per machine
+                                  (ricu peak / pricu peak) per workload, one bar per machine
     out/bench_compact_column.pdf  the same, panels stacked for one figure column (Figure 1C)
 
 Each bar is the median over the five datasets of the per-dataset ratio, drawn from 1
-(no difference) on a log axis; dots are the datasets, whiskers the quartiles across
+(no difference) on a log axis. Dots are the datasets, whiskers the quartiles across
 them (all in one faint grey). Each per-dataset value is the mean over the repeats, as in
-the benchmark tables and bench_summary.csv: the
-three repeats of the Mac run, and on Linux the first repeat of each of the three runs
-(bench_results.load_run). Both tools run at 8 threads with one worker (ricu import stock,
-load and grid patched, as in the other figures).
-Above each bar: pricu's median wall time / peak memory over the datasets.
+the benchmark tables and bench_summary.csv: the three repeats of the Mac run, and on
+Linux the first repeat of each of the three runs (bench_results.load_run). Both tools
+run at 8 threads with one worker (ricu import stock, load and grid patched, as in the
+other figures). Above each bar: pricu's median wall time / peak memory over the datasets.
 
     python -m figures.plot_bench_compact [--mac <run dir>...] [--linux <run dir>...]
 """
@@ -110,7 +109,7 @@ def draw(ax, runs: dict[str, br.Run], metric: str, ylabel: str, label_size: floa
     ax.set_yscale("log")
     lo, hi = ax.get_ylim()
     lo = min(lo, 0.7)
-    # the data take the lower 60 % of the panel; the labels the rest
+    # the data take the lower 60 % of the panel, the labels the rest
     ax.set_ylim(lo, lo * (hi / lo) ** (1 / 0.6))
     lo, hi = ax.get_ylim()
     t = [v for v in TICKS if lo <= v <= hi]

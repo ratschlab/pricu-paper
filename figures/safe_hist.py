@@ -14,7 +14,7 @@ Rule: no published count of stays lies between 1 and ``min_cell - 1``.
 4. :func:`safe_kde` writes a kernel density estimate of the per-stay values on a
    fixed grid, without a count. Grid points with fewer than ``min_cell`` values
    within three bandwidths are left blank, and densities are rounded to 4
-   decimals. This hides isolated stays in the tails; it is not a formal bound.
+   decimals. This hides isolated stays in the tails. It is not a formal bound.
 5. :func:`write_tables` refuses any count column (name starting with ``n_``) that
    is negative, holds 1 to ``min_cell - 1`` or is not a multiple of ``round_to``.
 """
@@ -128,7 +128,7 @@ def write_tables(tables: dict[Path, tuple[list[str], list[dict]]], min_cell: int
                  round_to: int) -> None:
     """Write ``{path: (columns, rows)}`` as CSV files.
 
-    Every count of every table is checked first; if one fails, nothing is written.
+    Every count of every table is checked first. If one fails, nothing is written.
     """
     for columns, rows in tables.values():
         for row in rows:

@@ -9,7 +9,7 @@
 
 Faint bars: the published histogram cells. Line: a Gaussian KDE of the per-stay
 values (fixed bandwidth per concept), computed by make_aggregates. The y axis is the
-share of the dataset's stays with a value per bin of the finest partition; coarser
+share of the dataset's stays with a value per bin of the finest partition. Coarser
 cells are scaled to that width, and open tail cells are drawn one cell wide.
 
     python -m figures.plot_distributions
@@ -51,7 +51,7 @@ def bars(rows: list[dict], per: float) -> tuple[list[float], list[float]]:
 
 
 def curve(rows: list[dict]) -> tuple[list[float], list[float]]:
-    """x and y of the KDE line; blank points become gaps."""
+    """x and y of the KDE line. Blank points become gaps."""
     x = [float(r["x"]) for r in rows]
     y = [float(r["share_per_bin"]) if r["share_per_bin"] else math.nan for r in rows]
     return x, y
@@ -159,15 +159,13 @@ def _draw_rows(fig, axes, found: dict, cfg: dict, sets: list, path: Path) -> Non
 
 
 def plot_by_source(found: dict, cfg: dict, path: Path) -> None:
-    """One row per concept, one column per dataset; axis labels as in Figure 1B.
+    """One row per concept, one column per dataset. Axis labels as in Figure 1B.
 
-    A concept's x label is wider than one of these narrow panels, so each row gets a
-    single x label, carried by a frameless strip under the row that spans all columns
-    (constrained layout then keeps room for it). One shared y label, per bin as in
-    Figure 1B; the bin widths are in that caption."""
+    Each row gets one x label on a frameless strip under the row, because a concept's
+    label is wider than one panel. One shared y label, per bin as in Figure 1B."""
     concepts = cfg["concepts"]
     sources = [(s, d) for hists in found.values() for s, d in hists.items()]
-    # printed no taller than the earlier layout, so the supplement float keeps its page
+    # height chosen so the supplement float fits on one page
     fig = plt.figure(figsize=(style.DOUBLE_COLUMN_IN, 1.3 * len(concepts)), layout="constrained")
     grid = fig.add_gridspec(2 * len(concepts), len(sources), height_ratios=[1, 0.01] * len(concepts))
     for i, (concept, ccfg) in enumerate(concepts.items()):
@@ -181,7 +179,7 @@ def plot_by_source(found: dict, cfg: dict, path: Path) -> None:
                 ax.set_title(style.LABELS[source])
             if j:
                 ax.tick_params(labelleft=False)
-        row[0].set_ylim(bottom=0)  # after drawing; shared by the row
+        row[0].set_ylim(bottom=0)  # after drawing, shared by the row
         strip = fig.add_subplot(grid[2 * i + 1, :])
         strip.set_frame_on(False)
         strip.set_xticks([])

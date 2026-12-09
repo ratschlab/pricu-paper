@@ -7,8 +7,8 @@
     results/coverage/provenance.json        pricu version and a hash of the dictionary files
 
 Per source a concept is ``items`` (the dictionary lists items for the source), ``derived``
-(a recursive concept with at least one input that resolves to items in the source; the
-callbacks decide what a missing input means) or empty.
+(a recursive concept with at least one input that resolves to items in the source) or empty.
+The callbacks decide what a missing input means.
 
 The same run checks tables/datasets.csv against the ``url`` of each dataset configuration:
 the version in the URL must be the version in the table.
