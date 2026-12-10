@@ -179,6 +179,16 @@ class Run:
         by_src = self.files.get(tool, {})
         return next(iter(by_src.values()), None)
 
+    def distinct(self, get) -> list:
+        """The distinct values of *get(result file)* over all result files, in first-seen order."""
+        seen: list = []
+        for by_src in self.files.values():
+            for res in by_src.values():
+                v = get(res)
+                if v is not None and v not in seen:
+                    seen.append(v)
+        return seen
+
 
 def find_run(run: Path | list[Path] | None = None, base: Path = BENCH) -> list[Path] | None:
     """The run directories: *run* (one or several of one machine), else the only one
@@ -196,10 +206,11 @@ def _hardware_key(machine: dict) -> tuple:
     hw = dict(machine.get("hardware") or {})
     if hw.get("ram_bytes"):  # identical virtual machines can report slightly different RAM
         hw["ram_bytes"] = round(hw["ram_bytes"] / 2**30)
+    os_ = {k: v for k, v in (machine.get("os") or {}).items() if k != "kernel"}  # kernel updates allowed
     return (
         machine.get("id"),
         json.dumps(hw, sort_keys=True),
-        json.dumps(machine.get("os"), sort_keys=True),
+        json.dumps(os_, sort_keys=True),
     )
 
 

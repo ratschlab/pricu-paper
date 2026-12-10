@@ -117,6 +117,21 @@ def test_combines_runs_of_one_machine(tmp_path):
         br.load_run([tmp_path / "m" / "r1", other])
 
 
+def test_kernel_update_is_the_same_machine(tmp_path):
+    r1 = make_run(tmp_path / "m" / "r1", ["mimic"])
+    r2 = make_run(tmp_path / "m" / "r2", ["eicu"])
+    for d, kernel in ((r1, "6.8.0-149-generic"), (r2, "6.8.0-155-generic")):
+        for f in d.glob("*.json"):
+            res = json.loads(f.read_text())
+            res["machine"]["os"]["kernel"] = kernel
+            res["pricu"]["commit"] = "a" * 40 if d == r1 else "b" * 40
+            f.write_text(json.dumps(res))
+    run = br.load_run([r1, r2])
+    rows = dict(make_tables.machine_rows(run))
+    assert rows["Kernel / architecture"].startswith("6.8.0-149-generic, 6.8.0-155-generic / ")
+    assert rows["pricu"].endswith("(aaaaaaaaaaaa, bbbbbbbbbbbb)")
+
+
 def test_first_repeat_is_the_lowest_repeat_index(tmp_path):
     runs = []
     for d in ("r1", "r2", "r3"):

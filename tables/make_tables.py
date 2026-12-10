@@ -220,7 +220,8 @@ def machine_rows(run: br.Run) -> list[tuple[str, str]]:
         ("RAM", br.ram_label(hw.get("ram_bytes")) if hw.get("ram_bytes") else ""),
         ("Firmware", hw.get("firmware")),
         ("OS", br.os_label(os_) + (f" ({os_['build']})" if os_.get("build") else "")),
-        ("Kernel / architecture", f"{os_.get('kernel')} / {os_.get('arch')}"),
+        ("Kernel / architecture",
+         f"{', '.join(run.distinct(lambda r: r['machine'].get('os', {}).get('kernel')))} / {os_.get('arch')}"),
     ]
     # One storage row: data, raw files and scratch normally sit on the same disk, so identical
     # descriptions are shown once and only distinct ones are joined.
@@ -238,9 +239,10 @@ def machine_rows(run: br.Run) -> list[tuple[str, str]]:
     p = run.result("pricu")
     if p:
         d = p.get("deps", {})
+        commits = run.distinct(lambda r: (r.get("pricu") or {}).get("commit"))
         rows += [
-            ("pricu", f"{p['pricu'].get('version')}" + (f" ({p['pricu']['commit'][:12]})"
-                                                        if p["pricu"].get("commit") else "")),
+            ("pricu", f"{p['pricu'].get('version')}" + (f" ({', '.join(c[:12] for c in commits)})"
+                                                        if commits else "")),
             ("Python / Polars / PyArrow", f"{d.get('python')} / {d.get('polars')} / {d.get('pyarrow')}"),
         ]
         if d.get("polars_runtime"):
