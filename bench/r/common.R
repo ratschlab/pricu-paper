@@ -7,7 +7,7 @@
 #   <raw_dir> <source> <out_dir> <interval_h> <ricu_dir> <workloads.json> <workload> <threads>
 #
 #   raw_dir   directory holding <source>/ with the raw files (not read here)
-#   ricu_dir  RICU_DATA_PATH; <ricu_dir>/<source> holds the fst import, or the
+#   ricu_dir  RICU_DATA_PATH. <ricu_dir>/<source> holds the fst import, or the
 #             raw links for bench_import.R
 #   threads   data.table, fst and readr threads
 #
@@ -82,7 +82,7 @@ bench_run <- function(work) {
   warn_cls <- character(0)
   res <- tryCatch(withCallingHandlers({
     t_pkg <- bench_now()
-    # No auto-attach at package load; the stage attaches its one source.
+    # No auto-attach at package load. The stage attaches its one source.
     Sys.setenv(RICU_DATA_PATH = a$ricu_dir, RICU_SRC_LOAD = "")
     suppressPackageStartupMessages({
       library(data.table)

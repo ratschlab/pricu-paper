@@ -9,7 +9,7 @@ repeat. The job list comes from config/bench.json, the paths from
 config/bench_paths.local.json (see config/bench_paths.example.json).
 
 Both tools are measured with pricu's benchmarks/measure.py. pricu runs
-benchmarks/stages.py, ricu runs bench/r/bench_<stage>.R; both read the same
+benchmarks/stages.py, ricu runs bench/r/bench_<stage>.R. Both read the same
 workloads.json. Results go to results/bench/<id>/<run-name>/<tool>_<source>.json
 (the schema of pricu's benchmarks/run.py plus tool, variant and setting),
 rewritten after every job. A job already in those files is skipped, so an
@@ -113,7 +113,7 @@ def plan_jobs(
 
     Order: source, stage (import, load, grid), workload, setting, repeat, then
     tool and variant. The tools alternate, and which goes first flips with each
-    repeat, so drift over the night and cache history hit both alike.
+    repeat, so that slow drift and cache history affect both tools alike.
     """
     tools = list(tools)
     wl_names = [w for w in cfg["workloads"] if only_workloads is None or w in set(only_workloads)]
@@ -214,7 +214,7 @@ def finished(
 class LaneLock:
     """A directory lock (``mkdir``) shared with the validation lanes on this machine.
 
-    The owner file holds this process's pid first; the lock is removed only if
+    The owner file holds this process's pid first. The lock is removed only if
     it still names this pid.
     """
 
@@ -272,7 +272,7 @@ def mirror_raw(src: Path, dst: Path) -> int:
 
     Skips import outputs (.parquet, .fst) and dot files, so that ricu writes only
     into *dst* and starts from raw files. Symlinked directories are followed (e.g.
-    MIMIC-IV's ``hosp`` and ``icu`` linked from a download tree); a directory already
+    MIMIC-IV's ``hosp`` and ``icu`` linked from a download tree). A directory already
     visited through another link is skipped, so a link cycle cannot loop. Returns the
     number of links.
     """
@@ -695,12 +695,12 @@ class Campaign:
         return True
 
     def attempt(self, job: Job) -> dict[str, Any] | None:
-        """One run of *job* under the lane lock; ``None`` if skipped for disk space."""
+        """One run of *job* under the lane lock, or ``None`` if skipped for disk space."""
         try:
             self.lock.acquire(job.id)
             if not self.disk_ok(job):
                 return None
-            self.result_for(job)  # creates the file record; checks versions on resume
+            self.result_for(job)  # creates the file record, checks versions on resume
             self.warm(job)
             return self.run_job(job)
         finally:
@@ -748,7 +748,7 @@ class Campaign:
 
 
 def r_thread_env(threads: int) -> dict[str, str]:
-    """Thread caps for the R process; the stage scripts also set them explicitly."""
+    """Thread caps for the R process. The stage scripts also set them explicitly."""
     t = str(threads)
     return {
         "R_DATATABLE_NUM_THREADS": t,
@@ -763,7 +763,7 @@ def check_run(job: Job, run: dict[str, Any]) -> None:
 
     Checked: the thread settings the stage reports, the active ricu patches
     against the variant, and for an import that its output could be counted
-    (ricu: every table with raw files was written). The timing is kept; the
+    (ricu: every table with raw files was written). The timing is kept and the
     reason goes into ``detail.check_failed``.
     """
     d = run["detail"]

@@ -9,7 +9,7 @@ from figures import make_parity, parity_provenance
 from tables import make_comparison_tables as mct
 
 SOURCES = ["mimic", "hirid", "miiv_demo"]
-# (concept, source) -> (load, grid); every other pair passes both tests.
+# (concept, source) -> (load, grid). Every other pair passes both tests.
 SPECIAL = {
     ("age", s): ("pass", "not_tested") for s in SOURCES
 } | {

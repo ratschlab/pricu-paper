@@ -1,4 +1,4 @@
-"""Second net: re-check every committed file under results/ (independent of safe_hist)."""
+"""Re-check the aggregate files and scan every file under results/ for local paths (independent of safe_hist)."""
 
 import csv
 import json

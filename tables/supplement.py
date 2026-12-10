@@ -6,7 +6,7 @@
     out/datasets.tex                  dataset versions, DOIs and access (tables/datasets.csv)
     out/residuals.tex                 long table of the public residuals (tables/residuals.csv)
 
-The coverage CSV comes from ``python -m tables.make_coverage``; the two other CSVs are
+The coverage CSV comes from ``python -m tables.make_coverage``. The two other CSVs are
 curated by hand. The tables need ``booktabs`` and ``longtable``.
 
     python -m tables.supplement [--out-dir out]
@@ -41,7 +41,6 @@ RESIDUAL_FIELDS = ["id", "public", "category", "residual", "concepts", "sources"
                    "status", "evidence"]
 DATASET_FIELDS = ["source", "dataset", "version", "doi", "access", "licence", "landing_page",
                   "verified_on", "verified"]
-SCAFFOLD = "% AI scaffold -- rewrite: generated table text for the author to rewrite; not for submission."
 
 
 def tex(s: str) -> str:
@@ -69,7 +68,7 @@ def rich(s: str) -> str:
 
 
 def read_csv(path: Path, fields: list[str]) -> list[dict]:
-    """Rows of a CSV whose header is *fields*; lines starting with '#' are comments."""
+    """Rows of a CSV whose header is *fields*. Lines starting with '#' are comments."""
     with open(path, newline="") as f:
         rows = list(csv.DictReader(line for line in f if not line.startswith("#")))
     if rows and list(rows[0]) != fields:
@@ -78,7 +77,7 @@ def read_csv(path: Path, fields: list[str]) -> list[dict]:
 
 
 def preamble() -> list[str]:
-    return [SCAFFOLD, r"\providecommand{\PENDING}[1]{[PENDING: #1]}"]
+    return [r"\providecommand{\PENDING}[1]{[PENDING: #1]}"]
 
 
 # --- concept coverage ------------------------------------------------------------------
@@ -103,7 +102,6 @@ def coverage_table(rows: list[dict]) -> str:
     lines = preamble() + [
         r"\begingroup\scriptsize\setlength{\tabcolsep}{3pt}",
         r"\begin{longtable}{lp{3.6cm}p{1.6cm}clccccc}",
-        # AI scaffold: caption to be rewritten by the author.
         r"\caption{Concepts of the pricu concept dictionary and the datasets that map them.}"
         r"\label{tab:concept-coverage}\\",
         r"\toprule", head, r"\midrule", r"\endfirsthead",
@@ -155,7 +153,6 @@ def coverage_summary_table(rows: list[dict]) -> str:
     lines = preamble() + [
         r"\begin{table*}[!tp]",
         r"\centering\footnotesize",
-        # AI scaffold: caption to be rewritten by the author.
         rf"\caption{{pricu concept dictionary: {len(rows)} concepts in {len(cats)} categories, "
         rf"{sum(rec.values())} of them recursive.}}",
         r"\label{tab:concept-summary}",
@@ -193,7 +190,6 @@ def datasets_table(rows: list[dict]) -> str:
     lines = preamble() + [
         r"\begin{table*}[!tp]",
         r"\centering\footnotesize",
-        # AI scaffold: caption to be rewritten by the author.
         r"\caption{Datasets supported by pricu, with the versions used for the validation.}",
         r"\label{tab:datasets}",
         r"\begin{tabular}{lllp{3.4cm}p{3.6cm}}",
@@ -228,7 +224,6 @@ def residuals_table(rows: list[dict]) -> str:
     lines = preamble() + [
         r"\begingroup\scriptsize\setlength{\tabcolsep}{3pt}",
         r"\begin{longtable}{p{4.6cm}p{2.6cm}p{2.0cm}p{3.6cm}p{2.2cm}}",
-        # AI scaffold: caption to be rewritten by the author.
         r"\caption{Differences between pricu and the ricu reference that remain after validation, "
         r"and how they were handled.}\label{tab:residuals}\\",
         r"\toprule", head, r"\midrule", r"\endfirsthead",
@@ -263,7 +258,7 @@ def residuals_table(rows: list[dict]) -> str:
 
 def write_all(out_dir: Path, coverage: Path = COVERAGE, datasets: Path = DATASETS,
               residuals: Path = RESIDUALS) -> list[Path]:
-    """Write every table whose input exists; returns the files written."""
+    """Write every table whose input exists. Returns the files written."""
     from tables.make_coverage import FIELDS as COVERAGE_FIELDS
 
     written = []

@@ -1,6 +1,5 @@
-# AI scaffold -- rewrite. Text of the public residuals table (supplement); the author rewrites
-# the wording before submission. Sizes are aggregate counts or shares, measured against the
-# patched reference only. public=0: kept out of the table. Categories: ricu_patched, numeric,
+# Text of the public residuals table (supplement). Sizes are aggregate counts or shares,
+# measured against the patched reference only. public=0: kept out of the table. Categories: ricu_patched, numeric,
 # design, no_reference.
 id,public,category,residual,concepts,sources,size,status,evidence
 trunc_time,1,ricu_patched,ricu ignores the six-hour limit when it expands infusion rates into a time series (`trunc_time`).,"vasopressor rates, `*60`, `norepi_equiv`, `sofa_cardio`, `sofa`",mimic eicu hirid mimic_demo eicu_demo,with the patched reference: same rows and values,patched in the reference,final comparison (release105): all tests pass

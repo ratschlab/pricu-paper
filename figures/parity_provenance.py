@@ -2,10 +2,10 @@
 
 Generated part: one record per lane (JUnit file) of the parity set and of any further lane
 files given with --extra: lane, suite, run tag, sources, whether the parity matrix reads it,
-start time, duration and test counts by outcome (make_parity's classes); per tag the lanes,
-totals and time span; and the sha256 of parity_matrix.csv and parity_tests.csv. The tag of a
+start time, duration and test counts by outcome (make_parity's classes). Per tag: the lanes,
+totals and time span. Also the sha256 of parity_matrix.csv and parity_tests.csv. The tag of a
 file in the parity set is taken from the file it links to. Only suite attributes, test names
-and outcomes are read, never messages or captured output; no host names or paths are written.
+and outcomes are read, never messages or captured output. No host names or paths are written.
 
 Curated part (``run``): tags, pricu commits, the ricu and R versions and notes. It comes from
 --run <json>, or is kept from the existing record.

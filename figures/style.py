@@ -1,8 +1,7 @@
 """Shared plot style: seaborn whitegrid with one journal palette for all figures.
 
-Colours were checked with a colour-vision-deficiency validator (adjacent pairs
->= 8 dE under protan/deutan/tritan simulation, >= 15 dE with normal vision,
->= 3:1 contrast on white).
+Adjacent colours stay distinguishable under simulated colour-vision deficiencies
+and have at least 3:1 contrast on white.
 """
 
 from __future__ import annotations
@@ -27,10 +26,10 @@ FAMILY_COLOURS = {
 }
 
 # Tools are neutral (pricu dark, ricu grey) so they never read as a dataset colour in a
-# figure that also has dataset panels; marker shapes and the legend carry identity too.
+# figure that also has dataset panels. Marker shapes and the legend carry identity too.
 TOOL_COLOURS = {"pricu": "#262626", "ricu": "#9a9a9a"}
 
-# Parity outcomes (no dataset colours in that figure); fail and "no data" also carry a
+# Parity outcomes (no dataset colours in that figure). Fail and "no data" also carry a
 # glyph or hatch.
 STATE_COLOURS = {
     "pass": "#3A9E78", "fail": "#B0413E", "no_source_data": "#A4850A",
@@ -55,7 +54,7 @@ def line_style(source: str) -> dict:
 
 # Figure 1 panels B and C: both PDFs are drawn at a width that the manuscript scales by the same factor
 # (about 0.78), so one font size gives the same printed size in both, close to the text of panel A.
-FIGURE1_SCALE_WIDTH_IN = 5.25  # panel B; panel C is 3.4 in wide
+FIGURE1_SCALE_WIDTH_IN = 5.25  # panel B. Panel C is 3.4 in wide
 FIGURE1_RC = {"font.size": 8, "axes.titlesize": 8, "axes.labelsize": 8,
               "xtick.labelsize": 7, "ytick.labelsize": 7, "legend.fontsize": 7}
 FIGURE1_BAR_LABEL_SIZE = 6.5
