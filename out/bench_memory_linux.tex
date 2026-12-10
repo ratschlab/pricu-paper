@@ -37,6 +37,12 @@ AmsterdamUMCdb & Import & 82.2 $\pm$ 0.0 GB & 35.9 $\pm$ 0.0 GB & 2.3 & 82.2 $\p
  & Load 20 concepts & 6.22 $\pm$ 0.00 GB & 7.39 $\pm$ 0.23 GB & 0.8 & 5.93 $\pm$ 0.00 GB & 6.96 $\pm$ 0.08 GB & 0.9 & 22.0 $\pm$ 0.7 GB \\
  & Load SOFA & 5.26 $\pm$ 0.08 GB & 9.99 $\pm$ 0.26 GB & 0.5$^\ddagger$ & 5.44 $\pm$ 0.08 GB & 7.25 $\pm$ 0.00 GB & 0.7$^\ddagger$ &  \\
  & Per-stay grid & 6.20 $\pm$ 0.00 GB & 10.7 $\pm$ 0.1 GB & 0.6$^\ddagger$ & 6.19 $\pm$ 0.00 GB & 7.77 $\pm$ 0.00 GB & 0.8$^\ddagger$ & 22.6 $\pm$ 0.6 GB \\
+\addlinespace
+SICdb & Import &  & 2.35 $\pm$ 0.01 GB &  &  & 1.87 $\pm$ 0.02 GB &  &  \\
+ & Load hr & 0.32 $\pm$ 0.00 GB & 0.90 $\pm$ 0.03 GB & 0.4 & 0.32 $\pm$ 0.00 GB & 0.59 $\pm$ 0.01 GB & 0.5 &  \\
+ & Load 20 concepts & 2.17 $\pm$ 0.03 GB & 1.93 $\pm$ 0.04 GB & 1.1 & 2.16 $\pm$ 0.03 GB & 1.94 $\pm$ 0.06 GB & 1.1 & 2.01 $\pm$ 0.04 GB \\
+ & Load SOFA & 3.58 $\pm$ 0.02 GB & 6.04 $\pm$ 0.15 GB & 0.6 & 3.54 $\pm$ 0.08 GB & 4.42 $\pm$ 0.15 GB & 0.8 &  \\
+ & Per-stay grid & 4.32 $\pm$ 0.11 GB & 6.54 $\pm$ 0.10 GB & 0.7$^\ddagger$ & 4.33 $\pm$ 0.06 GB & 4.72 $\pm$ 0.02 GB & 0.9$^\ddagger$ & 6.77 $\pm$ 0.14 GB \\
 \bottomrule
 \end{tabular}
 \par\smallskip\parbox{\linewidth}{\scriptsize Threads: \texttt{POLARS\_MAX\_THREADS} (pricu); data.table, fst and readr threads (ricu). pricu \texttt{n\_workers} = 1 except in the 4-workers column. ricu import is stock ricu; ricu load and grid are the patched ricu used in the validation. Ratio: ricu / pricu mean. $^\ddagger$: ricu and pricu row counts differ. Empty: not part of the benchmark. Memory in GB ($10^9$ bytes).}
