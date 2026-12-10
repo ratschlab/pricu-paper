@@ -41,7 +41,7 @@ PARITY_OUTCOMES = ["pass", "fail", "no_source_data", "skipped", "not_defined"]
 PARITY_LABELS = {"pass": "pass", "fail": "fail", "no_source_data": "no source data",
                  "skipped": "skipped", "not_defined": "not defined"}
 SOURCE_LABELS = {"mimic": "MIMIC-III", "miiv": "MIMIC-IV", "eicu": "eICU", "hirid": "HiRID",
-                 "aumc": "AmsterdamUMCdb", "mimic_demo": "MIMIC-III demo",
+                 "aumc": "AmsterdamUMCdb", "sic": "SICdb", "mimic_demo": "MIMIC-III demo",
                  "miiv_demo": "MIMIC-IV demo", "eicu_demo": "eICU demo"}
 
 

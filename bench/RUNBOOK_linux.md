@@ -5,6 +5,10 @@ At the end you hand back result files and a short report (section 8). The campai
 measurement, limits, output schema) is described in [bench/README.md](README.md); read it once before you start.
 This runbook only adds what is needed to set it up on a new machine and run it cleanly.
 
+**SICdb add-on (2026-12):** to add SICdb to the existing Linux runs, skip to the section "SICdb add-on, 2026-12"
+at the end of this file; it has its own commands and checks. The sections 1 to 9 are the full campaign and still
+apply to it where the add-on refers to them.
+
 The first target is `pex5` (two-socket Intel Xeon, Ubuntu 24.04, shared group server); the notes for it are in
 the appendix. The reference run is `results/bench/m3ultra-256g/` (Apple M3 Ultra): open one of its files to see
 what a complete result looks like (the keys; the numbers are not needed for anything here).
@@ -507,6 +511,196 @@ No data values, no paths outside the repository, no host names other than the `B
 | `scratch dir is on tmpfs (RAM)` / warning about a network file system | scratch on `/tmp` or NFS | move `scratch` to a local disk |
 | `no <raw>/<source> directory` | `raw` in the paths file is not the parent of `<source>/` | fix the paths file |
 | `make check` fails in `test_no_local_paths` | a path got into a result file | do not commit; report it |
+
+## SICdb add-on, 2026-12
+
+Task: run the SICdb (`sic`, version 1.0.6) campaign on the three Linux VMs, **one repetition per VM**, and report
+the numbers. The three earlier runs `results/bench/epycmilan-62v-1t/prerelease-full-r1`, `-r2`, `-r3` (one
+repetition each, pooled to n = 3 per cell by the paper's figures and tables) get two new files each. Everything
+else is as in the earlier Linux campaign: same machine id, same settings (8 and 1 thread, `pricu_w4`), same
+limits (180 GB memory cap, 12 h / 4 h / 8 h), same binding, warm page cache. Rules 1 to 5 of section 1 apply
+(no data values anywhere; one heavy job at a time; commit only result files; no AI attribution).
+
+What is different for SICdb:
+
+- ricu cannot import SICdb stock (CRAN ricu 0.6.3: the table configuration does not match the raw column names, and
+  the `rawdata` column of `data_float_h` crashes the import). So **every ricu SICdb job runs patched**, the import
+  too (`ricu_import_patched` in `config/bench.json`), with the harness wrapper `source_overrides/sic.R` from the
+  pricu tree. There is no stock-ricu row for SICdb. The wrapper applies the in-memory patches `merge_ranges`,
+  `fill_gaps`, `urine24`, `sic_cfg`, `sic_dict`, `sic_import`, `qsofa_empty`, `sic_win`, `sic_origin`, `sic_dur`
+  (files `ricu_patches.R`, `ricu_patch_sic.R`, `ricu_patch_sic_windows.R`); the installed ricu is not modified.
+- With `--max-repeats 1` the campaign has **22 jobs** for SICdb: pricu 12 (import 2, load 7, grid 3), ricu 10
+  (import 2, load 6, grid 2).
+- Per VM the work is: SICdb imports (pricu, ricu) once, then the campaign for `sic`. One VM after the other is
+  not required; the three VMs are independent machines.
+
+Set `N` to the number of this VM's run (1, 2 or 3; the user tells you which VM is which, and it must be the VM
+that produced `prerelease-full-r$N`).
+
+### A. Update the checkouts (between runs, nothing else running)
+
+```bash
+source ~/pricu-bench.env          # as in 3.1; then:
+export BENCH_ID=epycmilan-62v-1t
+export N=1                        # 1, 2 or 3: this VM
+export RUN=prerelease-full-r$N
+git -C $PAPER fetch && git -C $PAPER switch main && git -C $PAPER pull --ff-only   # or the branch bench/sicdb if not merged yet
+git -C $PAPER status --short                                                      # empty (the local paths file is ignored)
+```
+
+`pricu-tree` must contain SICdb: the release tree at or after the commit the user names (or the tag), and
+```bash
+ls $PRICU_TREE/tests/comparison/r_scripts/source_overrides/sic.R $PRICU_TREE/tests/comparison/r_scripts/ricu_patch_sic.R \
+   $PRICU_TREE/tests/comparison/r_scripts/ricu_patch_sic_windows.R $PRICU_TREE/src/pricu/config/data_sources/sic.json
+grep -m1 __version__ $PRICU_TREE/src/pricu/__init__.py          # 0.1.0
+```
+must list all four files. If the tree on the VM is older, update it (3.3: copy from the build machine or
+`git -C $PRICU_TREE fetch && git -C $PRICU_TREE checkout <tag or commit>`); if you do not know which, ask. Then
+`$PY -m pip`-free check: `uv pip install --python $PY -e $PRICU_TREE` is only needed if the version changed.
+Because the tree is newer than the one of the earlier files, the new `pricu_sic.json` / `ricu_sic.json` record
+their own `pricu.commit` and code hashes; that is expected (the campaign only compares within one result file).
+Report the commit of both trees.
+
+### B. SICdb raw files (version 1.0.6)
+
+SICdb 1.0.6 is credentialed on PhysioNet (`https://physionet.org/content/sicdb/1.0.6/`, files at
+`https://physionet.org/files/sicdb/1.0.6`). First look for files that already exist on the VM (ask the user; do not
+search the disks):
+
+```bash
+ls -la $RAW/sic 2>&1 | head -20          # names and sizes only
+```
+
+`$RAW/sic/` must hold exactly these eight files, flat (no sub-directories), uncompressed names as distributed:
+`cases.csv.gz d_references.csv.gz data_float_h.csv.gz data_range.csv.gz data_ref.csv.gz laboratory.csv.gz
+medication.csv.gz unitlog.csv.gz` (`data_float_h.csv.gz` is the large one). If they are not there and the user has
+given you PhysioNet credentials in `PHYSIONET_USER` and `PHYSIONET_PASSWORD` (environment only, never in a file),
+`pricu download sic --data-dir $RAW` (pricu's downloader; it writes into `$RAW/sic/`) fetches them; otherwise
+ask the user where they are and symlink them into `$RAW/sic/`. Never open the files. Check the layout the way
+section 4.1 does, with `s=sic`.
+
+### C. Prepare the imports (hours; inside tmux, one after the other)
+
+pricu (as 4.3, for `sic` only):
+
+```bash
+mkdir -p $DATA/pricu $SCRATCH/tmp
+s=sic
+$PY $PRICU_TREE/benchmarks/stages.py link-raw --source $s --raw-dir $RAW --scratch-dir $DATA/pricu
+POLARS_MAX_THREADS=8 TMPDIR=$SCRATCH/tmp $PY -c "import sys, pricu; from pathlib import Path; pricu.import_src(sys.argv[1], data_dir=Path(sys.argv[2]), verbose=False)" $s $DATA/pricu
+$PY $PRICU_TREE/benchmarks/stages.py count $DATA/pricu/$s     # {"tables": 8, ...}
+```
+
+ricu (**patched**, not the stock command of 4.4): the campaign's own import stage under the SICdb wrapper, with the
+output directory `$DATA/ricu/sic`:
+
+```bash
+cd $PAPER
+mkdir -p $DATA/ricu $SCRATCH/tmp/sic_out
+$PY -c "import sys; from pathlib import Path; from bench.run_campaign import mirror_raw; print(mirror_raw(Path(sys.argv[1]), Path(sys.argv[2])))" $RAW/sic $DATA/ricu/sic    # 8
+TZ=UTC TMPDIR=$SCRATCH/tmp PRICU_PAPER_BENCH_R_DIR=$PAPER/bench/r \
+  OMP_NUM_THREADS=8 R_DATATABLE_NUM_THREADS=8 \
+  $RENV/bin/Rscript --vanilla $PRICU_TREE/tests/comparison/r_scripts/source_overrides/sic.R \
+  $PAPER/bench/r/bench_import.R $RAW sic $SCRATCH/tmp/sic_out 1 $DATA/ricu $PRICU_TREE/benchmarks/workloads.json import 8
+$RENV/bin/Rscript --vanilla bench/r/probe.R count $DATA/ricu/sic sic     # tables == expected_tables
+rm -rf $SCRATCH/tmp/sic_out
+```
+
+The import command prints one JSON line (timings, `"patches"` listing the ten patch names, no data); it must
+show `"patches"` non-empty and no `"error"`. Check: pricu `tables` is 8 and the ricu `tables` equals
+`expected_tables`. If the ricu import fails with an exception class, do not change code: report the class and the
+`where` field.
+
+### D. Config
+
+Add `sic` to `config/bench_paths.local.json` (git-ignored), next to the other sources and with the same
+three directories as for them (`raw` is the parent of `sic/`):
+
+```bash
+cd $PAPER
+$PY - <<'EOF'
+import json, os
+e = os.environ
+p = "config/bench_paths.local.json"
+cfg = json.load(open(p))
+cfg["sources"]["sic"] = {"raw": e["RAW"], "pricu": f"{e['DATA']}/pricu", "ricu": f"{e['DATA']}/ricu"}
+json.dump(cfg, open(p, "w"), indent=2); open(p, "a").write("\n")
+EOF
+git status --short     # still empty
+```
+
+If `config/bench_paths.local.json` of the earlier campaign is gone, write it as in section 5 (now with `sic` in the
+source list). Keep `lane_lock` null unless the user says otherwise.
+
+### E. Smoke, dry run, run
+
+Use the same CPU binding as the earlier runs, recorded in their result files (the earlier files say
+`numactl --cpunodebind=0 --membind=0` and `cpus_allowed_list` 0-9; the VM has one NUMA node and 62 vCPUs).
+Print what the earlier file recorded and reproduce it:
+
+```bash
+$PY - <<'EOF'
+import json, os
+d = json.load(open(f"results/bench/{os.environ['BENCH_ID']}/{os.environ['RUN']}/ricu_aumc.json"))
+print({k: d["settings"][k] for k in ("numactl", "cpus_allowed_list", "mems_allowed_list", "mem_limit_bytes")})
+EOF
+```
+
+If the earlier session used `taskset` or a cgroup for the 10 CPUs, apply the same one; if you cannot tell, ask
+the user before the run. Then (call this `$BIND`, e.g. `numactl --cpunodebind=0 --membind=0`):
+
+```bash
+cd $PAPER
+$PY bench/run_campaign.py --id $BENCH_ID --run-name $RUN --sources sic --max-repeats 1 --dry-run | tail -2
+# expect "22 of 22 to run -> .../results/bench/epycmilan-62v-1t/prerelease-full-r$N"
+$BIND $PY bench/run_campaign.py --id $BENCH_ID --run-name smoke --smoke --sources sic \
+   --workloads import load_hr --settings default --max-repeats 1
+# expect four lines "sic ... ok" (pricu import, ricu patched import, pricu load_hr, ricu patched load_hr), exit 0
+$BIND $PY bench/run_campaign.py --id $BENCH_ID --run-name $RUN --sources sic --max-repeats 1 2>&1 | tee -a $SCRATCH/campaign_sic_$RUN.log
+echo "campaign exit ${PIPESTATUS[0]}"
+```
+
+Run it in tmux. Resume = same command again (section 7.4). Do not pass `--no-warm`; do not drop caches. Do not
+use `--max-repeats` for anything else, and do not run the other five sources again.
+
+### F. Checks and report
+
+```bash
+cd $PAPER
+git status --short            # exactly: ?? results/bench/epycmilan-62v-1t/prerelease-full-rN/pricu_sic.json and ricu_sic.json
+ls results/bench/$BENCH_ID/$RUN/              # the ten earlier files plus pricu_sic.json and ricu_sic.json
+$PY bench/run_campaign.py --id $BENCH_ID --run-name $RUN --sources sic --max-repeats 1 --dry-run | tail -1   # "0 of 22 to run"
+$PY - results/bench/$BENCH_ID/$RUN <<'EOF'
+import collections, json, pathlib, sys
+for f in sorted(pathlib.Path(sys.argv[1]).glob("*_sic.json")):
+    r = json.loads(f.read_text())
+    runs = r["runs"]
+    print(f.name, len(runs), dict(collections.Counter(x["status"] for x in runs)), "retried", len(r["retried_runs"]),
+          "pricu", r["pricu"], "variants", sorted({str(x["variant"]) for x in runs}))
+    for x in runs:
+        print("  ", x["workload"], x["setting"], x["variant"], x["status"], round(x["wall_s"], 1), "s",
+              round((x["peak_rss_bytes"] or 0) / 1e9, 2), "GB", "rows", x["rows"], "cols", x["cols"],
+              {k: x["detail"].get(k) for k in ("check_failed", "error", "where", "tables", "expected_tables") if x["detail"].get(k) is not None})
+EOF
+make check PYTHON=$PY
+```
+
+Expected: `pricu_sic.json` 12 runs, `ricu_sic.json` 10 runs, all `ok`, ricu variant `patched` only,
+`pricu.version` 0.1.0, ricu import `tables == expected_tables`, `rows` of pricu and ricu equal in every load cell
+(same work; grid rows differ by well under 1 %, ricu import has one more column than pricu, as on the Mac), `make check` passes. Statuses `timeout`/`killed_memory` are results; `error` is not
+(section 9; do not change code).
+
+Report back (same style as 8.4, for this add-on only): VM and `N`; pricu tree commit; machine load; per run
+(r$N) the table of workload, setting, tool, wall time (s) and peak RSS (GB) for the 22 jobs (the printout above,
+plus the medians of the three VMs once you have all three: per cell the mean of the three VMs, pricu and ricu, and
+the ratios ricu/pricu); statuses and `rows`/`cols` agreement; any import `tables` mismatch; deviations (binding,
+memory cap).
+
+Commit and push as in 8.3 but with the branch `results/sicdb-r$N` and the message
+`Benchmark results: epycmilan-62v-1t, run prerelease-full-r$N, SICdb`; only the two files
+`results/bench/$BENCH_ID/$RUN/{pricu,ricu}_sic.json` are staged. The three VMs use three branches, so they do not
+conflict. Do not merge. The paper's figures and tables pick SICdb up from these files (`make figures`,
+`make tables`, run by the user after the three branches are merged).
 
 ## Appendix: pex5
 

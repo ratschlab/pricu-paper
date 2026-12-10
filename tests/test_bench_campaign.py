@@ -41,6 +41,15 @@ def test_plan_counts_per_source():
     assert len({j.key for j in jobs}) == len(jobs)
 
 
+def test_plan_sic_ricu_is_patched_only():
+    """SICdb: stock ricu cannot import it, so import and load/grid run patched, with no stock row."""
+    jobs = rc.plan_jobs(CFG, WORKLOADS, ["sic"], max_repeats=1)
+    ricu = [j for j in jobs if j.tool == "ricu"]
+    assert {j.variant for j in ricu} == {"patched"}
+    assert len([j for j in ricu if j.stage == "import"]) == 2
+    assert len(ricu) == 10 and len([j for j in jobs if j.tool == "pricu"]) == 12
+
+
 def test_plan_order_and_exclusions():
     jobs = rc.plan_jobs(CFG, WORKLOADS, ["eicu", "mimic"])
     assert [j.source for j in jobs] == sorted((j.source for j in jobs), key=["eicu", "mimic"].index)

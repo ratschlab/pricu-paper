@@ -4,7 +4,7 @@
   "adult_age": 18,
   "window_hours": 24,
   "sets": {
-    "full": ["mimic", "miiv", "eicu", "hirid", "aumc"],
+    "full": ["mimic", "miiv", "eicu", "hirid", "aumc", "sic"],
     "demo": ["mimic_demo", "miiv_demo", "eicu_demo"]
   },
   "concepts": {

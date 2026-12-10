@@ -4,7 +4,7 @@
                                   (ricu peak / pricu peak) per workload; one bar per machine
     out/bench_compact_column.pdf  the same, panels stacked for one figure column (Figure 1C)
 
-Each bar is the median over the five datasets of the per-dataset ratio, drawn from 1
+Each bar is the median over the datasets of the per-dataset ratio, drawn from 1
 (no difference) on a log axis; dots are the datasets, whiskers the quartiles across
 them (all in one faint grey). Each per-dataset value is the mean over the repeats, as in
 the benchmark tables and bench_summary.csv: the
