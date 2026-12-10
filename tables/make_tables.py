@@ -202,6 +202,12 @@ def _count_cpus(spec: str) -> int:
     return n
 
 
+def _kernel_version(res: dict) -> str | None:
+    """The kernel version without the distribution suffix ("6.8.0" for "6.8.0-155-generic")."""
+    kernel = (res["machine"].get("os") or {}).get("kernel")
+    return kernel.split("-")[0] if kernel else None
+
+
 def machine_rows(run: br.Run) -> list[tuple[str, str]]:
     m = run.machine
     hw, os_ = m.get("hardware", {}), m.get("os", {})
@@ -221,7 +227,7 @@ def machine_rows(run: br.Run) -> list[tuple[str, str]]:
         ("Firmware", hw.get("firmware")),
         ("OS", br.os_label(os_) + (f" ({os_['build']})" if os_.get("build") else "")),
         ("Kernel / architecture",
-         f"{', '.join(run.distinct(lambda r: r['machine'].get('os', {}).get('kernel')))} / {os_.get('arch')}"),
+         f"{', '.join(run.distinct(_kernel_version))} / {os_.get('arch')}"),
     ]
     # One storage row: data, raw files and scratch normally sit on the same disk, so identical
     # descriptions are shown once and only distinct ones are joined.

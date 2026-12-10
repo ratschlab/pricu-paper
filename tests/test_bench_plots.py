@@ -128,7 +128,7 @@ def test_kernel_update_is_the_same_machine(tmp_path):
             f.write_text(json.dumps(res))
     run = br.load_run([r1, r2])
     rows = dict(make_tables.machine_rows(run))
-    assert rows["Kernel / architecture"].startswith("6.8.0-149-generic, 6.8.0-155-generic / ")
+    assert rows["Kernel / architecture"].startswith("6.8.0 / ")
     assert rows["pricu"].endswith("(aaaaaaaaaaaa, bbbbbbbbbbbb)")
 
 
