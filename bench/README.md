@@ -48,6 +48,15 @@ ricu variants:
   used. The stage script checks the patches are live and reports them.
 - `stock`: the stage script alone. Once per `load`/`grid` workload at the `default` setting
   (sensitivity row), and always for `import`.
+- SICdb (`sic`) is the exception: CRAN ricu 0.6.3 cannot import it (its table configuration does
+  not match the raw column names, and the `rawdata` column of `data_float_h` crashes the import),
+  so there is no stock row, and the ricu `import` runs `patched` too (`ricu_import_patched` in
+  `config/bench.json`). The wrapper `source_overrides/sic.R` applies the in-memory patches
+  `sic_cfg`, `sic_dict` and `sic_import` (configuration, dictionary, import), and for loading
+  also `sic_win`, `sic_origin` and `sic_dur` (stay windows, time origin, durations), plus the
+  generic ones (`merge_ranges`, `fill_gaps`, `urine24`, `qsofa_empty`) from the files
+  `ricu_patches.R`, `ricu_patch_sic.R` and `ricu_patch_sic_windows.R`. The installed ricu
+  package is not modified.
 
 An `ok` run becomes `error` (timing kept, reason in `detail.check_failed`) if the reported
 threads differ from the job (Polars pool size for pricu), if the reported patches do not

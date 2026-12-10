@@ -11,6 +11,7 @@
     "miiv": {"raw": "/data/raw", "pricu": "/data/pricu", "ricu": "/data/ricu"},
     "eicu": {"raw": "/data/raw", "pricu": "/data/pricu", "ricu": "/data/ricu"},
     "hirid": {"raw": "/data/raw", "pricu": "/data/pricu", "ricu": "/data/ricu"},
-    "aumc": {"raw": "/data/raw", "pricu": "/data/pricu", "ricu": "/data/ricu"}
+    "aumc": {"raw": "/data/raw", "pricu": "/data/pricu", "ricu": "/data/ricu"},
+    "sic": {"raw": "/data/raw", "pricu": "/data/pricu", "ricu": "/data/ricu"}
   }
 }

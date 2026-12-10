@@ -22,6 +22,7 @@ FAMILY_COLOURS = {
     "eicu": "#3A9E78",  # green
     "hirid": "#A0559B",  # plum
     "aumc": "#A4850A",  # ochre
+    "sic": "#B0413E",  # brick
 }
 
 # Tools are neutral (pricu dark, ricu grey) so they never read as a dataset colour in a
@@ -39,7 +40,7 @@ INK, MUTED, RULE = "#1a1a1a", "#666666", "#c8c8c8"
 
 LABELS = {
     "mimic": "MIMIC-III", "miiv": "MIMIC-IV", "eicu": "eICU", "hirid": "HiRID",
-    "aumc": "AmsterdamUMCdb", "mimic_demo": "MIMIC-III demo",
+    "aumc": "AmsterdamUMCdb", "sic": "SICdb", "mimic_demo": "MIMIC-III demo",
     "miiv_demo": "MIMIC-IV demo", "eicu_demo": "eICU demo",
 }
 

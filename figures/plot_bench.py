@@ -33,7 +33,7 @@ from figures import style  # noqa: E402
 TOOL_COLOURS = style.TOOL_COLOURS
 TOOL_LABELS = {"ricu": "ricu", "pricu": "pricu"}
 SETTING_MARKERS = {"default": "o", "single": "s", "pricu_w4": "D"}
-SHORT = {"mimic": "MIMIC-III", "miiv": "MIMIC-IV", "eicu": "eICU", "hirid": "HiRID", "aumc": "AUMCdb"}
+SHORT = {"mimic": "MIMIC-III", "miiv": "MIMIC-IV", "eicu": "eICU", "hirid": "HiRID", "aumc": "AUMCdb", "sic": "SICdb"}
 INK, MUTED = style.INK, style.MUTED
 
 MAIN_WORKLOADS = ["import", "load_sofa", "grid"]

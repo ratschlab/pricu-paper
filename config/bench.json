@@ -1,7 +1,7 @@
 {
-  "sources": ["mimic", "miiv", "eicu", "hirid", "aumc"],
+  "sources": ["mimic", "miiv", "eicu", "hirid", "aumc", "sic"],
   "source_versions": {
-    "mimic": "1.4", "miiv": "2.2", "eicu": "2.0", "hirid": "1.1.1", "aumc": "1.0.2",
+    "mimic": "1.4", "miiv": "2.2", "eicu": "2.0", "hirid": "1.1.1", "aumc": "1.0.2", "sic": "1.0.6",
     "mimic_demo": "1.4", "eicu_demo": "2.0.1", "miiv_demo": "2.2"
   },
   "workloads": ["import", "load_hr", "load_leaf20", "load_sofa", "grid"],
@@ -15,7 +15,8 @@
     "pricu": {"import": 3, "load": 3, "grid": 3},
     "ricu": {"import": 3, "load": 3, "grid": 3}
   },
-  "ricu_stock": {"setting": "default", "repeats": 1},
+  "ricu_stock": {"setting": "default", "repeats": 1, "exclude_sources": ["sic"]},
+  "ricu_import_patched": ["sic"],
   "limits": {
     "timeout_h": {"import": 12, "load": 4, "grid": 8},
     "mem_limit_gb": 180,

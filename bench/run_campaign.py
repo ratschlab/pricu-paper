@@ -151,10 +151,12 @@ def plan_jobs(
                     if tool == "pricu":
                         variants = [(None, cfg["repeats"]["pricu"][stage])]
                     elif stage == "import":
-                        variants = [("stock", cfg["repeats"]["ricu"]["import"])]
+                        # stock ricu cannot import every source (sic): those run patched
+                        iv = "patched" if src in cfg.get("ricu_import_patched", []) else "stock"
+                        variants = [(iv, cfg["repeats"]["ricu"]["import"])]
                     else:
                         variants = [("patched", cfg["repeats"]["ricu"][stage])]
-                        if sname == stock["setting"]:
+                        if sname == stock["setting"] and src not in stock.get("exclude_sources", []):
                             variants.append(("stock", stock["repeats"]))
                     for variant, n in variants:
                         if (
