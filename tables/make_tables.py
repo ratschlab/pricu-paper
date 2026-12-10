@@ -27,7 +27,7 @@ from figures import bench_results as br
 from figures.plot_bench import fmt_gb, fmt_time
 from tables import supplement
 
-COLUMNS = [  # (tool, setting, variant); "headline" = stock import, patched load/grid (stock load/grid not shown)
+COLUMNS = [  # (tool, setting, variant); "headline" = stock import (SICdb patched), patched load/grid (stock load/grid not shown)
     ("ricu", "default", "headline"),
     ("pricu", "default", "headline"),
     ("ratio", "default", None),
@@ -175,7 +175,8 @@ def bench_table(run: br.Run, metric: str) -> str:
         r"\par\smallskip\parbox{\linewidth}{\scriptsize "
         r"Threads: \texttt{POLARS\_MAX\_THREADS} (pricu); data.table, fst and readr threads (ricu). "
         r"pricu \texttt{n\_workers} = 1 except in the 4-workers column. "
-        r"ricu import is stock ricu; ricu load and grid are the patched ricu used in the validation. "
+        r"ricu import is stock ricu (SICdb: patched, stock ricu cannot import it); "
+        r"ricu load and grid are the patched ricu used in the validation. "
         r"Ratio: ricu / pricu mean. "
         # Explain the limit marks only where a job hit one.
         + (r"$>$: the job hit its limit (12\,h import, 4\,h load, 8\,h grid; 180\,GB), "
@@ -202,6 +203,12 @@ def _count_cpus(spec: str) -> int:
     return n
 
 
+def _kernel_version(res: dict) -> str | None:
+    """The kernel version without the distribution suffix ("6.8.0" for "6.8.0-155-generic")."""
+    kernel = (res["machine"].get("os") or {}).get("kernel")
+    return kernel.split("-")[0] if kernel else None
+
+
 def machine_rows(run: br.Run) -> list[tuple[str, str]]:
     m = run.machine
     hw, os_ = m.get("hardware", {}), m.get("os", {})
@@ -220,7 +227,8 @@ def machine_rows(run: br.Run) -> list[tuple[str, str]]:
         ("RAM", br.ram_label(hw.get("ram_bytes")) if hw.get("ram_bytes") else ""),
         ("Firmware", hw.get("firmware")),
         ("OS", br.os_label(os_) + (f" ({os_['build']})" if os_.get("build") else "")),
-        ("Kernel / architecture", f"{os_.get('kernel')} / {os_.get('arch')}"),
+        ("Kernel / architecture",
+         f"{', '.join(run.distinct(_kernel_version))} / {os_.get('arch')}"),
     ]
     # One storage row: data, raw files and scratch normally sit on the same disk, so identical
     # descriptions are shown once and only distinct ones are joined.
@@ -238,9 +246,10 @@ def machine_rows(run: br.Run) -> list[tuple[str, str]]:
     p = run.result("pricu")
     if p:
         d = p.get("deps", {})
+        commits = run.distinct(lambda r: (r.get("pricu") or {}).get("commit"))
         rows += [
-            ("pricu", f"{p['pricu'].get('version')}" + (f" ({p['pricu']['commit'][:12]})"
-                                                        if p["pricu"].get("commit") else "")),
+            ("pricu", f"{p['pricu'].get('version')}" + (f" ({', '.join(c[:12] for c in commits)})"
+                                                        if commits else "")),
             ("Python / Polars / PyArrow", f"{d.get('python')} / {d.get('polars')} / {d.get('pyarrow')}"),
         ]
         if d.get("polars_runtime"):

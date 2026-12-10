@@ -37,7 +37,13 @@ AmsterdamUMCdb & Import & 35.9 $\pm$ 1.1 min & 14.8 $\pm$ 0.8 min & 2.4 & 1.08 $
  & Load 20 concepts & 7.19 $\pm$ 0.31 min & 51.8 $\pm$ 2.9 s & 8.3 & 9.39 $\pm$ 0.17 min & 1.88 $\pm$ 0.06 min & 5.0 & 26.6 $\pm$ 2.1 s \\
  & Load SOFA & 4.74 $\pm$ 0.16 min & 42.7 $\pm$ 1.6 s & 6.7$^\ddagger$ & 5.36 $\pm$ 0.30 min & 1.27 $\pm$ 0.08 min & 4.2$^\ddagger$ &  \\
  & Per-stay grid & 11.5 $\pm$ 0.4 min & 1.53 $\pm$ 0.04 min & 7.6$^\ddagger$ & 14.1 $\pm$ 0.5 min & 3.20 $\pm$ 0.11 min & 4.4$^\ddagger$ & 40.7 $\pm$ 2.4 s \\
+\addlinespace
+SICdb & Import & 2.94 $\pm$ 0.06 min & 28.8 $\pm$ 0.6 s & 6.1 & 8.19 $\pm$ 0.01 min & 42.6 $\pm$ 2.0 s & 11.5 &  \\
+ & Load hr & 3.22 $\pm$ 0.38 s & 1.29 $\pm$ 0.05 s & 2.5 & 3.46 $\pm$ 0.30 s & 2.17 $\pm$ 0.12 s & 1.6 &  \\
+ & Load 20 concepts & 34.5 $\pm$ 2.4 s & 11.1 $\pm$ 0.6 s & 3.1 & 48.8 $\pm$ 2.1 s & 24.4 $\pm$ 1.0 s & 2.0 & 6.13 $\pm$ 0.22 s \\
+ & Load SOFA & 1.54 $\pm$ 0.07 min & 26.3 $\pm$ 0.6 s & 3.5 & 1.78 $\pm$ 0.07 min & 42.5 $\pm$ 3.5 s & 2.5 &  \\
+ & Per-stay grid & 1.98 $\pm$ 0.04 min & 38.2 $\pm$ 0.5 s & 3.1$^\ddagger$ & 2.57 $\pm$ 0.11 min & 1.12 $\pm$ 0.07 min & 2.3$^\ddagger$ & 25.2 $\pm$ 0.5 s \\
 \bottomrule
 \end{tabular}
-\par\smallskip\parbox{\linewidth}{\scriptsize Threads: \texttt{POLARS\_MAX\_THREADS} (pricu); data.table, fst and readr threads (ricu). pricu \texttt{n\_workers} = 1 except in the 4-workers column. ricu import is stock ricu; ricu load and grid are the patched ricu used in the validation. Ratio: ricu / pricu mean. $^\ddagger$: ricu and pricu row counts differ. Empty: not part of the benchmark. Memory in GB ($10^9$ bytes).}
+\par\smallskip\parbox{\linewidth}{\scriptsize Threads: \texttt{POLARS\_MAX\_THREADS} (pricu); data.table, fst and readr threads (ricu). pricu \texttt{n\_workers} = 1 except in the 4-workers column. ricu import is stock ricu (SICdb: patched, stock ricu cannot import it); ricu load and grid are the patched ricu used in the validation. Ratio: ricu / pricu mean. $^\ddagger$: ricu and pricu row counts differ. Empty: not part of the benchmark. Memory in GB ($10^9$ bytes).}
 \end{table*}
