@@ -8,8 +8,8 @@
 Markers are means, whiskers +- one SD over the repeats (none when n = 1). With
 several run directories, they are over the first repeat of each run (bench_results.load_run).
 A job that hit its time or memory limit is drawn as an open marker at the value it
-reached with an arrow up (the true value is higher). ricu import is stock ricu. ricu
-load and grid are the patched (validated) ricu. Stock load/grid is not shown.
+reached with an arrow up (the true value is higher). ricu import is stock ricu (SICdb
+patched, stock ricu cannot import it). ricu load and grid are the patched (validated) ricu. Stock load/grid is not shown.
 
     python -m figures.plot_bench [--run results/bench/<id>/<run> ...] [--suffix _linux]
 """
@@ -232,7 +232,7 @@ def plot_main(run: br.Run, path: Path) -> bool:
         for a in axes[i, 1:]:
             a.tick_params(labelleft=False)
     legend(fig, MAIN_SERIES, notes)
-    footer(fig, run, "8 threads, pricu n_workers = 1; ricu import stock, load and grid patched",
+    footer(fig, run, "8 threads, pricu n_workers = 1; ricu import stock (SICdb patched), load and grid patched",
            notes)
     fig.savefig(path, dpi=200, metadata=style.metadata(path))
     plt.close(fig)
@@ -259,7 +259,7 @@ def plot_detail(run: br.Run, path: Path) -> bool:
             a.set_ylabel(METRICS[metric])
     legend(fig, DETAIL_SERIES, notes)
     footer(fig, run, "threads = POLARS_MAX_THREADS (pricu), data.table/fst/readr threads (ricu); "
-           "ricu import stock, load and grid patched", notes)
+           "ricu import stock (SICdb patched), load and grid patched", notes)
     fig.savefig(path, dpi=200, metadata=style.metadata(path))
     plt.close(fig)
     return True

@@ -27,7 +27,7 @@ from figures import bench_results as br
 from figures.plot_bench import fmt_gb, fmt_time
 from tables import supplement
 
-COLUMNS = [  # (tool, setting, variant); "headline" = stock import, patched load/grid (stock load/grid not shown)
+COLUMNS = [  # (tool, setting, variant); "headline" = stock import (SICdb patched), patched load/grid (stock load/grid not shown)
     ("ricu", "default", "headline"),
     ("pricu", "default", "headline"),
     ("ratio", "default", None),
@@ -175,7 +175,8 @@ def bench_table(run: br.Run, metric: str) -> str:
         r"\par\smallskip\parbox{\linewidth}{\scriptsize "
         r"Threads: \texttt{POLARS\_MAX\_THREADS} (pricu); data.table, fst and readr threads (ricu). "
         r"pricu \texttt{n\_workers} = 1 except in the 4-workers column. "
-        r"ricu import is stock ricu; ricu load and grid are the patched ricu used in the validation. "
+        r"ricu import is stock ricu (SICdb: patched, stock ricu cannot import it); "
+        r"ricu load and grid are the patched ricu used in the validation. "
         r"Ratio: ricu / pricu mean. "
         # Explain the limit marks only where a job hit one.
         + (r"$>$: the job hit its limit (12\,h import, 4\,h load, 8\,h grid; 180\,GB), "

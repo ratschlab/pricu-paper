@@ -456,3 +456,12 @@ def test_caption_title_names_the_setting():
     assert br.caption_title({"id": "m3ultra-256g"}, "Wall time") == "Mac workstation: wall time"
     assert br.caption_title({"id": "epycmilan-62v-1t"}, "Wall time") == "Linux server: wall time"
     assert br.caption_title({"id": "unknown"}, "Wall time") == "Wall time"
+
+
+def test_patched_import_is_the_headline_for_sources_stock_ricu_cannot_import(tmp_path):
+    assert br.headline_variant("ricu", "import", "sic", frozenset({"sic"})) == "patched"
+    assert br.headline_variant("ricu", "import", "mimic", frozenset({"sic"})) == "stock"
+    assert br.headline_variant("ricu", "grid", "sic", frozenset({"sic"})) == "patched"
+    assert br.headline_variant("pricu", "import", "sic", frozenset({"sic"})) is None
+    run = br.load_run(make_run(tmp_path / "m" / "r1", ["mimic"]))
+    assert run.import_patched == frozenset(br.bench_config().get("ricu_import_patched", []))

@@ -52,11 +52,16 @@ def caption_title(machine: dict, text: str) -> str:
     return f"{setting}: {text[0].lower()}{text[1:]}" if setting else text
 
 
-def headline_variant(tool: str, workload: str) -> str | None:
-    """ricu import is always stock. ricu load/grid are reported patched."""
+def headline_variant(tool: str, workload: str, source: str | None = None,
+                     import_patched: frozenset[str] = frozenset()) -> str | None:
+    """ricu import is stock, except for the sources stock ricu cannot import
+    (config/bench.json ``ricu_import_patched``, e.g. sic), which run patched as in the campaign.
+    ricu load/grid are reported patched."""
     if tool == "pricu":
         return None
-    return "stock" if workload == "import" else "patched"
+    if workload == "import":
+        return "patched" if source in import_patched else "stock"
+    return "patched"
 
 
 @dataclass
@@ -162,16 +167,17 @@ class Run:
     planned_cells: set[tuple]  # cells the campaign (config/bench.json) runs
     first_repeat_per_run: bool = False  # cells hold only the first repeat of each run directory
     n_measured: int = 0  # run records in the result files, before any selection
+    import_patched: frozenset[str] = frozenset()  # sources whose ricu import runs patched
 
     def cell(self, source, tool, workload, setting, variant="headline") -> Cell | None:
         if variant == "headline":
-            variant = headline_variant(tool, workload)
+            variant = headline_variant(tool, workload, source, self.import_patched)
         return self.cells.get((source, tool, workload, setting, variant))
 
     def planned(self, source, tool, workload, setting, variant="headline") -> bool:
         """Whether the campaign (config/bench.json) runs this cell."""
         if variant == "headline":
-            variant = headline_variant(tool, workload)
+            variant = headline_variant(tool, workload, source, self.import_patched)
         return (source, tool, workload, setting, variant) in self.planned_cells
 
     def result(self, tool: str) -> dict | None:
@@ -291,7 +297,8 @@ def load_run(
         (j.source, j.tool, j.workload, j.setting, j.variant)
         for j in rc.plan_jobs(cfg, workloads, sources)
     }
-    return Run(paths, files, cells, machines[0], sources, planned, first_repeat_per_run, n_measured)
+    return Run(paths, files, cells, machines[0], sources, planned, first_repeat_per_run, n_measured,
+               frozenset(cfg.get("ricu_import_patched", [])))
 
 
 # Machine record -----------------------------------------------------------------
