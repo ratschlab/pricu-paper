@@ -38,12 +38,12 @@ AmsterdamUMCdb & Import & 87.6 $\pm$ 0.1 GB & 39.4 $\pm$ 0.5 GB & 2.2 & 87.4 $\p
  & Load SOFA & 11.0 $\pm$ 0.1 GB & 11.1 $\pm$ 0.2 GB & 1.0$^\ddagger$ & 10.5 $\pm$ 0.1 GB & 7.60 $\pm$ 0.05 GB & 1.4$^\ddagger$ &  \\
  & Per-stay grid & 14.1 $\pm$ 0.0 GB & 11.5 $\pm$ 0.3 GB & 1.2$^\ddagger$ & 14.1 $\pm$ 0.0 GB & 9.05 $\pm$ 0.13 GB & 1.6$^\ddagger$ & 24.3 $\pm$ 1.4 GB \\
 \addlinespace
-SICdb & Import &  & 2.61 $\pm$ 0.10 GB &  &  & 2.06 $\pm$ 0.06 GB &  &  \\
+SICdb & Import & 16.3 $\pm$ 0.1 GB & 2.61 $\pm$ 0.10 GB & 6.2 & 16.1 $\pm$ 0.1 GB & 2.06 $\pm$ 0.06 GB & 7.8 &  \\
  & Load hr & 0.82 $\pm$ 0.02 GB & 0.85 $\pm$ 0.01 GB & 1.0 & 0.59 $\pm$ 0.00 GB & 0.50 $\pm$ 0.00 GB & 1.2 &  \\
  & Load 20 concepts & 4.57 $\pm$ 0.03 GB & 2.64 $\pm$ 0.09 GB & 1.7 & 3.89 $\pm$ 0.10 GB & 2.11 $\pm$ 0.01 GB & 1.8 & 2.86 $\pm$ 0.01 GB \\
  & Load SOFA & 7.17 $\pm$ 0.14 GB & 5.95 $\pm$ 0.02 GB & 1.2 & 6.52 $\pm$ 0.29 GB & 4.41 $\pm$ 0.04 GB & 1.5 &  \\
  & Per-stay grid & 8.11 $\pm$ 0.20 GB & 6.42 $\pm$ 0.04 GB & 1.3$^\ddagger$ & 7.01 $\pm$ 0.26 GB & 4.95 $\pm$ 0.03 GB & 1.4$^\ddagger$ & 6.60 $\pm$ 0.03 GB \\
 \bottomrule
 \end{tabular}
-\par\smallskip\parbox{\linewidth}{\scriptsize Threads: \texttt{POLARS\_MAX\_THREADS} (pricu); data.table, fst and readr threads (ricu). pricu \texttt{n\_workers} = 1 except in the 4-workers column. ricu import is stock ricu; ricu load and grid are the patched ricu used in the validation. Ratio: ricu / pricu mean. $^\ddagger$: ricu and pricu row counts differ. Empty: not part of the benchmark. Memory in GB ($10^9$ bytes).}
+\par\smallskip\parbox{\linewidth}{\scriptsize Threads: \texttt{POLARS\_MAX\_THREADS} (pricu); data.table, fst and readr threads (ricu). pricu \texttt{n\_workers} = 1 except in the 4-workers column. ricu import is stock ricu (SICdb: patched, stock ricu cannot import it); ricu load and grid are the patched ricu used in the validation. Ratio: ricu / pricu mean. $^\ddagger$: ricu and pricu row counts differ. Empty: not part of the benchmark. Memory in GB ($10^9$ bytes).}
 \end{table*}

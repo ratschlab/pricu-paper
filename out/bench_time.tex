@@ -38,12 +38,12 @@ AmsterdamUMCdb & Import & 57.1 $\pm$ 0.3 min & 5.84 $\pm$ 0.07 min & 9.8 & 1.21 
  & Load SOFA & 1.61 $\pm$ 0.03 min & 12.0 $\pm$ 0.4 s & 8.1$^\ddagger$ & 1.94 $\pm$ 0.00 min & 17.6 $\pm$ 0.4 s & 6.6$^\ddagger$ &  \\
  & Per-stay grid & 3.87 $\pm$ 0.29 min & 28.0 $\pm$ 1.2 s & 8.3$^\ddagger$ & 4.91 $\pm$ 0.03 min & 47.9 $\pm$ 1.5 s & 6.2$^\ddagger$ & 14.3 $\pm$ 0.5 s \\
 \addlinespace
-SICdb & Import &  & 11.6 $\pm$ 0.4 s &  &  & 16.4 $\pm$ 0.2 s &  &  \\
+SICdb & Import & 3.58 $\pm$ 0.08 min & 11.6 $\pm$ 0.4 s & 18.5 & 6.23 $\pm$ 0.13 min & 16.4 $\pm$ 0.2 s & 22.8 &  \\
  & Load hr & 1.73 $\pm$ 0.27 s & 0.38 $\pm$ 0.02 s & 4.5 & 1.73 $\pm$ 0.01 s & 0.61 $\pm$ 0.00 s & 2.8 &  \\
  & Load 20 concepts & 12.9 $\pm$ 0.1 s & 2.45 $\pm$ 0.05 s & 5.3 & 21.3 $\pm$ 0.0 s & 6.09 $\pm$ 0.06 s & 3.5 & 1.67 $\pm$ 0.01 s \\
  & Load SOFA & 36.0 $\pm$ 0.0 s & 8.46 $\pm$ 0.03 s & 4.3 & 42.9 $\pm$ 0.0 s & 8.43 $\pm$ 0.04 s & 5.1 &  \\
  & Per-stay grid & 47.3 $\pm$ 0.1 s & 11.1 $\pm$ 0.0 s & 4.3$^\ddagger$ & 1.05 $\pm$ 0.00 min & 15.4 $\pm$ 0.0 s & 4.1$^\ddagger$ & 8.30 $\pm$ 0.24 s \\
 \bottomrule
 \end{tabular}
-\par\smallskip\parbox{\linewidth}{\scriptsize Threads: \texttt{POLARS\_MAX\_THREADS} (pricu); data.table, fst and readr threads (ricu). pricu \texttt{n\_workers} = 1 except in the 4-workers column. ricu import is stock ricu; ricu load and grid are the patched ricu used in the validation. Ratio: ricu / pricu mean. $^\ddagger$: ricu and pricu row counts differ. Empty: not part of the benchmark. Memory in GB ($10^9$ bytes).}
+\par\smallskip\parbox{\linewidth}{\scriptsize Threads: \texttt{POLARS\_MAX\_THREADS} (pricu); data.table, fst and readr threads (ricu). pricu \texttt{n\_workers} = 1 except in the 4-workers column. ricu import is stock ricu (SICdb: patched, stock ricu cannot import it); ricu load and grid are the patched ricu used in the validation. Ratio: ricu / pricu mean. $^\ddagger$: ricu and pricu row counts differ. Empty: not part of the benchmark. Memory in GB ($10^9$ bytes).}
 \end{table*}
