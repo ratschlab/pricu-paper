@@ -32,6 +32,13 @@ miiv,grid,test_merged_load_concepts_matches_r,pass,1
 miiv,grid,test_stay_windows_matches_r,pass,1
 miiv,load,test_concept_comparison,no_source_data,1
 miiv,load,test_concept_comparison,pass,113
+miiv@3.1,grid,test_clipped_grid_matches_r,not_available,5
+miiv@3.1,grid,test_clipped_grid_matches_r,pass,111
+miiv@3.1,grid,test_extract_ts_multivariate_matches_r,pass,1
+miiv@3.1,grid,test_merged_load_concepts_matches_r,pass,1
+miiv@3.1,grid,test_stay_windows_matches_r,pass,1
+miiv@3.1,load,test_concept_comparison,no_source_data,1
+miiv@3.1,load,test_concept_comparison,pass,113
 miiv_demo,grid,test_clipped_grid_matches_r,not_available,5
 miiv_demo,grid,test_clipped_grid_matches_r,pass,111
 miiv_demo,grid,test_extract_ts_multivariate_matches_r,pass,1
@@ -52,3 +59,12 @@ mimic_demo,grid,test_merged_load_concepts_matches_r,pass,1
 mimic_demo,grid,test_stay_windows_matches_r,pass,1
 mimic_demo,load,test_concept_comparison,no_source_data,2
 mimic_demo,load,test_concept_comparison,pass,114
+sic,grid,test_clipped_grid_matches_r,no_source_data,2
+sic,grid,test_clipped_grid_matches_r,not_available,28
+sic,grid,test_clipped_grid_matches_r,pass,85
+sic,grid,test_clipped_grid_matches_r,skipped,1
+sic,grid,test_extract_ts_multivariate_matches_r,pass,1
+sic,grid,test_merged_load_concepts_matches_r,pass,1
+sic,grid,test_stay_windows_matches_r,pass,1
+sic,load,test_concept_comparison,no_source_data,4
+sic,load,test_concept_comparison,pass,83

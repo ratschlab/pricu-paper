@@ -10,13 +10,15 @@ Source & Compared & Passed & Identical rows & Not compared \\
 \hline
 \texttt{mimic} & 116 & 116 & 116 & 3 not in source \\
 \texttt{miiv} & 113 & 113 & 113 & 5 not in source; 1 no source data (\texttt{tri})$^{a}$ \\
+\texttt{miiv@3.1} & 113 & 113 & 113 & 5 not in source; 1 no source data (\texttt{tri})$^{a}$ \\
 \texttt{hirid} & 98 & 98 & 98 & 19 not in source; 2 no source data (\texttt{sep3}, \texttt{susp\_inf})$^{d}$ \\
 \texttt{aumc} & 112 & 112 & 112 & 7 not in source \\
+\texttt{sic} & 83 & 83 & 83 & 32 not in source; 4 no source data (\texttt{rdw}$^{e}$, \texttt{sep3}$^{f}$, \texttt{susp\_inf}$^{g}$, \texttt{tri}$^{h}$) \\
 \texttt{eicu} & 114 & 114 & 114 & 5 not in source \\
 \texttt{mimic\_demo} & 114 & 114 & 114 & 3 not in source; 2 no source data (\texttt{epi60}, \texttt{etco2})$^{c}$ \\
 \texttt{eicu\_demo} & 114 & 114 & 114 & 5 not in source \\
 \hline
-Sum & 781 & 781 & 781 & \\
+Sum & 977 & 977 & 977 & \\
 \hline
 \texttt{miiv\_demo} (generated reference configuration) & 112 & 112 & 112 & 5 not in source; 2 no source data (\texttt{methb}$^{b}$, \texttt{tri}$^{a}$) \\
 \hline
@@ -29,5 +31,9 @@ $^{a}$~MIMIC-IV records troponin~T; the troponin~I item used by \texttt{tri} has
 $^{b}$~The methaemoglobin results of the demo carry no hospital admission and so belong to no ICU stay.
 $^{c}$~The demo has no end-tidal CO$_2$ values and no epinephrine infusion of 60~minutes or longer.
 $^{d}$~HiRID does not provide microbiology sample data, so suspected infection cannot be derived. \texttt{ricu} stops with an error, and \texttt{pricu} returns an empty table with a warning.
+$^{e}$~\PENDING{reason for no source data: \texttt{sic}, \texttt{rdw}}
+$^{f}$~\PENDING{reason for no source data: \texttt{sic}, \texttt{sep3}}
+$^{g}$~\PENDING{reason for no source data: \texttt{sic}, \texttt{susp\_inf}}
+$^{h}$~\PENDING{reason for no source data: \texttt{sic}, \texttt{tri}}
 \end{minipage}
 \end{table*}
