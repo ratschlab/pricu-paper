@@ -1,8 +1,8 @@
 {
   "run": {
-    "description": "Final comparison for the paper: the comparison suite of the pricu release tree against CRAN ricu 0.6.3 with the six in-memory corrections of the harness. Lanes: ext = concept test, grid = per-stay test, other = stay windows, identifier mappings and multi-concept extraction (demos only; not read by the parity matrix). Lane demo holds mimic_demo and eicu_demo, lane miivdemo holds miiv_demo. The parity matrix (JUnit set final106) takes the six lanes rerun as release106 from that tag and the other ext and grid lanes from release105. The matrix's load_rows flag (identical or differ per concept test) comes from the harness's console report in the log of each ext lane of that set; only the flag is kept.",
-    "date": "2026-12-04",
-    "pricu": "release tree of pricu 0.1.0, rebuilt from the pricu trunk commit of each tag",
+    "description": "Release-day full validation cycle of pricu 0.1.0: the comparison suite of the release tree against CRAN ricu 0.6.3, cold on both sides (every dataset imported again by both tools, every R reference generated again), one dataset at a time. Lanes per dataset: ext = concept test, grid = per-stay test, other = stay windows, identifier mappings and multi-concept extraction (not read by the matrices). Variant patched: ricu with the corrections of the harness and the R definitions of the added concepts in memory, every concept the suite tests; variant ext: the same reference, only the added concepts and the ricu concepts that reach the three extended ricu functions; grid_patched_alldyn: the per-stay test over all time-dependent ricu concepts. Stock lanes (unchanged ricu) ran as well; they are not part of these results and not recorded here. Lane demo holds mimic_demo and eicu_demo, lane miivdemo holds miiv_demo, lane miiv is MIMIC-IV 2.2 and lane miiv31 MIMIC-IV 3.1 (source miiv@3.1). parity_matrix.csv: the 121 concepts of ricu from the patched lanes, per-stay column from grid_patched_alldyn (grid_patched runs a subset of its concepts and agrees with it test by test, checked by make_parity). parity_matrix_added.csv: the 87 added concepts from the ext lanes (the concept list is the R concept dictionary the harness adds to ricu, tests/comparison/r_scripts/ricu_ext_config/concept-dict.json of the release tree). parity_matrix_ext_ricu.csv: the ricu concepts of the ext lanes. load_rows comes from the harness's console report in the log of each ext lane; only the flag is kept.",
+    "date": "2026-12-15",
+    "pricu": "release tree of pricu 0.1.0, release commit ccac893c50739328dfba16a8c25c5fa18d097974 (tree 99044951b4b8343c1c5934868cb973b1cce399e8), unchanged during the cycle",
     "reference": {
       "ricu": "0.6.3 (CRAN)",
       "r": "4.3.3 (conda-forge, env/r-environment.yml)",
@@ -12,91 +12,201 @@
         "merge_ranges",
         "fill_gaps",
         "vaso_ind (HiRID only)",
-        "urine24"
+        "urine24",
+        "SICdb: time frame, infusion durations, qSOFA with an empty component, import (SICdb only)"
+      ],
+      "extensions": [
+        "R definitions of the added concepts (extra ricu config directory)",
+        "dt_gforce: list and concat aggregates",
+        "eicu_rate_units: per_hour",
+        "rgx_itm queries: perl = TRUE"
       ]
     },
     "tags": {
-      "release105": {
-        "pricu_trunk_commit": "2b8647b259ff0b1d1d62d4dfdf0956b047847eff",
-        "note": "all sixteen lanes"
-      },
-      "release106": {
-        "pricu_trunk_commit": "e0a2a91e6ea846dd8b3db0ff3318ca7687b7c9c6",
-        "note": "rerun of the six lanes that hold the no-source-data pairs, after the harness began to check that pricu is empty when ricu returns no data; the demo and hirid grid lanes were run once more under the same tag with all time-dependent concepts, and those files are the ones recorded here"
+      "full_cycle_2026-12-14b": {
+        "release_commit": "ccac893c50739328dfba16a8c25c5fa18d097974",
+        "started": "2026-12-14",
+        "finished": "2026-12-15",
+        "lanes": "78 (9 datasets: miivdemo, demo, mimic, miiv, miiv31, hirid, aumc, sic, eicu; per dataset patched x ext, grid, other; ext x ext, grid; stock x ext, grid, other except SICdb; grid patched over all time-dependent concepts)",
+        "gate": "PASS",
+        "note": "the extensions are active in the patched and the ext lanes alike"
       }
     }
   },
-  "junit_set": "final106",
-  "parity_matrix_sha256": "2c766e4812d3c15a044ab19b65160a937785867e0c939c779f1bcc99baf5d49e",
-  "parity_tests_sha256": "850cba398e55e70d72c31693c363246b2175cb8d8353ae32f4068f59ffde5af2",
+  "junit_set": "full_cycle_2026-12-14b",
+  "parity_matrix_sha256": "19cd64bed2f3a3b3ead565e90ff3f111d55d1cbc645d1d5f11b70dba32b97b06",
+  "parity_tests_sha256": "6467c297b86d5ed7211f2812724a168e7eb45c8516635e99a5c6765e4b3eabd0",
+  "parity_matrix_added_sha256": "8ca7af66df93507d7a8fd0c0af4508851e700aad5e9e73b1543bb430fd248765",
+  "parity_tests_added_sha256": "75758309dbd00de59e54075273ea0af69afd4422cc67b1b1d8b8efc993a3b2fa",
+  "parity_matrix_ext_ricu_sha256": "757d6ed2be5ce4c8aeb5cf3a87b0f1ca56fd005360686134c635b26894da23d7",
+  "parity_tests_ext_ricu_sha256": "737874e5006c4c1f32586014ddb82917297b62c1338c990c7cf59a7fd766a696",
+  "added_concepts": {
+    "file": "concept-dict.json",
+    "sha256": "81df5e0060122415b9a557715ba89be6364d4e45bbe944ce91d5fd022684dd9a",
+    "concepts": 87
+  },
+  "gate": [
+    "PASS unit exited 0",
+    "PASS integration_demo exited 0",
+    "PASS 78 lanes complete",
+    "PASS patched, extension and all-dynamic lanes: no failed test",
+    "PASS stock failures equal the last full run",
+    "PASS MIMIC-IV 2.2 equals the frozen baseline (8 lanes)",
+    "PASS release tree unchanged during the cycle",
+    "GATE PASS"
+  ],
   "tags": {
-    "release105": {
+    "full_cycle_2026-12-14b": {
       "lanes": [
-        "aumc_ext",
-        "aumc_grid",
-        "demo_ext",
-        "demo_grid",
-        "demo_other",
-        "eicu_ext",
-        "eicu_grid",
-        "hirid_ext",
-        "hirid_grid",
-        "miiv_ext",
-        "miiv_grid",
-        "miivdemo_ext",
-        "miivdemo_grid",
-        "miivdemo_other",
-        "mimic_ext",
-        "mimic_grid"
+        "aumc_ext_ext",
+        "aumc_ext_patched",
+        "aumc_grid_ext",
+        "aumc_grid_patched",
+        "aumc_grid_patched_alldyn",
+        "aumc_other_patched",
+        "demo_ext_ext",
+        "demo_ext_patched",
+        "demo_grid_ext",
+        "demo_grid_patched",
+        "demo_grid_patched_alldyn",
+        "demo_other_patched",
+        "eicu_ext_ext",
+        "eicu_ext_patched",
+        "eicu_grid_ext",
+        "eicu_grid_patched",
+        "eicu_grid_patched_alldyn",
+        "eicu_other_patched",
+        "hirid_ext_ext",
+        "hirid_ext_patched",
+        "hirid_grid_ext",
+        "hirid_grid_patched",
+        "hirid_grid_patched_alldyn",
+        "hirid_other_patched",
+        "miiv_ext_ext",
+        "miiv_ext_patched",
+        "miiv_grid_ext",
+        "miiv_grid_patched",
+        "miiv_grid_patched_alldyn",
+        "miiv_other_patched",
+        "miiv31_ext_ext",
+        "miiv31_ext_patched",
+        "miiv31_grid_ext",
+        "miiv31_grid_patched",
+        "miiv31_grid_patched_alldyn",
+        "miiv31_other_patched",
+        "miivdemo_ext_ext",
+        "miivdemo_ext_patched",
+        "miivdemo_grid_ext",
+        "miivdemo_grid_patched",
+        "miivdemo_grid_patched_alldyn",
+        "miivdemo_other_patched",
+        "mimic_ext_ext",
+        "mimic_ext_patched",
+        "mimic_grid_ext",
+        "mimic_grid_patched",
+        "mimic_grid_patched_alldyn",
+        "mimic_other_patched",
+        "sic_ext_ext",
+        "sic_ext_patched",
+        "sic_grid_ext",
+        "sic_grid_patched",
+        "sic_grid_patched_alldyn",
+        "sic_other_patched"
       ],
-      "tests": 1947,
+      "tests": 5798,
       "failed": 0,
-      "first_start_utc": "2026-12-04T13:37:07+00:00",
-      "last_end_utc": "2026-12-04T19:05:22+00:00"
-    },
-    "release106": {
-      "lanes": [
-        "demo_ext",
-        "demo_grid",
-        "hirid_ext",
-        "hirid_grid",
-        "miiv_ext",
-        "miivdemo_ext"
-      ],
-      "tests": 915,
-      "failed": 0,
-      "first_start_utc": "2026-12-04T19:07:40+00:00",
-      "last_end_utc": "2026-12-04T19:27:10+00:00"
+      "first_start_utc": "2026-12-14T09:17:51+00:00",
+      "last_end_utc": "2026-12-15T09:36:44+00:00"
     }
   },
   "lanes": [
     {
-      "file": "aumc_ext_patched_release105.xml",
+      "file": "aumc_ext_ext.xml",
       "lane": "aumc",
       "suite": "ext",
-      "tag": "release105",
+      "variant": "ext",
+      "tag": "full_cycle_2026-12-14b",
       "sources": [
         "aumc"
       ],
-      "in_parity_matrix": true,
-      "started": "2026-12-04T17:07:37.485815+01:00",
-      "duration_s": 1075,
-      "tests": 112,
+      "in_parity_matrix": false,
+      "in_added_matrix": true,
+      "started": "2026-12-15T02:39:49.612839+01:00",
+      "duration_s": 532,
+      "tests": 95,
       "outcomes": {
-        "pass": 112
+        "pass": 95
       }
     },
     {
-      "file": "aumc_grid_patched_release105.xml",
+      "file": "aumc_ext_patched.xml",
       "lane": "aumc",
-      "suite": "grid",
-      "tag": "release105",
+      "suite": "ext",
+      "variant": "patched",
+      "tag": "full_cycle_2026-12-14b",
       "sources": [
         "aumc"
       ],
       "in_parity_matrix": true,
-      "started": "2026-12-04T17:25:32.805552+01:00",
-      "duration_s": 1462,
+      "in_added_matrix": false,
+      "started": "2026-12-15T00:54:14.927539+01:00",
+      "duration_s": 5189,
+      "tests": 184,
+      "outcomes": {
+        "pass": 184
+      }
+    },
+    {
+      "file": "aumc_grid_ext.xml",
+      "lane": "aumc",
+      "suite": "grid",
+      "variant": "ext",
+      "tag": "full_cycle_2026-12-14b",
+      "sources": [
+        "aumc"
+      ],
+      "in_parity_matrix": false,
+      "in_added_matrix": true,
+      "started": "2026-12-15T02:48:42.131139+01:00",
+      "duration_s": 1047,
+      "tests": 104,
+      "outcomes": {
+        "not_available": 8,
+        "pass": 96
+      }
+    },
+    {
+      "file": "aumc_grid_patched.xml",
+      "lane": "aumc",
+      "suite": "grid",
+      "variant": "patched",
+      "tag": "full_cycle_2026-12-14b",
+      "sources": [
+        "aumc"
+      ],
+      "in_parity_matrix": false,
+      "in_added_matrix": false,
+      "started": "2026-12-15T02:20:44.671940+01:00",
+      "duration_s": 1011,
+      "tests": 39,
+      "outcomes": {
+        "not_available": 1,
+        "pass": 38
+      }
+    },
+    {
+      "file": "aumc_grid_patched_alldyn.xml",
+      "lane": "aumc",
+      "suite": "grid",
+      "variant": "patched_alldyn",
+      "tag": "full_cycle_2026-12-14b",
+      "sources": [
+        "aumc"
+      ],
+      "in_parity_matrix": true,
+      "in_added_matrix": false,
+      "started": "2026-12-15T03:43:42.726108+01:00",
+      "duration_s": 523,
       "tests": 119,
       "outcomes": {
         "not_available": 6,
@@ -104,35 +214,116 @@
       }
     },
     {
-      "file": "demo_ext_patched_release105.xml",
-      "lane": "demo",
-      "suite": "ext",
-      "tag": "release105",
+      "file": "aumc_other_patched.xml",
+      "lane": "aumc",
+      "suite": "other",
+      "variant": "patched",
+      "tag": "full_cycle_2026-12-14b",
       "sources": [
-        "eicu_demo",
-        "mimic_demo"
+        "aumc"
       ],
       "in_parity_matrix": false,
-      "started": "2026-12-04T14:40:02.738023+01:00",
-      "duration_s": 264,
-      "tests": 230,
+      "in_added_matrix": false,
+      "started": "2026-12-15T02:37:36.664563+01:00",
+      "duration_s": 132,
+      "tests": 31,
       "outcomes": {
-        "pass": 228,
-        "skipped": 2
+        "pass": 31
       }
     },
     {
-      "file": "demo_grid_patched_release105.xml",
+      "file": "demo_ext_ext.xml",
       "lane": "demo",
-      "suite": "grid",
-      "tag": "release105",
+      "suite": "ext",
+      "variant": "ext",
+      "tag": "full_cycle_2026-12-14b",
       "sources": [
         "eicu_demo",
         "mimic_demo"
       ],
       "in_parity_matrix": false,
-      "started": "2026-12-04T14:44:27.468712+01:00",
-      "duration_s": 113,
+      "in_added_matrix": true,
+      "started": "2026-12-14T10:42:21.552604+01:00",
+      "duration_s": 262,
+      "tests": 207,
+      "outcomes": {
+        "no_source_data": 11,
+        "pass": 196
+      }
+    },
+    {
+      "file": "demo_ext_patched.xml",
+      "lane": "demo",
+      "suite": "ext",
+      "variant": "patched",
+      "tag": "full_cycle_2026-12-14b",
+      "sources": [
+        "eicu_demo",
+        "mimic_demo"
+      ],
+      "in_parity_matrix": true,
+      "in_added_matrix": false,
+      "started": "2026-12-14T10:30:17.490200+01:00",
+      "duration_s": 548,
+      "tests": 389,
+      "outcomes": {
+        "no_source_data": 12,
+        "pass": 377
+      }
+    },
+    {
+      "file": "demo_grid_ext.xml",
+      "lane": "demo",
+      "suite": "grid",
+      "variant": "ext",
+      "tag": "full_cycle_2026-12-14b",
+      "sources": [
+        "eicu_demo",
+        "mimic_demo"
+      ],
+      "in_parity_matrix": false,
+      "in_added_matrix": true,
+      "started": "2026-12-14T10:46:44.440710+01:00",
+      "duration_s": 140,
+      "tests": 208,
+      "outcomes": {
+        "not_available": 6,
+        "pass": 202
+      }
+    },
+    {
+      "file": "demo_grid_patched.xml",
+      "lane": "demo",
+      "suite": "grid",
+      "variant": "patched",
+      "tag": "full_cycle_2026-12-14b",
+      "sources": [
+        "eicu_demo",
+        "mimic_demo"
+      ],
+      "in_parity_matrix": false,
+      "in_added_matrix": false,
+      "started": "2026-12-14T10:39:27.200779+01:00",
+      "duration_s": 101,
+      "tests": 78,
+      "outcomes": {
+        "pass": 78
+      }
+    },
+    {
+      "file": "demo_grid_patched_alldyn.xml",
+      "lane": "demo",
+      "suite": "grid",
+      "variant": "patched_alldyn",
+      "tag": "full_cycle_2026-12-14b",
+      "sources": [
+        "eicu_demo",
+        "mimic_demo"
+      ],
+      "in_parity_matrix": true,
+      "in_added_matrix": false,
+      "started": "2026-12-14T10:59:14.464620+01:00",
+      "duration_s": 77,
       "tests": 238,
       "outcomes": {
         "not_available": 8,
@@ -140,271 +331,225 @@
       }
     },
     {
-      "file": "demo_other_patched_release105.xml",
+      "file": "demo_other_patched.xml",
       "lane": "demo",
       "suite": "other",
-      "tag": "release105",
+      "variant": "patched",
+      "tag": "full_cycle_2026-12-14b",
       "sources": [
         "eicu_demo",
         "mimic_demo"
       ],
       "in_parity_matrix": false,
-      "started": "2026-12-04T14:46:21.427139+01:00",
-      "duration_s": 43,
+      "in_added_matrix": false,
+      "started": "2026-12-14T10:41:09.509455+01:00",
+      "duration_s": 71,
       "tests": 63,
       "outcomes": {
         "pass": 63
       }
     },
     {
-      "file": "eicu_ext_patched_release105.xml",
+      "file": "eicu_ext_ext.xml",
       "lane": "eicu",
       "suite": "ext",
-      "tag": "release105",
+      "variant": "ext",
+      "tag": "full_cycle_2026-12-14b",
+      "sources": [
+        "eicu"
+      ],
+      "in_parity_matrix": false,
+      "in_added_matrix": true,
+      "started": "2026-12-15T06:41:49.312646+01:00",
+      "duration_s": 1567,
+      "tests": 102,
+      "outcomes": {
+        "pass": 102
+      }
+    },
+    {
+      "file": "eicu_ext_patched.xml",
+      "lane": "eicu",
+      "suite": "ext",
+      "variant": "patched",
+      "tag": "full_cycle_2026-12-14b",
       "sources": [
         "eicu"
       ],
       "in_parity_matrix": true,
-      "started": "2026-12-04T17:49:55.545835+01:00",
-      "duration_s": 2987,
-      "tests": 114,
+      "in_added_matrix": false,
+      "started": "2026-12-15T04:24:23.329772+01:00",
+      "duration_s": 4482,
+      "tests": 192,
       "outcomes": {
-        "pass": 114
+        "pass": 192
       }
     },
     {
-      "file": "eicu_grid_patched_release105.xml",
+      "file": "eicu_grid_ext.xml",
       "lane": "eicu",
       "suite": "grid",
-      "tag": "release105",
+      "variant": "ext",
+      "tag": "full_cycle_2026-12-14b",
       "sources": [
         "eicu"
       ],
-      "in_parity_matrix": true,
-      "started": "2026-12-04T18:39:43.805064+01:00",
-      "duration_s": 5139,
-      "tests": 119,
-      "outcomes": {
-        "not_available": 5,
-        "pass": 114
-      }
-    },
-    {
-      "file": "hirid_ext_patched_release105.xml",
-      "lane": "hirid",
-      "suite": "ext",
-      "tag": "release105",
-      "sources": [
-        "hirid"
-      ],
       "in_parity_matrix": false,
-      "started": "2026-12-04T16:20:21.054356+01:00",
-      "duration_s": 1309,
-      "tests": 100,
-      "outcomes": {
-        "pass": 98,
-        "skipped": 2
-      }
-    },
-    {
-      "file": "hirid_grid_patched_release105.xml",
-      "lane": "hirid",
-      "suite": "grid",
-      "tag": "release105",
-      "sources": [
-        "hirid"
-      ],
-      "in_parity_matrix": false,
-      "started": "2026-12-04T16:42:10.555336+01:00",
-      "duration_s": 1526,
-      "tests": 119,
-      "outcomes": {
-        "not_available": 17,
-        "pass": 100,
-        "skipped": 2
-      }
-    },
-    {
-      "file": "miiv_ext_patched_release105.xml",
-      "lane": "miiv",
-      "suite": "ext",
-      "tag": "release105",
-      "sources": [
-        "miiv"
-      ],
-      "in_parity_matrix": false,
-      "started": "2026-12-04T15:35:54.537877+01:00",
-      "duration_s": 1039,
-      "tests": 114,
-      "outcomes": {
-        "pass": 113,
-        "skipped": 1
-      }
-    },
-    {
-      "file": "miiv_grid_patched_release105.xml",
-      "lane": "miiv",
-      "suite": "grid",
-      "tag": "release105",
-      "sources": [
-        "miiv"
-      ],
-      "in_parity_matrix": true,
-      "started": "2026-12-04T15:53:14.202326+01:00",
-      "duration_s": 1626,
-      "tests": 119,
-      "outcomes": {
-        "not_available": 5,
-        "pass": 114
-      }
-    },
-    {
-      "file": "miivdemo_ext_patched_release105.xml",
-      "lane": "miivdemo",
-      "suite": "ext",
-      "tag": "release105",
-      "sources": [
-        "miiv_demo"
-      ],
-      "in_parity_matrix": false,
-      "started": "2026-12-04T13:37:07.241709+00:00",
-      "duration_s": 120,
-      "tests": 114,
-      "outcomes": {
-        "pass": 112,
-        "skipped": 2
-      }
-    },
-    {
-      "file": "miivdemo_grid_patched_release105.xml",
-      "lane": "miivdemo",
-      "suite": "grid",
-      "tag": "release105",
-      "sources": [
-        "miiv_demo"
-      ],
-      "in_parity_matrix": true,
-      "started": "2026-12-04T13:39:08.004554+00:00",
-      "duration_s": 33,
-      "tests": 119,
-      "outcomes": {
-        "not_available": 5,
-        "pass": 114
-      }
-    },
-    {
-      "file": "miivdemo_other_patched_release105.xml",
-      "lane": "miivdemo",
-      "suite": "other",
-      "tag": "release105",
-      "sources": [
-        "miiv_demo"
-      ],
-      "in_parity_matrix": false,
-      "started": "2026-12-04T13:39:41.648149+00:00",
-      "duration_s": 21,
-      "tests": 32,
-      "outcomes": {
-        "pass": 32
-      }
-    },
-    {
-      "file": "mimic_ext_patched_release105.xml",
-      "lane": "mimic",
-      "suite": "ext",
-      "tag": "release105",
-      "sources": [
-        "mimic"
-      ],
-      "in_parity_matrix": true,
-      "started": "2026-12-04T14:47:05.255625+01:00",
-      "duration_s": 1106,
-      "tests": 116,
-      "outcomes": {
-        "pass": 116
-      }
-    },
-    {
-      "file": "mimic_grid_patched_release105.xml",
-      "lane": "mimic",
-      "suite": "grid",
-      "tag": "release105",
-      "sources": [
-        "mimic"
-      ],
-      "in_parity_matrix": true,
-      "started": "2026-12-04T15:05:32.422095+01:00",
-      "duration_s": 1821,
-      "tests": 119,
+      "in_added_matrix": true,
+      "started": "2026-12-15T07:07:56.753952+01:00",
+      "duration_s": 3801,
+      "tests": 104,
       "outcomes": {
         "not_available": 3,
-        "pass": 116
+        "pass": 101
       }
     },
     {
-      "file": "demo_ext_patched_release106.xml",
-      "lane": "demo",
-      "suite": "ext",
-      "tag": "release106",
-      "sources": [
-        "eicu_demo",
-        "mimic_demo"
-      ],
-      "in_parity_matrix": true,
-      "started": "2026-12-04T20:07:49.441400+01:00",
-      "duration_s": 12,
-      "tests": 230,
-      "outcomes": {
-        "no_source_data": 2,
-        "pass": 228
-      }
-    },
-    {
-      "file": "demo_grid_patched_release106.xml",
-      "lane": "demo",
+      "file": "eicu_grid_patched.xml",
+      "lane": "eicu",
       "suite": "grid",
-      "tag": "release106",
+      "variant": "patched",
+      "tag": "full_cycle_2026-12-14b",
       "sources": [
-        "eicu_demo",
-        "mimic_demo"
+        "eicu"
       ],
-      "in_parity_matrix": true,
-      "started": "2026-12-04T20:20:20.152822+01:00",
-      "duration_s": 31,
-      "tests": 238,
+      "in_parity_matrix": false,
+      "in_added_matrix": false,
+      "started": "2026-12-15T05:39:05.590593+01:00",
+      "duration_s": 3533,
+      "tests": 39,
       "outcomes": {
-        "not_available": 8,
-        "pass": 230
+        "pass": 39
       }
     },
     {
-      "file": "hirid_ext_patched_release106.xml",
+      "file": "eicu_grid_patched_alldyn.xml",
+      "lane": "eicu",
+      "suite": "grid",
+      "variant": "patched_alldyn",
+      "tag": "full_cycle_2026-12-14b",
+      "sources": [
+        "eicu"
+      ],
+      "in_parity_matrix": true,
+      "in_added_matrix": false,
+      "started": "2026-12-15T10:09:22.927286+01:00",
+      "duration_s": 1642,
+      "tests": 119,
+      "outcomes": {
+        "not_available": 5,
+        "pass": 114
+      }
+    },
+    {
+      "file": "eicu_other_patched.xml",
+      "lane": "eicu",
+      "suite": "other",
+      "variant": "patched",
+      "tag": "full_cycle_2026-12-14b",
+      "sources": [
+        "eicu"
+      ],
+      "in_parity_matrix": false,
+      "in_added_matrix": false,
+      "started": "2026-12-15T06:37:59.003384+01:00",
+      "duration_s": 230,
+      "tests": 31,
+      "outcomes": {
+        "pass": 31
+      }
+    },
+    {
+      "file": "hirid_ext_ext.xml",
       "lane": "hirid",
       "suite": "ext",
-      "tag": "release106",
+      "variant": "ext",
+      "tag": "full_cycle_2026-12-14b",
+      "sources": [
+        "hirid"
+      ],
+      "in_parity_matrix": false,
+      "in_added_matrix": true,
+      "started": "2026-12-14T23:24:54.315036+01:00",
+      "duration_s": 850,
+      "tests": 89,
+      "outcomes": {
+        "no_source_data": 2,
+        "pass": 87
+      }
+    },
+    {
+      "file": "hirid_ext_patched.xml",
+      "lane": "hirid",
+      "suite": "ext",
+      "variant": "patched",
+      "tag": "full_cycle_2026-12-14b",
       "sources": [
         "hirid"
       ],
       "in_parity_matrix": true,
-      "started": "2026-12-04T20:09:36.344396+01:00",
-      "duration_s": 220,
-      "tests": 100,
+      "in_added_matrix": false,
+      "started": "2026-12-14T22:16:48.349090+01:00",
+      "duration_s": 2548,
+      "tests": 169,
       "outcomes": {
         "no_source_data": 2,
-        "pass": 98
+        "pass": 167
       }
     },
     {
-      "file": "hirid_grid_patched_release106.xml",
+      "file": "hirid_grid_ext.xml",
       "lane": "hirid",
       "suite": "grid",
-      "tag": "release106",
+      "variant": "ext",
+      "tag": "full_cycle_2026-12-14b",
+      "sources": [
+        "hirid"
+      ],
+      "in_parity_matrix": false,
+      "in_added_matrix": true,
+      "started": "2026-12-14T23:39:05.201798+01:00",
+      "duration_s": 1178,
+      "tests": 104,
+      "outcomes": {
+        "no_source_data": 2,
+        "not_available": 13,
+        "pass": 89
+      }
+    },
+    {
+      "file": "hirid_grid_patched.xml",
+      "lane": "hirid",
+      "suite": "grid",
+      "variant": "patched",
+      "tag": "full_cycle_2026-12-14b",
+      "sources": [
+        "hirid"
+      ],
+      "in_parity_matrix": false,
+      "in_added_matrix": false,
+      "started": "2026-12-14T22:59:16.573602+01:00",
+      "duration_s": 1309,
+      "tests": 39,
+      "outcomes": {
+        "no_source_data": 1,
+        "not_available": 3,
+        "pass": 35
+      }
+    },
+    {
+      "file": "hirid_grid_patched_alldyn.xml",
+      "lane": "hirid",
+      "suite": "grid",
+      "variant": "patched_alldyn",
+      "tag": "full_cycle_2026-12-14b",
       "sources": [
         "hirid"
       ],
       "in_parity_matrix": true,
-      "started": "2026-12-04T20:20:52.160927+01:00",
-      "duration_s": 378,
+      "in_added_matrix": false,
+      "started": "2026-12-15T00:43:15.567681+01:00",
+      "duration_s": 658,
       "tests": 119,
       "outcomes": {
         "no_source_data": 2,
@@ -413,37 +558,583 @@
       }
     },
     {
-      "file": "miiv_ext_patched_release106.xml",
+      "file": "hirid_other_patched.xml",
+      "lane": "hirid",
+      "suite": "other",
+      "variant": "patched",
+      "tag": "full_cycle_2026-12-14b",
+      "sources": [
+        "hirid"
+      ],
+      "in_parity_matrix": false,
+      "in_added_matrix": false,
+      "started": "2026-12-14T23:21:06.907513+01:00",
+      "duration_s": 227,
+      "tests": 30,
+      "outcomes": {
+        "pass": 30
+      }
+    },
+    {
+      "file": "miiv_ext_ext.xml",
       "lane": "miiv",
       "suite": "ext",
-      "tag": "release106",
+      "variant": "ext",
+      "tag": "full_cycle_2026-12-14b",
+      "sources": [
+        "miiv"
+      ],
+      "in_parity_matrix": false,
+      "in_added_matrix": true,
+      "started": "2026-12-14T16:43:36.855156+01:00",
+      "duration_s": 887,
+      "tests": 104,
+      "outcomes": {
+        "pass": 104
+      }
+    },
+    {
+      "file": "miiv_ext_patched.xml",
+      "lane": "miiv",
+      "suite": "ext",
+      "variant": "patched",
+      "tag": "full_cycle_2026-12-14b",
       "sources": [
         "miiv"
       ],
       "in_parity_matrix": true,
-      "started": "2026-12-04T20:08:11.595342+01:00",
-      "duration_s": 84,
-      "tests": 114,
+      "in_added_matrix": false,
+      "started": "2026-12-14T14:45:31.472294+01:00",
+      "duration_s": 5668,
+      "tests": 194,
       "outcomes": {
         "no_source_data": 1,
-        "pass": 113
+        "pass": 193
       }
     },
     {
-      "file": "miivdemo_ext_patched_release106.xml",
+      "file": "miiv_grid_ext.xml",
+      "lane": "miiv",
+      "suite": "grid",
+      "variant": "ext",
+      "tag": "full_cycle_2026-12-14b",
+      "sources": [
+        "miiv"
+      ],
+      "in_parity_matrix": false,
+      "in_added_matrix": true,
+      "started": "2026-12-14T16:58:25.507554+01:00",
+      "duration_s": 1532,
+      "tests": 104,
+      "outcomes": {
+        "not_available": 3,
+        "pass": 101
+      }
+    },
+    {
+      "file": "miiv_grid_patched.xml",
+      "lane": "miiv",
+      "suite": "grid",
+      "variant": "patched",
+      "tag": "full_cycle_2026-12-14b",
+      "sources": [
+        "miiv"
+      ],
+      "in_parity_matrix": false,
+      "in_added_matrix": false,
+      "started": "2026-12-14T16:20:01.067112+01:00",
+      "duration_s": 1327,
+      "tests": 39,
+      "outcomes": {
+        "pass": 39
+      }
+    },
+    {
+      "file": "miiv_grid_patched_alldyn.xml",
+      "lane": "miiv",
+      "suite": "grid",
+      "variant": "patched_alldyn",
+      "tag": "full_cycle_2026-12-14b",
+      "sources": [
+        "miiv"
+      ],
+      "in_parity_matrix": true,
+      "in_added_matrix": false,
+      "started": "2026-12-14T18:08:55.705260+01:00",
+      "duration_s": 512,
+      "tests": 119,
+      "outcomes": {
+        "not_available": 5,
+        "pass": 114
+      }
+    },
+    {
+      "file": "miiv_other_patched.xml",
+      "lane": "miiv",
+      "suite": "other",
+      "variant": "patched",
+      "tag": "full_cycle_2026-12-14b",
+      "sources": [
+        "miiv"
+      ],
+      "in_parity_matrix": false,
+      "in_added_matrix": false,
+      "started": "2026-12-14T16:42:09.331550+01:00",
+      "duration_s": 87,
+      "tests": 32,
+      "outcomes": {
+        "pass": 32
+      }
+    },
+    {
+      "file": "miiv31_ext_ext.xml",
+      "lane": "miiv31",
+      "suite": "ext",
+      "variant": "ext",
+      "tag": "full_cycle_2026-12-14b",
+      "sources": [
+        "miiv@3.1"
+      ],
+      "in_parity_matrix": false,
+      "in_added_matrix": true,
+      "started": "2026-12-14T20:27:15.246022+01:00",
+      "duration_s": 942,
+      "tests": 104,
+      "outcomes": {
+        "pass": 104
+      }
+    },
+    {
+      "file": "miiv31_ext_patched.xml",
+      "lane": "miiv31",
+      "suite": "ext",
+      "variant": "patched",
+      "tag": "full_cycle_2026-12-14b",
+      "sources": [
+        "miiv@3.1"
+      ],
+      "in_parity_matrix": true,
+      "in_added_matrix": false,
+      "started": "2026-12-14T18:17:28.415987+01:00",
+      "duration_s": 6151,
+      "tests": 194,
+      "outcomes": {
+        "no_source_data": 1,
+        "pass": 193
+      }
+    },
+    {
+      "file": "miiv31_grid_ext.xml",
+      "lane": "miiv31",
+      "suite": "grid",
+      "variant": "ext",
+      "tag": "full_cycle_2026-12-14b",
+      "sources": [
+        "miiv@3.1"
+      ],
+      "in_parity_matrix": false,
+      "in_added_matrix": true,
+      "started": "2026-12-14T20:42:57.543075+01:00",
+      "duration_s": 1815,
+      "tests": 104,
+      "outcomes": {
+        "not_available": 3,
+        "pass": 101
+      }
+    },
+    {
+      "file": "miiv31_grid_patched.xml",
+      "lane": "miiv31",
+      "suite": "grid",
+      "variant": "patched",
+      "tag": "full_cycle_2026-12-14b",
+      "sources": [
+        "miiv@3.1"
+      ],
+      "in_parity_matrix": false,
+      "in_added_matrix": false,
+      "started": "2026-12-14T20:00:00.264419+01:00",
+      "duration_s": 1546,
+      "tests": 39,
+      "outcomes": {
+        "pass": 39
+      }
+    },
+    {
+      "file": "miiv31_grid_patched_alldyn.xml",
+      "lane": "miiv31",
+      "suite": "grid",
+      "variant": "patched_alldyn",
+      "tag": "full_cycle_2026-12-14b",
+      "sources": [
+        "miiv@3.1"
+      ],
+      "in_parity_matrix": true,
+      "in_added_matrix": false,
+      "started": "2026-12-14T22:05:57.046862+01:00",
+      "duration_s": 650,
+      "tests": 119,
+      "outcomes": {
+        "not_available": 5,
+        "pass": 114
+      }
+    },
+    {
+      "file": "miiv31_other_patched.xml",
+      "lane": "miiv31",
+      "suite": "other",
+      "variant": "patched",
+      "tag": "full_cycle_2026-12-14b",
+      "sources": [
+        "miiv@3.1"
+      ],
+      "in_parity_matrix": false,
+      "in_added_matrix": false,
+      "started": "2026-12-14T20:25:46.720261+01:00",
+      "duration_s": 88,
+      "tests": 32,
+      "outcomes": {
+        "pass": 32
+      }
+    },
+    {
+      "file": "miivdemo_ext_ext.xml",
       "lane": "miivdemo",
       "suite": "ext",
-      "tag": "release106",
+      "variant": "ext",
+      "tag": "full_cycle_2026-12-14b",
+      "sources": [
+        "miiv_demo"
+      ],
+      "in_parity_matrix": false,
+      "in_added_matrix": true,
+      "started": "2026-12-14T09:22:48.809818+00:00",
+      "duration_s": 117,
+      "tests": 104,
+      "outcomes": {
+        "no_source_data": 3,
+        "pass": 101
+      }
+    },
+    {
+      "file": "miivdemo_ext_patched.xml",
+      "lane": "miivdemo",
+      "suite": "ext",
+      "variant": "patched",
+      "tag": "full_cycle_2026-12-14b",
       "sources": [
         "miiv_demo"
       ],
       "in_parity_matrix": true,
-      "started": "2026-12-04T19:07:40.414686+00:00",
-      "duration_s": 9,
-      "tests": 114,
+      "in_added_matrix": false,
+      "started": "2026-12-14T09:17:51.819251+00:00",
+      "duration_s": 227,
+      "tests": 194,
+      "outcomes": {
+        "no_source_data": 5,
+        "pass": 189
+      }
+    },
+    {
+      "file": "miivdemo_grid_ext.xml",
+      "lane": "miivdemo",
+      "suite": "grid",
+      "variant": "ext",
+      "tag": "full_cycle_2026-12-14b",
+      "sources": [
+        "miiv_demo"
+      ],
+      "in_parity_matrix": false,
+      "in_added_matrix": true,
+      "started": "2026-12-14T09:24:46.072861+00:00",
+      "duration_s": 41,
+      "tests": 104,
+      "outcomes": {
+        "not_available": 3,
+        "pass": 101
+      }
+    },
+    {
+      "file": "miivdemo_grid_patched.xml",
+      "lane": "miivdemo",
+      "suite": "grid",
+      "variant": "patched",
+      "tag": "full_cycle_2026-12-14b",
+      "sources": [
+        "miiv_demo"
+      ],
+      "in_parity_matrix": false,
+      "in_added_matrix": false,
+      "started": "2026-12-14T09:21:39.664812+00:00",
+      "duration_s": 42,
+      "tests": 39,
+      "outcomes": {
+        "pass": 39
+      }
+    },
+    {
+      "file": "miivdemo_grid_patched_alldyn.xml",
+      "lane": "miivdemo",
+      "suite": "grid",
+      "variant": "patched_alldyn",
+      "tag": "full_cycle_2026-12-14b",
+      "sources": [
+        "miiv_demo"
+      ],
+      "in_parity_matrix": true,
+      "in_added_matrix": false,
+      "started": "2026-12-14T09:29:49.131603+00:00",
+      "duration_s": 28,
+      "tests": 119,
+      "outcomes": {
+        "not_available": 5,
+        "pass": 114
+      }
+    },
+    {
+      "file": "miivdemo_other_patched.xml",
+      "lane": "miivdemo",
+      "suite": "other",
+      "variant": "patched",
+      "tag": "full_cycle_2026-12-14b",
+      "sources": [
+        "miiv_demo"
+      ],
+      "in_parity_matrix": false,
+      "in_added_matrix": false,
+      "started": "2026-12-14T09:22:22.151661+00:00",
+      "duration_s": 26,
+      "tests": 32,
+      "outcomes": {
+        "pass": 32
+      }
+    },
+    {
+      "file": "mimic_ext_ext.xml",
+      "lane": "mimic",
+      "suite": "ext",
+      "variant": "ext",
+      "tag": "full_cycle_2026-12-14b",
+      "sources": [
+        "mimic"
+      ],
+      "in_parity_matrix": false,
+      "in_added_matrix": true,
+      "started": "2026-12-14T12:52:38.767599+01:00",
+      "duration_s": 1183,
+      "tests": 105,
+      "outcomes": {
+        "pass": 105
+      }
+    },
+    {
+      "file": "mimic_ext_patched.xml",
+      "lane": "mimic",
+      "suite": "ext",
+      "variant": "patched",
+      "tag": "full_cycle_2026-12-14b",
+      "sources": [
+        "mimic"
+      ],
+      "in_parity_matrix": true,
+      "in_added_matrix": false,
+      "started": "2026-12-14T11:00:33.016238+01:00",
+      "duration_s": 5246,
+      "tests": 197,
+      "outcomes": {
+        "pass": 197
+      }
+    },
+    {
+      "file": "mimic_grid_ext.xml",
+      "lane": "mimic",
+      "suite": "grid",
+      "variant": "ext",
+      "tag": "full_cycle_2026-12-14b",
+      "sources": [
+        "mimic"
+      ],
+      "in_parity_matrix": false,
+      "in_added_matrix": true,
+      "started": "2026-12-14T13:12:22.611479+01:00",
+      "duration_s": 2105,
+      "tests": 104,
+      "outcomes": {
+        "not_available": 3,
+        "pass": 101
+      }
+    },
+    {
+      "file": "mimic_grid_patched.xml",
+      "lane": "mimic",
+      "suite": "grid",
+      "variant": "patched",
+      "tag": "full_cycle_2026-12-14b",
+      "sources": [
+        "mimic"
+      ],
+      "in_parity_matrix": false,
+      "in_added_matrix": false,
+      "started": "2026-12-14T12:27:59.820390+01:00",
+      "duration_s": 1402,
+      "tests": 39,
+      "outcomes": {
+        "pass": 39
+      }
+    },
+    {
+      "file": "mimic_grid_patched_alldyn.xml",
+      "lane": "mimic",
+      "suite": "grid",
+      "variant": "patched_alldyn",
+      "tag": "full_cycle_2026-12-14b",
+      "sources": [
+        "mimic"
+      ],
+      "in_parity_matrix": true,
+      "in_added_matrix": false,
+      "started": "2026-12-14T14:35:44.007698+01:00",
+      "duration_s": 586,
+      "tests": 119,
+      "outcomes": {
+        "not_available": 3,
+        "pass": 116
+      }
+    },
+    {
+      "file": "mimic_other_patched.xml",
+      "lane": "mimic",
+      "suite": "other",
+      "variant": "patched",
+      "tag": "full_cycle_2026-12-14b",
+      "sources": [
+        "mimic"
+      ],
+      "in_parity_matrix": false,
+      "in_added_matrix": false,
+      "started": "2026-12-14T12:51:22.163767+01:00",
+      "duration_s": 76,
+      "tests": 32,
+      "outcomes": {
+        "pass": 32
+      }
+    },
+    {
+      "file": "sic_ext_ext.xml",
+      "lane": "sic",
+      "suite": "ext",
+      "variant": "ext",
+      "tag": "full_cycle_2026-12-14b",
+      "sources": [
+        "sic"
+      ],
+      "in_parity_matrix": false,
+      "in_added_matrix": true,
+      "started": "2026-12-15T04:09:41.050492+01:00",
+      "duration_s": 263,
+      "tests": 87,
       "outcomes": {
         "no_source_data": 2,
-        "pass": 112
+        "pass": 85
+      }
+    },
+    {
+      "file": "sic_ext_patched.xml",
+      "lane": "sic",
+      "suite": "ext",
+      "variant": "patched",
+      "tag": "full_cycle_2026-12-14b",
+      "sources": [
+        "sic"
+      ],
+      "in_parity_matrix": true,
+      "in_added_matrix": false,
+      "started": "2026-12-15T03:52:27.023212+01:00",
+      "duration_s": 628,
+      "tests": 154,
+      "outcomes": {
+        "no_source_data": 4,
+        "pass": 150
+      }
+    },
+    {
+      "file": "sic_grid_ext.xml",
+      "lane": "sic",
+      "suite": "grid",
+      "variant": "ext",
+      "tag": "full_cycle_2026-12-14b",
+      "sources": [
+        "sic"
+      ],
+      "in_parity_matrix": false,
+      "in_added_matrix": true,
+      "started": "2026-12-15T04:14:04.610761+01:00",
+      "duration_s": 436,
+      "tests": 104,
+      "outcomes": {
+        "no_source_data": 2,
+        "not_available": 16,
+        "pass": 85,
+        "skipped": 1
+      }
+    },
+    {
+      "file": "sic_grid_patched.xml",
+      "lane": "sic",
+      "suite": "grid",
+      "variant": "patched",
+      "tag": "full_cycle_2026-12-14b",
+      "sources": [
+        "sic"
+      ],
+      "in_parity_matrix": false,
+      "in_added_matrix": false,
+      "started": "2026-12-15T04:02:55.440508+01:00",
+      "duration_s": 370,
+      "tests": 39,
+      "outcomes": {
+        "no_source_data": 1,
+        "not_available": 3,
+        "pass": 35
+      }
+    },
+    {
+      "file": "sic_grid_patched_alldyn.xml",
+      "lane": "sic",
+      "suite": "grid",
+      "variant": "patched_alldyn",
+      "tag": "full_cycle_2026-12-14b",
+      "sources": [
+        "sic"
+      ],
+      "in_parity_matrix": true,
+      "in_added_matrix": false,
+      "started": "2026-12-15T04:21:21.468113+01:00",
+      "duration_s": 181,
+      "tests": 119,
+      "outcomes": {
+        "no_source_data": 2,
+        "not_available": 28,
+        "pass": 88,
+        "skipped": 1
+      }
+    },
+    {
+      "file": "sic_other_patched.xml",
+      "lane": "sic",
+      "suite": "other",
+      "variant": "patched",
+      "tag": "full_cycle_2026-12-14b",
+      "sources": [
+        "sic"
+      ],
+      "in_parity_matrix": false,
+      "in_added_matrix": false,
+      "started": "2026-12-15T04:09:06.151861+01:00",
+      "duration_s": 34,
+      "tests": 31,
+      "outcomes": {
+        "pass": 31
       }
     }
   ]

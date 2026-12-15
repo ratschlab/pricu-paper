@@ -23,12 +23,13 @@ ROOT = Path(__file__).resolve().parent.parent
 COVERAGE = ROOT / "results" / "coverage" / "concept_coverage.csv"
 DATASETS = ROOT / "tables" / "datasets.csv"
 RESIDUALS = ROOT / "tables" / "residuals.csv"
-FULL_SOURCES = ["mimic", "miiv", "eicu", "hirid", "aumc"]
+FULL_SOURCES = ["mimic", "miiv", "eicu", "hirid", "aumc", "sic"]
 DEMO_SOURCES = ["mimic_demo", "miiv_demo", "eicu_demo"]
 SOURCE_LABELS = {"mimic": "MIMIC-III", "miiv": "MIMIC-IV", "eicu": "eICU", "hirid": "HiRID",
-                 "aumc": "AmsterdamUMCdb", "mimic_demo": "MIMIC-III demo",
+                 "aumc": "AmsterdamUMCdb", "sic": "SICdb", "mimic_demo": "MIMIC-III demo",
                  "miiv_demo": "MIMIC-IV demo", "eicu_demo": "eICU demo"}
-SHORT_LABELS = {"mimic": "III", "miiv": "IV", "eicu": "eICU", "hirid": "HiRID", "aumc": "AUMC"}
+SHORT_LABELS = {"mimic": "III", "miiv": "IV", "eicu": "eICU", "hirid": "HiRID", "aumc": "AUMC",
+                "sic": "SIC"}
 MAP_MARK = {"items": r"$\bullet$", "derived": r"$\circ$", "": ""}
 MATCH_MARK = {"exact": "", "broader": "$^b$", "related": "$^r$"}
 CATEGORIES = {  # key -> label, in table order
@@ -95,13 +96,19 @@ def _omop(row: dict) -> str:
     return row["omop_concept_id"] + MATCH_MARK.get(row["omop_match"], f" ({row['omop_match']})")
 
 
+def category_label(category: str) -> str:
+    """'treatment_indicator' -> 'Treatment indicator'; no category -> 'Other'."""
+    text = category.replace("_", " ")
+    return text[:1].upper() + text[1:] if text else "Other"
+
+
 def coverage_table(rows: list[dict]) -> str:
     cols = ["Concept", "Description", "Unit", "Rec.", "OMOP"] + [SHORT_LABELS[s] for s in FULL_SOURCES]
     n = len(cols)
     head = " & ".join(cols) + r" \\"
     lines = preamble() + [
         r"\begingroup\scriptsize\setlength{\tabcolsep}{3pt}",
-        r"\begin{longtable}{lp{3.6cm}p{1.6cm}clccccc}",
+        r"\begin{longtable}{lp{3.6cm}p{1.6cm}cl" + "c" * len(FULL_SOURCES) + "}",
         r"\caption{Concepts of the pricu concept dictionary and the datasets that map them.}"
         r"\label{tab:concept-coverage}\\",
         r"\toprule", head, r"\midrule", r"\endfirsthead",
@@ -115,7 +122,7 @@ def coverage_table(rows: list[dict]) -> str:
             if category is not None:
                 lines.append(r"\addlinespace")
             category = row["category"]
-            label = category[:1].upper() + category[1:] if category else "Other"
+            label = category_label(category)
             lines.append(rf"\multicolumn{{{n}}}{{l}}{{\textbf{{{tex(label)}}}}}\\")
         cells = [r"\texttt{" + tex(row["concept"]) + "}", tex(row["description"]),
                  tex(_unit(row)), "yes" if row["recursive"] == "1" else "", _omop(row)]
@@ -129,7 +136,7 @@ def coverage_table(rows: list[dict]) -> str:
         r"concept with at least one input mapped in the dataset. "
         r"Rec.: recursive concept, computed from other concepts. Unit: the first of the "
         r"accepted spellings. OMOP: standard concept id; $^b$ broader, $^r$ related concept, "
-        r"-- none. III, IV: MIMIC-III, MIMIC-IV; AUMC: AmsterdamUMCdb. " + demo_note,
+        r"-- none. III, IV: MIMIC-III, MIMIC-IV; AUMC: AmsterdamUMCdb; SIC: SICdb. " + demo_note,
         r"\endgroup",
         "",
     ]
@@ -161,7 +168,7 @@ def coverage_summary_table(rows: list[dict]) -> str:
         r"Category & Concepts & Recursive & Dataset & Items & Derived \\",
         r"\midrule",
     ]
-    left = [(c[:1].upper() + c[1:], cats[c], rec[c]) for c in order]
+    left = [(category_label(c), cats[c], rec[c]) for c in order]
     right = [(SOURCE_LABELS[s], sum(r[s] == "items" for r in rows),
               sum(r[s] == "derived" for r in rows)) for s in sources]
     for i in range(max(len(left), len(right))):

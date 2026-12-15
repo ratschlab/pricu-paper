@@ -23,7 +23,7 @@ LIMIT_STATUSES = {"timeout", "killed_memory"}
 TOOLS = ("ricu", "pricu")
 WORKLOAD_LABELS = {
     "import": "Import",
-    "load_hr": "Load hr",
+    "load_hr": "Load Heart Rate",
     "load_leaf20": "Load 20 concepts",
     "load_sofa": "Load SOFA",
     "grid": "Per-stay grid",

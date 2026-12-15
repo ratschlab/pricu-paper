@@ -128,6 +128,23 @@ def test_check_datasets(pricu_tree, tmp_path):
     assert any("hirid: in bad.csv but not configured" in p for p in problems)
 
 
+def test_check_datasets_with_versions(pricu_tree, tmp_path):
+    """A dataset with several versions: one directory, one configuration file per version."""
+    sources = pricu_tree / "src/pricu/config/data_sources"
+    (sources / "miiv").mkdir()
+    url = "https://physionet.org/files/mimiciv/"
+    (sources / "miiv" / "miiv.json").write_text(json.dumps({"name": "miiv", "url": url + "2.2"}))
+    for v in ("2.2", "3.1"):
+        (sources / "miiv" / f"v{v.replace('.', '_')}.json").write_text(
+            json.dumps({"version": v, "url": url + v}))
+    assert mc.url_versions(sources)["miiv"] == {"2.2", "3.1"}
+    assert mc.url_versions(sources)["aumc"] is None
+    rows = [("mimic", "1.4"), ("aumc", "1.0.2")]
+    assert mc.check_datasets(sources, _datasets(tmp_path / "a.csv", rows + [("miiv", "3.1")])) == []
+    problems = mc.check_datasets(sources, _datasets(tmp_path / "b.csv", rows + [("miiv", "2.0")]))
+    assert problems == ["miiv: config urls say 2.2, 3.1, b.csv says 2.0"]
+
+
 def test_coverage_latex(pricu_tree):
     concepts = mc.load_dict(pricu_tree / "src/pricu/config/concept_dict")
     rows = [{k: str(v) for k, v in r.items()} for r in mc.coverage_rows(concepts)]
@@ -135,9 +152,9 @@ def test_coverage_latex(pricu_tree):
     assert text.startswith(r"\providecommand{\PENDING}")
     assert r"\begin{longtable}" in text and r"\end{longtable}" in text
     hr = next(line for line in text.splitlines() if line.startswith(r"\texttt{hr}"))
-    assert hr.count("&") == 9 and "bpm" in hr and "/min" not in hr  # first spelling only
+    assert hr.count("&") == 10 and "bpm" in hr and "/min" not in hr  # first spelling only
     cells = hr.removesuffix(r" \\").split(" & ")
-    assert cells[5:] == [r"$\bullet$", "", "", r"$\bullet$", ""]
+    assert cells[5:] == [r"$\bullet$", "", "", r"$\bullet$", "", ""]
     temp = next(line for line in text.splitlines() if line.startswith(r"\texttt{temp}"))
     assert r"\textdegree{}" in temp and "2$^b$" in temp
     score = next(line for line in text.splitlines() if line.startswith(r"\texttt{score}"))

@@ -62,6 +62,10 @@ run it one source at a time and not during a benchmark.
 - **Comparison:** `make comparison` runs pricu's own comparison suite against ricu 0.6.3. `make parity` turns the
   test results into `results/parity/parity_matrix.csv` (one outcome per concept, source and test) and
   `make provenance` records which run it came from. Logs and test reports stay out of `results/`.
+  The release results come from a full validation cycle (`make parity JUNIT=<cycle dir> ADDED=<list>`): the
+  matrix holds the 121 concepts of ricu (per-stay column from the lane over all time-dependent concepts), with
+  MIMIC-IV 3.1 as its own source `miiv@3.1`. The added concepts, compared with their R definitions added to ricu,
+  are in `parity_matrix_added.csv`.
 
 ## Data and privacy
 

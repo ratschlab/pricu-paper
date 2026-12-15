@@ -6,6 +6,22 @@ ricu, named ``<lane>_<suite>_patched_<tag>.xml`` with suite ``ext`` (concept loa
 Only test ids and outcomes are read. Skip messages are matched against fixed phrases
 and never copied.
 
+Without ``--tag`` the directory is read in the layout of a full validation cycle (file names
+without a tag, ``CYCLE``): the concept test from ``<lane>_ext_patched.xml`` and the per-stay
+test from ``<lane>_grid_patched_alldyn.xml``, the lane over all time-dependent concepts. The
+cycle's plain ``<lane>_grid_patched.xml`` runs a subset of those concepts; it is not read into
+the matrix, only checked to agree with the full lane test by test. A lane of another dataset
+version labels its sources (``LANE_LABELS``: lane ``miiv31`` gives source ``miiv@3.1``,
+``miiv`` is version 2.2).
+
+``--added <file>`` names the concepts added beyond ricu 0.6.3 (a concept dictionary in JSON,
+such as the R definitions the comparison harness adds to ricu, or one name per line). The
+matrix then holds the other concepts (those of ricu) only. In the cycle layout the same run
+also writes ``parity_matrix_added.csv`` from the extension lanes (``<lane>_ext_ext.xml``,
+``<lane>_grid_ext.xml``) for the added concepts, and ``parity_matrix_ext_ricu.csv`` for the
+ricu concepts those lanes also test (the ones that reach the extended ricu functions), each
+with its own test counts.
+
 Per concept, source and test (``load``, ``grid``):
     pass, fail, no_source_data (the harness found that ricu and pricu both return no data),
     not_available (pricu: the concept is not available for the source), skipped (other
@@ -29,12 +45,14 @@ than one grid interval and the grid tests that are not about one concept (stay w
 several concepts at once).
 
     python -m figures.make_parity <junit-dir> --tag fullnocap
+    python -m figures.make_parity <cycle-dir> --added <concept-dict.json>
 """
 
 from __future__ import annotations
 
 import argparse
 import csv
+import json
 import re
 import xml.etree.ElementTree as ET
 from collections import Counter
@@ -48,6 +66,17 @@ TEST_FIELDS = ["source", "suite", "test", "outcome", "tests"]
 SUITES = {"ext": "load", "grid": "grid"}
 # Order of precedence when one test runs at several grid intervals.
 TEST_ORDER = ["fail", "pass", "no_source_data", "skipped", "not_available", "not_tested"]
+# Test ids name the source without its version. A lane that runs another version than the
+# default one relabels its sources (lane -> {source in the test id: source in the matrix}).
+LANE_LABELS = {"miiv31": {"miiv": "miiv@3.1"}}
+LANE_FILE = re.compile(r"(\w+?)_(ext|grid)_")
+# Full-cycle layout: per variant, the files of the concept test and of the per-stay test, and
+# the per-stay lane that runs a subset of the second one's concepts (checked, not read).
+CYCLE = {"patched": ("ext_patched", "grid_patched_alldyn"), "ext": ("ext_ext", "grid_ext")}
+CYCLE_SUBSET = {"patched": "grid_patched"}
+# Matrices of the cycle layout next to the main one: (file name, variant, concepts).
+CYCLE_EXTRA = [("parity_matrix_added.csv", "ext", "added"),
+               ("parity_matrix_ext_ricu.csv", "ext", "ricu")]
 
 
 def classify(tc: ET.Element) -> str:
@@ -69,6 +98,25 @@ def classify(tc: ET.Element) -> str:
     return "skipped"
 
 
+def lane_of(path: Path) -> str:
+    """Lane of a JUnit or log file name, e.g. 'miiv31' for 'miiv31_ext_patched.xml'."""
+    m = LANE_FILE.match(path.name)
+    if not m:
+        raise SystemExit(f"{path.name}: not a <lane>_(ext|grid)_... file")
+    return m.group(1)
+
+
+def suite_of(path: Path) -> str:
+    """``load`` or ``grid``, from the file name."""
+    lane_of(path)
+    return SUITES[LANE_FILE.match(path.name).group(2)]
+
+
+def label(lane: str, source: str) -> str:
+    """Source label of the matrix for a source named in a test id of *lane*."""
+    return LANE_LABELS.get(lane, {}).get(source, source)
+
+
 def parse_id(test: str, param: str) -> tuple[str, str]:
     """(source, concept) from a test id parameter: 'mimic-hr' or 'mimic-hr-1h'."""
     source, rest = param.split("-", 1)
@@ -77,20 +125,28 @@ def parse_id(test: str, param: str) -> tuple[str, str]:
     return source, rest
 
 
-def read_junit(files: list[Path]) -> dict[tuple[str, str, str], str]:
-    """{(concept, source, test): outcome}."""
+def keep_all(concept: str) -> bool:
+    return True
+
+
+def read_junit(files: list[Path], keep=keep_all) -> dict[tuple[str, str, str], str]:
+    """{(concept, source, test): outcome}, for the concepts *keep* accepts."""
     seen: dict[tuple[str, str, str], list[str]] = {}
-    ids: set[str] = set()
+    ids: set[tuple[str, str]] = set()
     for path in files:
+        lane = lane_of(path)
         for tc in ET.parse(path).iter("testcase"):
             m = re.fullmatch(r"(\w+)\[(.+)\]", tc.get("name", ""))
             if not m or m.group(1) not in TESTS:
                 continue
-            if m.group(0) in ids:
-                raise SystemExit(f"{path.name}: test {m.group(0)} appears in more than one file")
-            ids.add(m.group(0))
             source, concept = parse_id(m.group(1), m.group(2))
-            seen.setdefault((concept, source, TESTS[m.group(1)]), []).append(classify(tc))
+            source = label(lane, source)
+            if (source, m.group(0)) in ids:
+                raise SystemExit(f"{path.name}: test {m.group(0)} of {source} appears in more "
+                                 "than one file")
+            ids.add((source, m.group(0)))
+            if keep(concept):
+                seen.setdefault((concept, source, TESTS[m.group(1)]), []).append(classify(tc))
     return {k: min(v, key=TEST_ORDER.index) for k, v in seen.items()}
 
 
@@ -122,8 +178,11 @@ def rows_flag(status: str, r_rows: int, py_rows: int, diff: str | None,
     return ("identical" if same else "differ"), bool(n_unmatched)
 
 
-def read_report(log: Path) -> dict[tuple[str, str], tuple[str, str]]:
-    """{(concept, source): (status, load_rows)} from the report blocks of one ext lane log."""
+def read_report(log: Path, lane: str = "") -> dict[tuple[str, str], tuple[str, str]]:
+    """{(concept, source): (status, load_rows)} from the report blocks of one ext lane log.
+
+    *lane* relabels the sources as in the JUnit files (``LANE_LABELS``).
+    """
     if not log.exists():
         raise SystemExit(f"{log.name}: no lane log next to the JUnit file (load_rows needs it)")
     lines = log.read_text(errors="replace").splitlines()
@@ -134,7 +193,7 @@ def read_report(log: Path) -> dict[tuple[str, str], tuple[str, str]]:
         i += 1
         if not title:
             continue
-        source, blocks = title.group(1), blocks + 1
+        source, blocks = label(lane, title.group(1)), blocks + 1
         summary = unmatched_passes = None
         while i < len(lines) and lines[i] != RULE:
             summary = summary or REPORT_SUMMARY.match(lines[i])
@@ -168,31 +227,38 @@ def read_report(log: Path) -> dict[tuple[str, str], tuple[str, str]]:
     return out
 
 
-def load_rows(files: list[Path]) -> dict[tuple[str, str], tuple[str, str]]:
-    """Report entries of every ext file's lane log."""
+def load_rows(files: list[Path], keep=keep_all) -> dict[tuple[str, str], tuple[str, str]]:
+    """Report entries of every ext file's lane log, for the concepts *keep* accepts."""
     out: dict[tuple[str, str], tuple[str, str]] = {}
     for path in files:
-        if re.search(r"_ext_patched_", path.name):
+        if suite_of(path) == "load":
             log = path.resolve().with_suffix(".log")
-            for key, entry in read_report(log).items():
+            for key, entry in read_report(log, lane_of(path)).items():
                 if key in out:
                     raise SystemExit(f"{log.name}: {key[1]}/{key[0]} also in another lane log")
-                out[key] = entry
+                if keep(key[0]):
+                    out[key] = entry
     return out
 
 
-def count_tests(files: list[Path]) -> list[dict]:
+def count_tests(files: list[Path], keep=keep_all) -> list[dict]:
     """Test cases per (source, suite, test function, outcome), over every test in *files*.
 
-    The suite (``load`` or ``grid``) comes from the file name, as in ``junit_files``.
+    The suite (``load`` or ``grid``) comes from the file name, as in ``junit_files``. Tests of
+    one concept count if *keep* accepts it; the other tests (stay windows, several concepts)
+    always count.
     """
     counts: Counter[tuple[str, str, str, str]] = Counter()
     for path in files:
-        suite = SUITES[re.search(r"_(ext|grid)_patched_", path.name).group(1)]
+        suite, lane = suite_of(path), lane_of(path)
         for tc in ET.parse(path).iter("testcase"):
             m = re.fullmatch(r"(\w+)\[(.+)\]", tc.get("name", ""))
-            if m:
-                counts[(m.group(2).split("-", 1)[0], suite, m.group(1), classify(tc))] += 1
+            if not m:
+                continue
+            if m.group(1) in TESTS and not keep(parse_id(m.group(1), m.group(2))[1]):
+                continue
+            source = label(lane, m.group(2).split("-", 1)[0])
+            counts[(source, suite, m.group(1), classify(tc))] += 1
     return [{"source": s, "suite": u, "test": t, "outcome": o, "tests": n}
             for (s, u, t, o), n in sorted(counts.items())]
 
@@ -215,9 +281,9 @@ def categories(concepts: set[str]) -> dict[str, str]:
     return {c: (getattr(cd[c], "category", None) or "") for c in concepts if c in cd}
 
 
-def build(files: list[Path]) -> list[dict]:
-    tests = read_junit(files)
-    report = load_rows(files)
+def build(files: list[Path], keep=keep_all) -> list[dict]:
+    tests = read_junit(files, keep)
+    report = load_rows(files, keep)
     sources = sorted({s for _, s, _ in tests})
     concepts = {c for c, _, _ in tests}
     unknown = sorted(f"{s}/{c}" for c, s in report if (c, s, "load") not in tests)
@@ -257,9 +323,60 @@ def junit_files(junit_dir: Path, tag: str) -> list[Path]:
     return files
 
 
+def cycle_files(cycle_dir: Path, variant: str = "patched") -> list[Path]:
+    """The files of one variant in the full-cycle layout: per lane, concept and per-stay test."""
+    load, grid = CYCLE[variant]
+    lanes = sorted(p.name[: -len(f"_{load}.xml")] for p in cycle_dir.glob(f"*_{load}.xml"))
+    if not lanes:
+        raise SystemExit(f"no <lane>_{load}.xml in {cycle_dir}")
+    files = [cycle_dir / f"{lane}_{kind}.xml" for lane in lanes for kind in (load, grid)]
+    missing = [p.name for p in files if not p.exists()]
+    if missing:
+        raise SystemExit(f"{cycle_dir}: missing {', '.join(missing)}")
+    check_subsets(cycle_dir, variant, lanes)
+    return files
+
+
+def outcomes_by_id(path: Path) -> dict[str, str]:
+    return {tc.get("name", ""): classify(tc) for tc in ET.parse(path).iter("testcase")}
+
+
+def check_subsets(cycle_dir: Path, variant: str, lanes: list[str]) -> None:
+    """The per-stay lane over a subset of concepts agrees test by test with the full lane."""
+    sub = CYCLE_SUBSET.get(variant)
+    if sub is None:
+        return
+    full = CYCLE[variant][1]
+    for lane in lanes:
+        part = cycle_dir / f"{lane}_{sub}.xml"
+        if not part.exists():
+            continue
+        whole = outcomes_by_id(cycle_dir / f"{lane}_{full}.xml")
+        diff = [t for t, o in outcomes_by_id(part).items() if whole.get(t) != o]
+        if diff:
+            raise SystemExit(f"{part.name}: {len(diff)} tests not in {lane}_{full}.xml or with "
+                             f"another outcome there, e.g. {diff[0]}")
+
+
+def read_added(path: Path) -> set[str]:
+    """Concept names: the keys of a JSON concept dictionary, or one name per line."""
+    text = path.read_text()
+    if path.suffix == ".json":
+        return set(json.loads(text))
+    return {line.strip() for line in text.splitlines() if line.strip() and not line.startswith("#")}
+
+
+def selector(added: set[str] | None, concepts: str):
+    """keep() for 'all', 'ricu' (not added) or 'added' concepts."""
+    if concepts == "all" or added is None:
+        return keep_all
+    return (lambda c: c in added) if concepts == "added" else (lambda c: c not in added)
+
+
 def tests_path(matrix: Path) -> Path:
-    """parity_tests.csv next to the matrix."""
-    return matrix.with_name("parity_tests.csv")
+    """parity_tests.csv next to parity_matrix.csv (parity_tests_<x>.csv for parity_matrix_<x>)."""
+    return matrix.with_name(matrix.name.replace("parity_matrix", "parity_tests", 1)
+                            if matrix.name.startswith("parity_matrix") else "parity_tests.csv")
 
 
 def write(rows: list[dict], path: Path, fields: list[str] = FIELDS) -> None:
@@ -270,24 +387,36 @@ def write(rows: list[dict], path: Path, fields: list[str] = FIELDS) -> None:
         w.writerows(rows)
 
 
-def write_all(files: list[Path], path: Path) -> list[dict]:
+def write_all(files: list[Path], path: Path, keep=keep_all) -> list[dict]:
     """The matrix at *path* and the test counts next to it. Returns the matrix rows."""
-    rows = build(files)
+    rows = build(files, keep)
     write(rows, path)
-    write(count_tests(files), tests_path(path), TEST_FIELDS)
+    write(count_tests(files, keep), tests_path(path), TEST_FIELDS)
     return rows
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("junit_dir", type=Path)
-    parser.add_argument("--tag", required=True, help="run tag in the file names, e.g. fullnocap")
+    parser.add_argument("--tag", help="run tag in the file names, e.g. fullnocap; without it the "
+                        "directory is read in the full-cycle layout")
+    parser.add_argument("--added", type=Path,
+                        help="concepts added beyond ricu (JSON concept dictionary or a list): "
+                             "the matrix holds the others; the cycle layout also writes the "
+                             "matrices of the extension lanes")
     parser.add_argument("--out", type=Path, default=OUT)
     args = parser.parse_args()
-    files = junit_files(args.junit_dir, args.tag)
-    rows = write_all(files, args.out)
-    print(f"wrote {args.out} ({len(rows)} rows from {len(files)} files) "
-          f"and {tests_path(args.out).name}")
+    added = read_added(args.added) if args.added else None
+    files = (junit_files(args.junit_dir, args.tag) if args.tag
+             else cycle_files(args.junit_dir, "patched"))
+    jobs = [(args.out, files, selector(added, "ricu"))]
+    if added is not None and not args.tag:
+        jobs += [(args.out.with_name(name), cycle_files(args.junit_dir, variant),
+                  selector(added, concepts)) for name, variant, concepts in CYCLE_EXTRA]
+    for out, job_files, keep in jobs:
+        rows = write_all(job_files, out, keep)
+        print(f"wrote {out} ({len(rows)} rows, {len({r['concept'] for r in rows})} concepts, "
+              f"from {len(job_files)} files) and {tests_path(out).name}")
 
 
 if __name__ == "__main__":
