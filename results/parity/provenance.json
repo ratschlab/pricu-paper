@@ -34,12 +34,12 @@
     }
   },
   "junit_set": "full_cycle_2026-12-14b",
-  "parity_matrix_sha256": "19cd64bed2f3a3b3ead565e90ff3f111d55d1cbc645d1d5f11b70dba32b97b06",
-  "parity_tests_sha256": "6467c297b86d5ed7211f2812724a168e7eb45c8516635e99a5c6765e4b3eabd0",
+  "parity_matrix_sha256": "447c9009cb74c3a1ad7b200aa3add9b55d71805b8d44736582002f36770b15a7",
+  "parity_tests_sha256": "869fa7e2e2f4f311252b7486d770807b28db8dcdacbe2630ed64fa347e0a654d",
   "parity_matrix_added_sha256": "8ca7af66df93507d7a8fd0c0af4508851e700aad5e9e73b1543bb430fd248765",
   "parity_tests_added_sha256": "75758309dbd00de59e54075273ea0af69afd4422cc67b1b1d8b8efc993a3b2fa",
-  "parity_matrix_ext_ricu_sha256": "757d6ed2be5ce4c8aeb5cf3a87b0f1ca56fd005360686134c635b26894da23d7",
-  "parity_tests_ext_ricu_sha256": "737874e5006c4c1f32586014ddb82917297b62c1338c990c7cf59a7fd766a696",
+  "parity_matrix_ext_ricu_sha256": "560b5ab2eaa477c11f50208ff3c9ff8f2a1a107b46a38ca9faefc6e41f3a4b90",
+  "parity_tests_ext_ricu_sha256": "0928af08128b9d1200e2a307a947a7c5b9a8761f7e61ccbe68da96c6c9a692b0",
   "added_concepts": {
     "file": "concept-dict.json",
     "sha256": "81df5e0060122415b9a557715ba89be6364d4e45bbe944ce91d5fd022684dd9a",
@@ -1073,9 +1073,8 @@
       "tests": 104,
       "outcomes": {
         "no_source_data": 2,
-        "not_available": 16,
-        "pass": 85,
-        "skipped": 1
+        "not_available": 17,
+        "pass": 85
       }
     },
     {
@@ -1114,9 +1113,8 @@
       "tests": 119,
       "outcomes": {
         "no_source_data": 2,
-        "not_available": 28,
-        "pass": 88,
-        "skipped": 1
+        "not_available": 29,
+        "pass": 88
       }
     },
     {
