@@ -10,15 +10,20 @@
 #                                 PRICU=<tree>, SUITES=..., PARITY=1 runs make parity on the whole run directory,
 #                                 COMPARISON_ARGS=--dry-run checks and collects only
 # make parity JUNIT=<dir> TAG=<t>  validation JUnit XML (and the ext lane logs next to it, for load_rows)
-#                                 -> results/parity/parity_matrix.csv and parity_tests.csv (test counts)
-# make provenance JUNIT=<dir> TAG=<t> [EXTRA=<files>]
+#                                 -> results/parity/parity_matrix.csv and parity_tests.csv (test counts).
+#                                 Without TAG: the layout of a full validation cycle. ADDED=<concept
+#                                 dict or list> keeps the added concepts out of the matrix; with the
+#                                 cycle layout they go to parity_matrix_added.csv (extension lanes)
+# make provenance JUNIT=<dir> TAG=<t> [EXTRA=<files>] [ADDED=<file>] [RUN_JSON=<run.json>]
 #                                 results/parity/provenance.json: lanes, test counts, times and hashes
-#                                 of that JUnit set (EXTRA: more lane files of the same runs). The
-#                                 curated run description in the record is kept
-# make figures                    out/pipeline.pdf, distributions_*.pdf, bench_*.pdf, parity_matrix.pdf
+#                                 of that JUnit set (EXTRA: more lane files of the same runs; without
+#                                 TAG: the cycle's lanes). The curated run description in the record
+#                                 is kept unless RUN_JSON is given
+# make figures                    out/pipeline.pdf, distributions_*.pdf, bench_*.pdf, parity_matrix*.pdf
 #                                 from results/ only
 # make coverage PRICU=<tree>      pricu concept dictionary -> results/coverage/ (configuration only).
-#                                 Also checks tables/datasets.csv against the configured download URLs
+#                                 Also checks tables/datasets.csv against the configured download URLs.
+#                                 PRICU_COMMIT=<sha>: the tree's commit, if it is not a git checkout
 # make tables                     out/bench_*.tex, bench_summary.csv, parity_summary.tex, comparison_*.tex,
 #                                 and the concept, dataset and residual tables, from results/ and tables/*.csv only.
 #                                 RUN=<run dir(s)> sets the main benchmark run, RUN_LINUX=<run dirs> the Linux
@@ -45,10 +50,11 @@ comparison:
 		$(if $(SUITES),--suites $(SUITES)) $(if $(filter 1,$(PARITY)),--parity) $(COMPARISON_ARGS)
 
 parity:
-	$(PYTHON) -m figures.make_parity $(JUNIT) --tag $(TAG)
+	$(PYTHON) -m figures.make_parity $(JUNIT) $(if $(TAG),--tag $(TAG)) $(if $(ADDED),--added $(ADDED))
 
 provenance:
-	$(PYTHON) -m figures.parity_provenance $(JUNIT) --tag $(TAG) $(if $(EXTRA),--extra $(EXTRA))
+	$(PYTHON) -m figures.parity_provenance $(JUNIT) $(if $(TAG),--tag $(TAG)) $(if $(EXTRA),--extra $(EXTRA)) \
+		$(if $(ADDED),--added $(ADDED)) $(if $(RUN_JSON),--run $(RUN_JSON))
 
 figures:
 	$(PYTHON) -m figures.plot_pipeline
@@ -57,9 +63,10 @@ figures:
 	$(if $(RUN_LINUX),$(PYTHON) -m figures.plot_bench --run $(RUN_LINUX) --suffix _linux)
 	$(PYTHON) -m figures.plot_bench_compact $(if $(RUN),--mac $(RUN)) $(if $(RUN_LINUX),--linux $(RUN_LINUX))
 	$(PYTHON) -m figures.plot_parity
+	$(PYTHON) -m figures.plot_parity --csv results/parity/parity_matrix_added.csv --name parity_matrix_added
 
 coverage:
-	$(PYTHON) -m tables.make_coverage $(if $(PRICU),--pricu $(PRICU))
+	$(PYTHON) -m tables.make_coverage $(if $(PRICU),--pricu $(PRICU)) $(if $(PRICU_COMMIT),--commit $(PRICU_COMMIT))
 
 tables:
 	$(PYTHON) -m tables.make_tables $(if $(RUN),--run $(RUN)) $(if $(RUN_LINUX),--linux $(RUN_LINUX))

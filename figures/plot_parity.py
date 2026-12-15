@@ -4,6 +4,8 @@
                             dataset: L = concept loading, G = per-stay grid
 
     python -m figures.plot_parity
+    python -m figures.plot_parity --csv results/parity/parity_matrix_added.csv \
+        --name parity_matrix_added      (the concepts added beyond ricu, same layout)
 """
 
 from __future__ import annotations
@@ -23,7 +25,8 @@ from figures import style  # noqa: E402
 from figures.make_parity import OUT as PARITY_FILE  # noqa: E402
 from figures.make_parity import ROOT  # noqa: E402
 
-SOURCE_ORDER = ["mimic", "miiv", "eicu", "hirid", "aumc", "mimic_demo", "miiv_demo", "eicu_demo"]
+SOURCE_ORDER = ["mimic", "miiv", "miiv@3.1", "eicu", "hirid", "aumc", "sic", "mimic_demo",
+                "miiv_demo", "eicu_demo"]
 CATEGORY_ORDER = ["vitals", "blood gas", "chemistry", "hematology", "respiratory", "neurological",
                   "medications", "output", "microbiology", "demographics", "outcome"]
 STATES = {
@@ -35,9 +38,9 @@ STATES = {
     "not_run": {"color": "white", "edge": style.RULE, "label": "not part of this test"},
     "not_defined": {"color": style.STATE_COLOURS["not_defined"], "label": "concept not defined for the dataset"},
 }
-SHORT = {"mimic": "MIMIC-III", "miiv": "MIMIC-IV", "eicu": "eICU", "hirid": "HiRID",
-         "aumc": "AUMCdb", "mimic_demo": "MIMIC-III demo", "miiv_demo": "MIMIC-IV demo",
-         "eicu_demo": "eICU demo"}
+SHORT = {"mimic": "MIMIC-III", "miiv": "MIMIC-IV 2.2", "miiv@3.1": "MIMIC-IV 3.1", "eicu": "eICU",
+         "hirid": "HiRID", "aumc": "AUMCdb", "sic": "SICdb", "mimic_demo": "MIMIC-III demo",
+         "miiv_demo": "MIMIC-IV demo", "eicu_demo": "eICU demo"}
 INK, MUTED = style.INK, style.MUTED
 
 
@@ -83,7 +86,7 @@ def split(lines: list, parts: int) -> list[list]:
 def draw_block(ax, block, cells, sources, x_of) -> None:
     for y, (kind, name) in enumerate(block):
         if kind == "cat":
-            ax.text(-0.6, y + 0.6, name.capitalize(), ha="right", va="center",
+            ax.text(-0.6, y + 0.6, name.replace("_", " ").capitalize(), ha="right", va="center",
                     fontsize=5, fontweight="bold", color=INK)
             continue
         ax.text(-0.6, y + 0.5, name, ha="right", va="center", fontsize=4.5, color=INK,
@@ -153,13 +156,14 @@ def main() -> None:
     parser.add_argument("--csv", type=Path, default=PARITY_FILE)
     parser.add_argument("--out-dir", type=Path, default=ROOT / "out")
     parser.add_argument("--fmt", default="pdf")
+    parser.add_argument("--name", default="parity_matrix", help="output file name without suffix")
     args = parser.parse_args()
     if not args.csv.exists():
         print(f"plot_parity: no {args.csv.name}, nothing to plot (run figures.make_parity)")
         return
     style.apply()
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    out = args.out_dir / f"parity_matrix.{args.fmt}"
+    out = args.out_dir / f"{args.name}.{args.fmt}"
     plot(read(args.csv), out)
     print(f"wrote {out}")
 

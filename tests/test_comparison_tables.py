@@ -135,6 +135,13 @@ def test_write_all(tmp_path, capsys):
     written = mct.write_all(out, matrix=matrix, tests=tests, notes=notes)
     assert [p.name for p in written] == ["comparison_concept.tex", "comparison_stay.tex"]
     assert "note for aumc / tri not used" in capsys.readouterr().out
+    # The tables of the added concepts follow when their matrix is there.
+    _write_csv(tmp_path / "parity_matrix_added.csv", make_parity.FIELDS, matrix_rows())
+    _write_csv(tmp_path / "parity_tests_added.csv", make_parity.TEST_FIELDS, grid_test_rows())
+    written = mct.write_all(out, matrix=matrix, tests=tests, notes=notes)
+    assert [p.name for p in written] == ["comparison_concept.tex", "comparison_stay.tex",
+                                         "comparison_concept_added.tex", "comparison_stay_added.tex"]
+    assert r"\label{tab:stay-added}" in (out / "comparison_stay_added.tex").read_text()
 
 
 def test_committed_notes_have_the_expected_header():

@@ -43,6 +43,10 @@ PARITY_LABELS = {"pass": "pass", "fail": "fail", "no_source_data": "no source da
 SOURCE_LABELS = {"mimic": "MIMIC-III", "miiv": "MIMIC-IV", "eicu": "eICU", "hirid": "HiRID",
                  "aumc": "AmsterdamUMCdb", "sic": "SICdb", "mimic_demo": "MIMIC-III demo",
                  "miiv_demo": "MIMIC-IV demo", "eicu_demo": "eICU demo"}
+# The parity results hold both MIMIC-IV versions (miiv is 2.2).
+PARITY_SOURCE_LABELS = SOURCE_LABELS | {"miiv": "MIMIC-IV 2.2", "miiv@3.1": "MIMIC-IV 3.1"}
+PARITY_SOURCE_ORDER = ["mimic", "miiv", "miiv@3.1", "eicu", "hirid", "aumc", "sic", "mimic_demo",
+                       "miiv_demo", "eicu_demo"]
 
 
 def tex(s: str) -> str:
@@ -361,7 +365,8 @@ def parity_table(path: Path = PARITY_FILE) -> str | None:
     with open(path, newline="") as f:
         rows = list(csv.DictReader(f))
     found = list(dict.fromkeys(r["source"] for r in rows))
-    sources = [s for s in SOURCE_LABELS if s in found] + [s for s in found if s not in SOURCE_LABELS]
+    sources = ([s for s in PARITY_SOURCE_ORDER if s in found]
+               + [s for s in found if s not in PARITY_SOURCE_ORDER])
     counts = Counter((r["source"], r["outcome"]) for r in rows)
     outcomes = [o for o in PARITY_OUTCOMES if any(counts[(s, o)] for s in sources)]
     lines = [
@@ -375,7 +380,7 @@ def parity_table(path: Path = PARITY_FILE) -> str | None:
         r"\midrule",
     ]
     for s in sources:
-        lines.append(tex(SOURCE_LABELS.get(s, s)) + " & "
+        lines.append(tex(PARITY_SOURCE_LABELS.get(s, s)) + " & "
                      + " & ".join(str(counts[(s, o)]) for o in outcomes) + r" \\")
     lines += [r"\bottomrule", r"\end{tabular}", r"\end{table*}", ""]
     return "\n".join(lines)
