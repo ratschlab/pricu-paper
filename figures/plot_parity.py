@@ -33,7 +33,7 @@ STATES = {
     "pass": {"color": style.STATE_COLOURS["pass"], "alpha": 0.8, "label": "pass"},
     "fail": {"color": style.STATE_COLOURS["fail"], "label": "fail (×)"},
     "no_source_data": {"color": style.STATE_COLOURS["no_source_data"], "hatch": "//////",
-                       "label": "no source data (both tools empty)"},
+                       "label": "no data retrieved (both tools empty)"},
     "skipped": {"color": style.STATE_COLOURS["skipped"], "label": "skipped (other reason)"},
     "not_run": {"color": "white", "edge": style.RULE, "label": "not part of this test"},
     "not_defined": {"color": style.STATE_COLOURS["not_defined"], "label": "concept not defined for the dataset"},

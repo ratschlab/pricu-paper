@@ -10,9 +10,10 @@ r"""The supplement's two comparison tables (LaTeX), from the committed parity re
                                 parity_tests_added.csv, when they exist
 
 Both files come from the same JUnit XML (python -m figures.make_parity). Every number is
-counted here. The only prose read from a file is the reason behind each "no source data" pair,
-in tables/comparison_notes.csv, keyed by source and concept. A pair without a note prints
-\PENDING. Captions follow the manuscript and live in this script, like the other tables.
+counted here. The only prose read from a file is the reason behind a "no data retrieved" pair,
+in tables/comparison_notes.csv, keyed by source and concept. A pair without a note gets no
+footnote: the definition below the table covers it. Captions follow the manuscript and live in
+this script, like the other tables.
 
 "Identical rows" counts the concept tests whose two tables hold exactly the same keys (the
 matrix's ``load_rows``): a concept test can pass while a tolerated share of rows is found on one
@@ -88,8 +89,7 @@ def note_marks(pairs: list[tuple[str, str]],
                rows: list[dict]) -> tuple[dict, list[str], list[dict]]:
     r"""Footnote mark per (source, concept) pair, the footnote lines and the unused notes.
 
-    Letters follow the order of the curated notes. A pair without a note gets a \PENDING
-    note after them.
+    Letters follow the order of the curated notes. A pair without a note gets no mark.
     """
     def find(source: str, concept: str) -> int | tuple[str, str]:
         for i, r in enumerate(rows):
@@ -99,12 +99,9 @@ def note_marks(pairs: list[tuple[str, str]],
 
     keys = {pair: find(*pair) for pair in pairs}
     found = sorted({k for k in keys.values() if isinstance(k, int)})
-    missing = [k for k in dict.fromkeys(keys.values()) if not isinstance(k, int)]
-    letter = {k: chr(ord("a") + n) for n, k in enumerate(found + missing)}
+    letter = {k: chr(ord("a") + n) for n, k in enumerate(found)}
     lines = [f"$^{{{letter[i]}}}$~{rows[i]['text']}" for i in found]
-    lines += [f"$^{{{letter[k]}}}$~" + r"\PENDING{reason for no source data: "
-              + f"{tt(k[0])}, {tt(k[1])}}}" for k in missing]
-    marks = {pair: f"$^{{{letter[k]}}}$" for pair, k in keys.items()}
+    marks = {pair: f"$^{{{letter[k]}}}$" if isinstance(k, int) else "" for pair, k in keys.items()}
     return marks, lines, [r for i, r in enumerate(rows) if i not in found]
 
 
@@ -133,7 +130,7 @@ def not_compared(c: dict, source: str, marks: dict) -> str:
             inner = ", ".join(map(tt, nsd)) + ")" + m[0]
         else:
             inner = ", ".join(tt(x) + mx for x, mx in zip(nsd, m)) + ")"
-        parts.append(f"{len(nsd)} no source data (" + inner)
+        parts.append(f"{len(nsd)} no data retrieved (" + inner)
     if c["skipped"]:
         parts.append(f"{len(c['skipped'])} skipped (" + ", ".join(map(tt, c["skipped"])) + ")")
     return "; ".join(parts)
@@ -183,12 +180,12 @@ def concept_table(matrix: list[dict], note_rows: list[dict],
     if extra:
         lines += [row(s, f"{tt(s)} ({GENERATED_CONFIG[s]})") for s in extra] + [r"\hline"]
     lines.append(r"\end{tabular}")
-    if notes:
+    if notes or pairs:
         lines += [
             "",
             r"\smallskip",
             r"\begin{minipage}{\linewidth}\footnotesize",
-            r"``No source data'': both tools return an empty result, and the test checks that "
+            r"``No data retrieved'': both tools return an empty result, and the test checks that "
             r"\texttt{pricu} is empty as well.",
             *notes,
             r"\end{minipage}",
@@ -201,7 +198,7 @@ def concept_table(matrix: list[dict], note_rows: list[dict],
 
 STAY_COLUMNS = [("pass", "Passed"), ("fail", "Failed"),
                 ("not_available", "Skipped: not mapped in source"),
-                ("no_source_data", "Skipped: no source data")]
+                ("no_source_data", "Skipped: no data retrieved")]
 STAY_OPTIONAL = [("skipped", "Skipped: other")]  # a column only when some test has it
 
 

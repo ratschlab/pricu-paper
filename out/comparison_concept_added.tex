@@ -15,30 +15,17 @@ Source & Compared & Passed & Identical rows & Not compared \\
 \texttt{aumc} & 72 & 72 & 71 & 13 not in source \\
 \texttt{sic} & 67 & 67 & 66 & 18 not in source \\
 \texttt{eicu} & 78 & 78 & 74 & 7 not in source \\
-\texttt{mimic\_demo} & 77 & 77 & 76 & 4 not in source; 4 no source data (\texttt{cout}$^{a}$, \texttt{teophyllin}$^{b}$, \texttt{teophyllin\_ind}$^{c}$, \texttt{ufilt}$^{d}$) \\
-\texttt{eicu\_demo} & 72 & 72 & 71 & 7 not in source; 6 no source data (\texttt{ffp\_ind}$^{e}$, \texttt{plat\_ind}$^{f}$, \texttt{teophyllin}$^{g}$, \texttt{ufilt}$^{h}$, \texttt{ufilt\_amount}$^{i}$, \texttt{ufilt\_ind}$^{j}$) \\
+\texttt{mimic\_demo} & 77 & 77 & 76 & 4 not in source; 4 no data retrieved (\texttt{cout}, \texttt{teophyllin}, \texttt{teophyllin\_ind}, \texttt{ufilt}) \\
+\texttt{eicu\_demo} & 72 & 72 & 71 & 7 not in source; 6 no data retrieved (\texttt{ffp\_ind}, \texttt{plat\_ind}, \texttt{teophyllin}, \texttt{ufilt}, \texttt{ufilt\_amount}, \texttt{ufilt\_ind}) \\
 \hline
 Sum & 676 & 676 & 664 & \\
 \hline
-\texttt{miiv\_demo} (generated reference configuration) & 77 & 77 & 76 & 5 not in source; 3 no source data (\texttt{teophyllin}$^{k}$, \texttt{teophyllin\_ind}$^{l}$, \texttt{ygt}$^{m}$) \\
+\texttt{miiv\_demo} (generated reference configuration) & 77 & 77 & 76 & 5 not in source; 3 no data retrieved (\texttt{teophyllin}, \texttt{teophyllin\_ind}, \texttt{ygt}) \\
 \hline
 \end{tabular}
 
 \smallskip
 \begin{minipage}{\linewidth}\footnotesize
-``No source data'': both tools return an empty result, and the test checks that \texttt{pricu} is empty as well.
-$^{a}$~\PENDING{reason for no source data: \texttt{mimic\_demo}, \texttt{cout}}
-$^{b}$~\PENDING{reason for no source data: \texttt{mimic\_demo}, \texttt{teophyllin}}
-$^{c}$~\PENDING{reason for no source data: \texttt{mimic\_demo}, \texttt{teophyllin\_ind}}
-$^{d}$~\PENDING{reason for no source data: \texttt{mimic\_demo}, \texttt{ufilt}}
-$^{e}$~\PENDING{reason for no source data: \texttt{eicu\_demo}, \texttt{ffp\_ind}}
-$^{f}$~\PENDING{reason for no source data: \texttt{eicu\_demo}, \texttt{plat\_ind}}
-$^{g}$~\PENDING{reason for no source data: \texttt{eicu\_demo}, \texttt{teophyllin}}
-$^{h}$~\PENDING{reason for no source data: \texttt{eicu\_demo}, \texttt{ufilt}}
-$^{i}$~\PENDING{reason for no source data: \texttt{eicu\_demo}, \texttt{ufilt\_amount}}
-$^{j}$~\PENDING{reason for no source data: \texttt{eicu\_demo}, \texttt{ufilt\_ind}}
-$^{k}$~\PENDING{reason for no source data: \texttt{miiv\_demo}, \texttt{teophyllin}}
-$^{l}$~\PENDING{reason for no source data: \texttt{miiv\_demo}, \texttt{teophyllin\_ind}}
-$^{m}$~\PENDING{reason for no source data: \texttt{miiv\_demo}, \texttt{ygt}}
+``No data retrieved'': both tools return an empty result, and the test checks that \texttt{pricu} is empty as well.
 \end{minipage}
 \end{table*}

@@ -70,10 +70,10 @@ def test_concept_table_counts_and_order():
         r"Source & Compared & Passed & Identical rows & Not compared \\",
         r"\texttt{mimic} & 7 & 6 & 6 &  \\",
         r"\texttt{hirid} & 3 & 3 & 2 & 2 not in source; "
-        r"2 no source data (\texttt{sep3}, \texttt{susp\_inf})$^{a}$ \\",
+        r"2 no data retrieved (\texttt{sep3}, \texttt{susp\_inf})$^{a}$ \\",
         r"Sum & 10 & 9 & 8 & \\",  # the generated configuration stays out of the sum
         r"\texttt{miiv\_demo} (generated reference configuration) & 5 & 5 & 5 & "
-        r"2 no source data (\texttt{methb}$^{c}$, \texttt{tri}$^{b}$) \\",
+        r"2 no data retrieved (\texttt{methb}, \texttt{tri}$^{b}$) \\",  # methb has no note: no mark
     ]
     assert r"\texttt{sofa} is compared in the per-stay test only" in tex
     assert r"\label{tab:concept}" in tex and "exactly the same keys" in tex
@@ -81,8 +81,8 @@ def test_concept_table_counts_and_order():
     assert notes == [
         "$^{a}$~No samples.",
         r"$^{b}$~No troponin~I.",
-        r"$^{c}$~\PENDING{reason for no source data: \texttt{miiv\_demo}, \texttt{methb}}",
     ]
+    assert "PENDING{" not in tex and "No data retrieved'': both tools return an empty result" in tex
     assert unused == [NOTES[2]]
 
 
@@ -91,13 +91,13 @@ def test_concept_table_without_no_source_data_has_no_notes():
             if r["load"] == "no_source_data"]
     rows += [r for r in matrix_rows() if r["load"] != "no_source_data"]
     tex, unused = mct.concept_table(rows, NOTES)
-    assert "minipage" not in tex and "no source data" not in tex and len(unused) == 3
+    assert "minipage" not in tex and "no data retrieved" not in tex and len(unused) == 3
 
 
 def test_stay_table_counts_and_caption():
     tex = mct.stay_table(grid_test_rows(), matrix_rows())
     assert body(tex) == [
-        r"Source & Passed & Failed & Skipped: not mapped in source & Skipped: no source data \\",
+        r"Source & Passed & Failed & Skipped: not mapped in source & Skipped: no data retrieved \\",
         r"\texttt{mimic} & 8 & 1 & 0 & 0 \\",
         r"\texttt{hirid} & 5 & 0 & 2 & 2 \\",
         r"\texttt{miiv\_demo} & 9 & 0 & 0 & 0 \\",
