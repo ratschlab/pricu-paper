@@ -226,7 +226,7 @@ def test_bench_table(run):
     assert "stock" not in t.split(r"\midrule")[0]  # no stock-ricu column
     assert any("(2/3 ok)" in ln for ln in t.splitlines() if "Load SOFA" in ln)
     assert any("not run" in ln for ln in t.splitlines() if "Per-stay grid" in ln)
-    assert any("error" in ln for ln in t.splitlines() if "Load hr" in ln)
+    assert any("error" in ln for ln in t.splitlines() if "Load Heart Rate" in ln)
     m = make_tables.bench_table(run, "peak_rss_bytes")
     assert "$>$ 180 GB (1/3)" in m
 
