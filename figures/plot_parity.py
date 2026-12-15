@@ -1,7 +1,9 @@
 """Parity matrix figure from results/parity/parity_matrix.csv (reads no data).
 
     out/parity_matrix.pdf   concepts (grouped by category) x datasets, two columns per
-                            dataset: L = concept loading, G = per-stay grid
+                            dataset: L = concept loading, G = per-stay grid; a dot marks a
+                            loading pair whose rows differ within the tolerance, and the
+                            last panel ends with the number of passed tests per column
 
     python -m figures.plot_parity
     python -m figures.plot_parity --csv results/parity/parity_matrix_added.csv \
@@ -19,6 +21,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
+from matplotlib.lines import Line2D  # noqa: E402
 from matplotlib.patches import Patch, Rectangle  # noqa: E402
 
 from figures import style  # noqa: E402
@@ -33,10 +36,10 @@ STATES = {
     "pass": {"color": style.STATE_COLOURS["pass"], "alpha": 0.8, "label": "pass"},
     "fail": {"color": style.STATE_COLOURS["fail"], "label": "fail (×)"},
     "no_source_data": {"color": style.STATE_COLOURS["no_source_data"], "hatch": "//////",
-                       "label": "no data retrieved (both tools empty)"},
+                       "label": "no data available (both tools empty)"},
     "skipped": {"color": style.STATE_COLOURS["skipped"], "label": "skipped (other reason)"},
     "not_run": {"color": "white", "edge": style.RULE, "label": "not part of this test"},
-    "not_defined": {"color": style.STATE_COLOURS["not_defined"], "label": "concept not defined for the dataset"},
+    "not_defined": {"color": style.STATE_COLOURS["not_defined"], "label": "not defined for the dataset"},
 }
 SHORT = {"mimic": "MIMIC-III", "miiv": "MIMIC-IV 2.2", "miiv@3.1": "MIMIC-IV 3.1", "eicu": "eICU",
          "hirid": "HiRID", "aumc": "AUMCdb", "sic": "SICdb", "mimic_demo": "MIMIC-III demo",
@@ -83,7 +86,8 @@ def split(lines: list, parts: int) -> list[list]:
     return out
 
 
-def draw_block(ax, block, cells, sources, x_of) -> None:
+def draw_block(ax, block, cells, sources, x_of, passed: Counter | None = None) -> None:
+    """One panel; with *passed* ({(source, test): n}) it ends with the count line."""
     for y, (kind, name) in enumerate(block):
         if kind == "cat":
             ax.text(-0.6, y + 0.6, name.replace("_", " ").capitalize(), ha="right", va="center",
@@ -103,14 +107,22 @@ def draw_block(ax, block, cells, sources, x_of) -> None:
                 if state == "fail":
                     ax.text(x_of[s] + k + 0.5, y + 0.5, "×", ha="center", va="center",
                             fontsize=5, color="white", zorder=3)
+                if test == "load" and row and row.get("load_rows") == "differ":
+                    ax.plot(x_of[s] + 0.5, y + 0.5, marker="o", markersize=1.3, color=INK,
+                            markeredgewidth=0, zorder=3)
     for s in sources:
         ax.text(x_of[s] + 1, -0.6, SHORT.get(s, s), rotation=60, ha="left", va="bottom",
                 fontsize=5, rotation_mode="anchor")
         for k, lab in enumerate("LG"):
             ax.text(x_of[s] + k + 0.5, len(block) + 0.2, lab, ha="center", va="top",
                     fontsize=4, color=MUTED)
+    if passed:
+        ax.text(-0.6, len(block) + 1.6, "passed", ha="right", va="top", fontsize=4.5, color=INK)
+        for s in sources:
+            for k, test in enumerate(("load", "grid")):
+                ax.text(x_of[s] + k + 0.5, len(block) + 1.3, str(passed[s, test]), rotation=90,
+                        ha="center", va="top", fontsize=4, color=INK)
     ax.set_xlim(-0.2, max(x_of.values()) + 2.2)
-    ax.set_ylim(len(block) + 1.0, -0.2)
     ax.set_axis_off()
 
 
@@ -125,23 +137,29 @@ def plot(rows: list[dict], path: Path, parts: int = 2) -> None:
         x += 2.3
     cells = {(r["concept"], r["source"]): r for r in rows}
     blocks = split(layout_rows(rows), parts)
-    n_lines = max(len(b) for b in blocks)
+    n_lines = max(len(b) for b in blocks) + 3
     fig, axes = plt.subplots(1, len(blocks), squeeze=False,
                              figsize=(style.DOUBLE_COLUMN_IN, 0.075 * n_lines + 1.3))
     fig.subplots_adjust(left=0.09, right=0.99, top=0.88, bottom=0.08, wspace=0.3)
-    for ax, block in zip(axes[0], blocks):
-        draw_block(ax, block, cells, sources, x_of)
+    passed = Counter((r["source"], t) for r in rows for t in ("load", "grid") if r[t] == "pass")
+    for i, (ax, block) in enumerate(zip(axes[0], blocks)):
+        draw_block(ax, block, cells, sources, x_of, passed if i == len(blocks) - 1 else None)
+        ax.set_ylim(n_lines + 0.4, -0.2)  # same row height in every panel
 
     counts = Counter(r["outcome"] for r in rows)
     used = {sub_state(r, t) for r in rows for t in ("load", "grid")}
     handles = [Patch(facecolor=v["color"], alpha=v.get("alpha", 1.0), hatch=v.get("hatch"),
                      edgecolor=v.get("edge", "none"), linewidth=0.3, label=v["label"])
                for k, v in STATES.items() if k in used]
+    if any(r.get("load_rows") == "differ" for r in rows):
+        handles.append(Line2D([], [], marker="o", markersize=2.5, linestyle="none",
+                              markerfacecolor=INK, markeredgewidth=0,
+                              label="rows differ within the tolerance (L)"))
     fig.legend(handles=handles, loc="lower center", ncol=3, frameon=False, fontsize=5,
                bbox_to_anchor=(0.5, -0.01))
     n_concepts = len({r["concept"] for r in rows})
-    names = {"pass": "pass", "fail": "fail", "no_source_data": "no source data", "skipped": "skipped",
-             "not_defined": "not defined"}
+    names = {"pass": "pass", "fail": "fail", "no_source_data": "no data available",
+             "skipped": "skipped", "not_defined": "not defined"}
     summary = ", ".join(f"{counts[k]} {v}" for k, v in names.items() if counts[k])
     fig.text(0.5, -0.04, f"{n_concepts} concepts x {len(sources)} datasets; concept-dataset "
              f"pairs: {summary} (pass: a test passed and none failed). L: concept loading; "

@@ -278,7 +278,7 @@ dex,medications,miiv@3.1,pass,pass,pass,identical
 dex,medications,miiv_demo,pass,pass,pass,identical
 dex,medications,mimic,pass,pass,pass,identical
 dex,medications,mimic_demo,pass,pass,pass,identical
-dex,medications,sic,not_tested,skipped,skipped,
+dex,medications,sic,not_tested,not_available,not_defined,
 dobu60,medications,aumc,pass,pass,pass,identical
 dobu60,medications,eicu,pass,pass,pass,identical
 dobu60,medications,eicu_demo,pass,pass,pass,identical

@@ -10,7 +10,7 @@ r"""The supplement's two comparison tables (LaTeX), from the committed parity re
                                 parity_tests_added.csv, when they exist
 
 Both files come from the same JUnit XML (python -m figures.make_parity). Every number is
-counted here. The only prose read from a file is the reason behind a "no data retrieved" pair,
+counted here. The only prose read from a file is the reason behind a "no data available" pair,
 in tables/comparison_notes.csv, keyed by source and concept. A pair without a note gets no
 footnote: the definition below the table covers it. Captions follow the manuscript and live in
 this script, like the other tables.
@@ -122,7 +122,7 @@ def concept_counts(matrix: list[dict], source: str, skip: set[str]) -> dict:
 def not_compared(c: dict, source: str, marks: dict) -> str:
     parts = []
     if c["not_in_source"]:
-        parts.append(f"{c['not_in_source']} not in source")
+        parts.append(f"{c['not_in_source']} not defined")
     nsd = c["no_source_data"]
     if nsd:
         m = [marks[(source, x)] for x in nsd]
@@ -130,7 +130,7 @@ def not_compared(c: dict, source: str, marks: dict) -> str:
             inner = ", ".join(map(tt, nsd)) + ")" + m[0]
         else:
             inner = ", ".join(tt(x) + mx for x, mx in zip(nsd, m)) + ")"
-        parts.append(f"{len(nsd)} no data retrieved (" + inner)
+        parts.append(f"{len(nsd)} no data available (" + inner)
     if c["skipped"]:
         parts.append(f"{len(c['skipped'])} skipped (" + ", ".join(map(tt, c["skipped"])) + ")")
     return "; ".join(parts)
@@ -185,7 +185,7 @@ def concept_table(matrix: list[dict], note_rows: list[dict],
             "",
             r"\smallskip",
             r"\begin{minipage}{\linewidth}\footnotesize",
-            r"``No data retrieved'': both tools return an empty result, and the test checks that "
+            r"``No data available'': both tools return an empty result, and the test checks that "
             r"\texttt{pricu} is empty as well.",
             *notes,
             r"\end{minipage}",
@@ -197,8 +197,8 @@ def concept_table(matrix: list[dict], note_rows: list[dict],
 # --- per-stay test ----------------------------------------------------------------------
 
 STAY_COLUMNS = [("pass", "Passed"), ("fail", "Failed"),
-                ("not_available", "Skipped: not mapped in source"),
-                ("no_source_data", "Skipped: no data retrieved")]
+                ("not_available", "Skipped: not defined for the dataset"),
+                ("no_source_data", "Skipped: no data available")]
 STAY_OPTIONAL = [("skipped", "Skipped: other")]  # a column only when some test has it
 
 

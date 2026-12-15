@@ -197,3 +197,17 @@ def test_added_tables(cycle, tmp_path):
     tests = [{k: str(v) for k, v in r.items()} for r in make_parity.count_tests(files, keep)]
     stay = mct.stay_table(tests, rows, "added")
     assert r"\label{tab:stay-added}" in stay and "additional" not in stay
+
+
+def test_undefined_concept_is_not_available_whatever_r_does():
+    import xml.etree.ElementTree as ET
+
+    from figures.make_parity import classify
+
+    def skip(msg):
+        return ET.fromstring(f'<testcase name="t"><skipped message="{msg}" /></testcase>')
+
+    assert classify(skip("'x' is not defined for s; R's grid has no values for it")) == "not_available"
+    assert classify(skip("'x' is not defined for s; R produced no clipped grid for s/x @ 1.0h; "
+                         "R error: x does not contain column `unit_var`")) == "not_available"
+    assert classify(skip("R produced no clipped grid for s/x @ 1.0h (R grid script timed out)")) == "skipped"

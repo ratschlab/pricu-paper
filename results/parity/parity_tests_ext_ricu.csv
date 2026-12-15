@@ -23,8 +23,7 @@ mimic_demo,grid,test_clipped_grid_matches_r,pass,27
 mimic_demo,load,test_concept_comparison,no_source_data,1
 mimic_demo,load,test_concept_comparison,pass,23
 sic,grid,test_clipped_grid_matches_r,no_source_data,2
-sic,grid,test_clipped_grid_matches_r,not_available,3
+sic,grid,test_clipped_grid_matches_r,not_available,4
 sic,grid,test_clipped_grid_matches_r,pass,21
-sic,grid,test_clipped_grid_matches_r,skipped,1
 sic,load,test_concept_comparison,no_source_data,2
 sic,load,test_concept_comparison,pass,18

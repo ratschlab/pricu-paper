@@ -38,7 +38,7 @@ COLUMNS = [  # (tool, setting, variant); "headline" = stock import (SICdb patche
 ]
 PARITY_FILE = br.ROOT / "results" / "parity" / "parity_matrix.csv"
 PARITY_OUTCOMES = ["pass", "fail", "no_source_data", "skipped", "not_defined"]
-PARITY_LABELS = {"pass": "pass", "fail": "fail", "no_source_data": "no source data",
+PARITY_LABELS = {"pass": "pass", "fail": "fail", "no_source_data": "no data available",
                  "skipped": "skipped", "not_defined": "not defined"}
 SOURCE_LABELS = {"mimic": "MIMIC-III", "miiv": "MIMIC-IV", "eicu": "eICU", "hirid": "HiRID",
                  "aumc": "AmsterdamUMCdb", "sic": "SICdb", "mimic_demo": "MIMIC-III demo",

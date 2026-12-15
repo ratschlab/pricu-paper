@@ -91,8 +91,10 @@ def classify(tc: ET.Element) -> str:
         # The harness checked that pricu is empty as well. A skip without that check
         # ("no data in R") counts as "skipped".
         return "no_source_data"
+    # pricu's dictionary has no entry for the concept in that source. The rest of the
+    # message says what R did instead: an empty grid, or an error for a concept it can't load.
     if re.match(r"extract_ts\(\w+\) not available for ", msg) or re.match(
-        r"'\w+' is not defined for \w+; R's grid has no values for it", msg
+        r"'\w+' is not defined for \w+; R", msg
     ):
         return "not_available"
     return "skipped"
