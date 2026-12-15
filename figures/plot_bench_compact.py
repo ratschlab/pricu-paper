@@ -35,7 +35,7 @@ from figures import style  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 WORKLOADS = ["import", "load_hr", "load_leaf20", "load_sofa", "grid"]
-XLABELS = {"import": "Import", "load_hr": "Load hr", "load_leaf20": "Load 20\nconcepts",
+XLABELS = {"import": "Import", "load_hr": "Load\nHeart Rate", "load_leaf20": "Load 20\nconcepts",
            "load_sofa": "Load SOFA", "grid": "Per-stay\ngrid"}
 MACHINES = [("mac", "Mac workstation", "#bdbdbd"), ("linux", "Linux server", "#6e6e6e")]
 METRICS = [("wall_s", r"Speed-up ($\times$)"), ("peak_rss_bytes", r"Memory ratio ($\times$)")]
