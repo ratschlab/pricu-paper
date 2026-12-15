@@ -11,9 +11,11 @@ Per source a concept is ``items`` (the dictionary lists items for the source), `
 The callbacks decide what a missing input means.
 
 The same run checks tables/datasets.csv against the ``url`` of each dataset configuration:
-the version in the URL must be the version in the table.
+the version in the table must be one of the versions in the URLs (a dataset with several
+supported versions has one configuration file per version in its own directory).
 
     python -m tables.make_coverage --pricu /path/to/pricu     (default: external/pricu)
+    [--commit <sha>]   pricu commit for the provenance when the tree is not a git checkout
 """
 
 from __future__ import annotations
@@ -30,7 +32,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = ROOT / "results" / "coverage"
 DATASETS = ROOT / "tables" / "datasets.csv"
-FULL_SOURCES = ["mimic", "miiv", "eicu", "hirid", "aumc"]
+FULL_SOURCES = ["mimic", "miiv", "eicu", "hirid", "aumc", "sic"]
 DEMO_SOURCES = ["mimic_demo", "miiv_demo", "eicu_demo"]
 DEMO_PARENT = {"mimic_demo": "mimic", "miiv_demo": "miiv", "eicu_demo": "eicu"}
 SOURCES = FULL_SOURCES + DEMO_SOURCES
@@ -173,15 +175,23 @@ def dict_hash(concept_dir: Path) -> str:
     return h.hexdigest()
 
 
-def url_versions(source_dir: Path) -> dict[str, str | None]:
-    """Dataset version from the last path element of each configuration's url (None: no url)."""
-    out: dict[str, str | None] = {}
-    for path in sorted(source_dir.glob("*.json")):
+def url_versions(source_dir: Path) -> dict[str, set[str] | None]:
+    """Dataset versions from the last path element of each configuration's url (None: no url).
+
+    A configuration names its dataset; the version files of a dataset's own directory do not,
+    and belong to the dataset of that directory.
+    """
+    out: dict[str, set[str]] = {}
+    for path in sorted(source_dir.rglob("*.json")):
         cfgs = json.loads(path.read_text())
         for cfg in cfgs if isinstance(cfgs, list) else [cfgs]:
-            url = cfg.get("url")
-            out[cfg["name"]] = url.rstrip("/").rsplit("/", 1)[-1] if url else None
-    return out
+            name = cfg.get("name") or (path.parent.name if path.parent != source_dir else None)
+            if name is None:
+                continue
+            versions = out.setdefault(name, set())
+            if cfg.get("url"):
+                versions.add(cfg["url"].rstrip("/").rsplit("/", 1)[-1])
+    return {name: versions or None for name, versions in out.items()}
 
 
 def check_datasets(source_dir: Path, datasets: Path | None = None) -> list[str]:
@@ -192,10 +202,11 @@ def check_datasets(source_dir: Path, datasets: Path | None = None) -> list[str]:
     configured = url_versions(source_dir)
     problems = [f"{s}: configured but not in {datasets.name}" for s in configured if s not in table]
     problems += [f"{s}: in {datasets.name} but not configured" for s in table if s not in configured]
-    for s, version in configured.items():
-        if s in table and version is not None and version != table[s]["version"]:
-            problems.append(f"{s}: config url says {version}, {datasets.name} says "
-                            f"{table[s]['version']}")
+    for s, versions in configured.items():
+        if s in table and versions is not None and table[s]["version"] not in versions:
+            said = ", ".join(sorted(versions))
+            problems.append(f"{s}: config url{'s say' if len(versions) > 1 else ' says'} {said}, "
+                            f"{datasets.name} says {table[s]['version']}")
     return problems
 
 
@@ -204,6 +215,8 @@ def main() -> None:
     parser.add_argument("--pricu", type=Path, default=ROOT / "external" / "pricu",
                         help="pricu source tree (default: external/pricu)")
     parser.add_argument("--out-dir", type=Path, default=OUT_DIR)
+    parser.add_argument("--commit", default="",
+                        help="pricu commit of the tree, if it is not a git checkout of it")
     args = parser.parse_args()
     config = args.pricu / "src" / "pricu" / "config"
     concepts = load_dict(config / "concept_dict")
@@ -212,7 +225,8 @@ def main() -> None:
               ([r[k] for k in FIELDS] for r in rows))
     summary = summary_rows(rows)
     write_csv(args.out_dir / "coverage_summary.csv", ["section", "key", "count"], summary)
-    prov = {"pricu_version": pricu_version(args.pricu), "pricu_commit": pricu_commit(args.pricu),
+    prov = {"pricu_version": pricu_version(args.pricu),
+            "pricu_commit": args.commit or pricu_commit(args.pricu),
             "concept_dict_sha256": dict_hash(config / "concept_dict"),
             "demo_items_differ": [f"{c} ({d})" for c, d in demo_differences(concepts)]}
     (args.out_dir / "provenance.json").write_text(json.dumps(prov, indent=2) + "\n")

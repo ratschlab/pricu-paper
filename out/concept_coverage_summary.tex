@@ -1,25 +1,29 @@
 \providecommand{\PENDING}[1]{[PENDING: #1]}
 \begin{table*}[!tp]
 \centering\footnotesize
-\caption{pricu concept dictionary: 121 concepts in 11 categories, 27 of them recursive.}
+\caption{pricu concept dictionary: 208 concepts in 15 categories, 38 of them recursive.}
 \label{tab:concept-summary}
 \begin{tabular}{lrr@{\qquad}lrr}
 \toprule
 Category & Concepts & Recursive & Dataset & Items & Derived \\
 \midrule
-Vitals & 6 & 0 & MIMIC-III & 91 & 27 \\
-Respiratory & 12 & 4 & MIMIC-IV & 89 & 27 \\
-Blood gas & 10 & 0 & eICU & 89 & 27 \\
-Chemistry & 21 & 0 & HiRID & 76 & 26 \\
-Hematology & 20 & 0 & AmsterdamUMCdb & 87 & 27 \\
-Neurological & 7 & 2 & MIMIC-III demo & 91 & 27 \\
-Output & 2 & 1 & MIMIC-IV demo & 89 & 27 \\
-Medications & 17 & 3 & eICU demo & 89 & 27 \\
-Microbiology & 1 & 0 &  &  &  \\
-Demographics & 6 & 1 &  &  &  \\
-Outcome & 19 & 16 &  &  &  \\
+Vitals & 15 & 0 & MIMIC-III & 163 & 38 \\
+Respiratory & 21 & 6 & MIMIC-IV & 160 & 38 \\
+Blood gas & 10 & 0 & eICU & 158 & 38 \\
+Chemistry & 25 & 0 & HiRID & 136 & 37 \\
+Hematology & 20 & 0 & AmsterdamUMCdb & 150 & 38 \\
+Neurological & 7 & 2 & SICdb & 125 & 33 \\
+Output & 7 & 2 & MIMIC-III demo & 163 & 38 \\
+Medications & 17 & 3 & MIMIC-IV demo & 160 & 38 \\
+Microbiology & 1 & 0 & eICU demo & 158 & 38 \\
+Demographics & 8 & 1 &  &  &  \\
+Outcome & 23 & 18 &  &  &  \\
+Other & 6 & 0 &  &  &  \\
+Codes & 2 & 0 &  &  &  \\
+Treatment continuous & 12 & 0 &  &  &  \\
+Treatment indicator & 34 & 6 &  &  &  \\
 \midrule
-Total & 121 & 27 & & & \\
+Total & 208 & 38 & & & \\
 \bottomrule
 \end{tabular}
 \par\smallskip\parbox{\linewidth}{\scriptsize Items: concepts with items for the dataset. Derived: recursive concepts with at least one input mapped there.}
