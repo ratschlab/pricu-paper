@@ -411,7 +411,7 @@ def test_parity_csv_plot_and_table(junit, tmp_path):
     assert (tmp_path / "p.pdf").stat().st_size > 1000
     t = make_tables.parity_table(out)
     assert t.index("HiRID") < t.index("MIMIC-III demo")
-    assert "fail" in t and "no source data" in t
+    assert "fail" in t and "no data available" in t
 
 
 def test_machine_notes():
