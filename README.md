@@ -37,7 +37,7 @@ For the comparison and the benchmark, also create the R environment and install 
 conda env create -f env/r-environment.yml
 ```
 
-Both also use the test harness and benchmark code of a pricu checkout at the release tag. The example paths use
+Both also use the test harness and benchmark code of a pricu checkout at tag `v0.1.0`. The example paths use
 `external/pricu`.
 
 ## Data

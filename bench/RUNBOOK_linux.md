@@ -28,7 +28,7 @@ Put these in `~/pricu-bench.env` and `source` it in every shell:
 export WORK=$HOME/pricu-benchmark               # code: pricu-paper and the pricu tree
 export PAPER=$WORK/pricu-paper
 export PRICU_TREE=$WORK/pricu                   # pricu 0.1.0
-export PRICU_TAG=pricu-0.1.0-release-tag        # replace with the tag of the pricu 0.1.0 release
+export PRICU_TAG=v0.1.0                          # tag of the pricu 0.1.0 release
 export RENV=$HOME/miniconda3/envs/pricu-cran063 # R environment
 export RAW=/path/to/raw                         # holds mimic/ miiv/ eicu/ hirid/ aumc/ sic/ with the raw files
 export DATA=/path/to/bench-data                 # $DATA/pricu/<source>, $DATA/ricu/<source>
