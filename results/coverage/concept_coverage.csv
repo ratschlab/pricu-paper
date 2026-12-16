@@ -131,7 +131,7 @@ insurance,demographics,insurance,"factor, static",,government | medicaid | medic
 sex,demographics,patient sex,"factor, static",,Female | Male,0,,37116947,SNOMED,734000001,Biological sex (property),exact,items,items,items,items,items,items,items,items,items
 weight,demographics,patient weight,"numeric, static",kg,,0,,4099154,SNOMED,27113001,Body weight,exact,items,items,items,items,items,items,items,items,items
 death,outcome,in hospital mortality,logical,,,0,,4306655,SNOMED,419620001,Death,broader,items,items,items,items,items,,items,items,items
-death_hosp,outcome,ICU mortality,logical,,,0,,,,,,,items,items,items,,,,items,items,items
+death_hosp,outcome,Hospital mortality,logical,,,0,,,,,,,items,items,items,,,,items,items,items
 death_icu,outcome,ICU mortality,logical,,,0,,,,,,,items,items,items,items,items,items,items,items,items
 dopa60,outcome,dopamine administration for min 1h,derived,,,1,dopa_rate dopa_dur,1337860,RxNorm,3628,dopamine,related,derived,derived,derived,,derived,derived,derived,derived,derived
 epi60,outcome,epinephrine administration for min 1h,derived,,,1,epi_rate epi_dur,1343916,RxNorm,3992,epinephrine,related,derived,derived,derived,derived,derived,derived,derived,derived,derived

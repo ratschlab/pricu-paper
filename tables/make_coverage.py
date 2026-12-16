@@ -191,16 +191,23 @@ def url_versions(source_dir: Path) -> dict[str, set[str] | None]:
 def check_datasets(source_dir: Path, datasets: Path | None = None) -> list[str]:
     """Problems between the dataset table and the configurations ([] when they agree)."""
     datasets = datasets or DATASETS
+    table: dict[str, list[str]] = {}  # source -> listed versions, one row each
     with open(datasets, newline="") as f:
-        table = {r["source"]: r for r in csv.DictReader(f)}
+        for r in csv.DictReader(f):
+            table.setdefault(r["source"], []).append(r["version"])
     configured = url_versions(source_dir)
     problems = [f"{s}: configured but not in {datasets.name}" for s in configured if s not in table]
     problems += [f"{s}: in {datasets.name} but not configured" for s in table if s not in configured]
     for s, versions in configured.items():
-        if s in table and versions is not None and table[s]["version"] not in versions:
-            said = ", ".join(sorted(versions))
-            problems.append(f"{s}: config url{'s say' if len(versions) > 1 else ' says'} {said}, "
-                            f"{datasets.name} says {table[s]['version']}")
+        if s not in table or versions is None:
+            continue
+        said = ", ".join(sorted(versions))
+        for v in table[s]:
+            if v not in versions:
+                problems.append(f"{s}: config url{'s say' if len(versions) > 1 else ' says'} "
+                                f"{said}, {datasets.name} says {v}")
+        problems += [f"{s}: version {v} configured but not in {datasets.name}"
+                     for v in sorted(versions - set(table[s]))]
     return problems
 
 

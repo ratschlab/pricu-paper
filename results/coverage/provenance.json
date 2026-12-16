@@ -1,6 +1,6 @@
 {
   "pricu_version": "0.1.0",
-  "pricu_commit": "ccac893c50739328dfba16a8c25c5fa18d097974",
-  "concept_dict_sha256": "4b245e380ea353ab9ca7656068a803eda47c36fd5f757deb30d29679cb51fcdf",
+  "pricu_commit": "b11e45e377c2d74b664a73bcedf939413417d7b4",
+  "concept_dict_sha256": "7dd4d4862d7de4d78bce0da2158ade3d2a3cc355ff7890db618abfeab888459c",
   "demo_items_differ": []
 }
