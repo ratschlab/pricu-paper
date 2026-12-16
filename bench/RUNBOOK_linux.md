@@ -29,12 +29,12 @@ export WORK=$HOME/pricu-benchmark               # code: pricu-paper
 export PAPER=$WORK/pricu-paper
 export PRICU_TREE=$PAPER/external/pricu        # pricu v0.1.0 source, fetched below
 export RENV=$HOME/miniconda3/envs/pricu-cran063 # R environment
-export RAW=/path/to/raw                         # holds mimic/ miiv/ eicu/ hirid/ aumc/ sic/ with the raw files
-export DATA=/path/to/bench-data                 # $DATA/pricu/<source>, $DATA/ricu/<source>
+export RAW=/path/to/raw                         # raw files in <source>/v<version>/, e.g. miiv/v2_2/
+export DATA=/path/to/bench-data                 # $DATA/pricu/<source>/v<version>/, $DATA/ricu/<source>/
 export SCRATCH=/path/to/bench-scratch           # benchmark scratch: import jobs, logs, locks
 export PY=$PAPER/.venv/bin/python
 export BENCH_ID=your-machine-name               # machine label, directory under results/bench/
-export RUN=final                                # run name
+export BENCH_RUN=final                          # run name, a directory under results/bench/<id>/
 unset POLARS_MAX_THREADS                        # the benchmark sets it per job
 ```
 
@@ -109,7 +109,7 @@ make check PYTHON=$PY
 | `aumc` | AmsterdamUMCdb | 1.0.2 |
 | `sic` | SICdb | 1.0.6 |
 
-The benchmark uses these versions (`source_versions` in `config/bench.json`). Keep each source in its version folder `$RAW/<source>/v<version>/`, for example `$RAW/miiv/v2_2/`, with the distributed layout inside. MIMIC-IV uses `hosp/` and `icu/`, HiRID uses `observation_tables/` and `pharma_records/`, and SICdb uses flat `.csv.gz` files. Symlinked directories work. The benchmark leaves `$RAW` untouched.
+The benchmark uses these versions (`source_versions` in `config/bench.json`). Keep each source in its version folder `$RAW/<source>/v<version>/`, for example `$RAW/miiv/v2_2/`, with the distributed layout inside. MIMIC-IV uses `hosp/` and `icu/`, HiRID uses `observation_tables/` and `pharma_records/`, and SICdb uses flat `.csv.gz` files. To use a symlink, link the version folder itself. Page-cache warming skips linked folders inside it. The benchmark leaves `$RAW` untouched.
 
 Download PhysioNet sources into their version folders with `pricu download <source>@<version> --data-dir $RAW`, for example `miiv@2.2`. Set `PHYSIONET_USER` and `PHYSIONET_PASSWORD` in the environment only. Request AmsterdamUMCdb from its provider and place it in `$RAW/aumc/v1_0_2/` by hand.
 
@@ -212,7 +212,7 @@ A dry run checks the config, the paths file and the raw directories:
 
 ```bash
 cd $PAPER
-$PY bench/run_bench.py --id $BENCH_ID --run-name $RUN --dry-run | tail -3
+$PY bench/run_bench.py --id $BENCH_ID --run-name $BENCH_RUN --dry-run | tail -3
 # expect every job to be still to run, written to .../results/bench/<id>/<run>
 ```
 
@@ -229,20 +229,20 @@ numactl --cpunodebind=0 --preferred=0 \
 
 Check stderr for `ok` on each job and exit status 0.
 
-Run `mimic`, `eicu`, `miiv`, `hirid`, `aumc` and `sic` in that order, one source at a time under the same `$RUN`.
+Run `mimic`, `eicu`, `miiv`, `hirid`, `aumc` and `sic` in that order, one source at a time under the same `$BENCH_RUN`.
 
 ```bash
 source ~/pricu-bench.env && cd $PAPER
 numactl --cpunodebind=0 --preferred=0 \
-  $PY bench/run_bench.py --id $BENCH_ID --run-name $RUN --sources mimic 2>&1 | tee -a $SCRATCH/bench_$RUN.log
+  $PY bench/run_bench.py --id $BENCH_ID --run-name $BENCH_RUN --sources mimic 2>&1 | tee -a $SCRATCH/bench_$BENCH_RUN.log
 echo "benchmark exit ${PIPESTATUS[0]}"
 ```
 
-Job stderr goes to `$SCRATCH/logs/$BENCH_ID/$RUN/`. Each job updates `results/bench/$BENCH_ID/$RUN/<tool>_<source>.json`.
+Job stderr goes to `$SCRATCH/logs/$BENCH_ID/$BENCH_RUN/`. Each job updates `results/bench/$BENCH_ID/$BENCH_RUN/<tool>_<source>.json`.
 
 **Repeats.** To share work across identical machines, use `--max-repeats 1` and a separate run name on each machine. The figures and tables pool the runs. The published Linux results use `final-r1` to `-r3` of `epycmilan-62v-1t`.
 
-**Adding a source later.** Use `--sources <source>` with the same `$BENCH_ID`, `$RUN` and `--max-repeats`. Match the binding recorded under `settings`. Each result file records the pricu version and the hashes of the benchmark code.
+**Adding a source later.** Use `--sources <source>` with the same `$BENCH_ID`, `$BENCH_RUN` and `--max-repeats`. Match the binding recorded under `settings`. Each result file records the pricu version and the hashes of the benchmark code.
 
 ### Resume and exit status
 
@@ -268,6 +268,8 @@ Fix the cause of `error`, then resume with `--retry-errors`.
 
 Run the ricu comparison after the benchmark, one source at a time. See "How the numbers are made" in the main README.
 
+The harness reads one version folder per source and stops if `$RAW/<source>/` holds two. Keep other versions, such as MIMIC-IV 3.1, under a separate raw folder.
+
 ```bash
 cd $PAPER
 make comparison SET=full SOURCES=mimic PYTHON=$PY COMPARISON_ARGS=--dry-run   # checks R 4.3.3 + ricu 0.6.3, counts the tests
@@ -280,10 +282,10 @@ Find JUnit XML and logs in `$SCRATCH/comparison/runs/full/` and the harness cach
 
 ```bash
 cd $PAPER
-$PY bench/run_bench.py --id $BENCH_ID --run-name $RUN --dry-run | tail -1   # expect "0 of ... to run"
-ls results/bench/$BENCH_ID/$RUN/              # {pricu,ricu}_{mimic,miiv,eicu,hirid,aumc,sic}.json
+$PY bench/run_bench.py --id $BENCH_ID --run-name $BENCH_RUN --dry-run | tail -1   # expect "0 of ... to run"
+ls results/bench/$BENCH_ID/$BENCH_RUN/        # {pricu,ricu}_{mimic,miiv,eicu,hirid,aumc,sic}.json
 make check PYTHON=$PY                         # includes the scan of every file under results/
-$PY -m tables.make_tables --run results/bench/$BENCH_ID/$RUN --out-dir $SCRATCH/report
+$PY -m tables.make_tables --run results/bench/$BENCH_ID/$BENCH_RUN --out-dir $SCRATCH/report
 ```
 
 Use `--out-dir` to keep `make_tables` output out of the tracked `out/` directory.

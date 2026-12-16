@@ -3,10 +3,12 @@
 ricu vs pricu: wall time and peak memory per stage on the full datasets.
 
 ```bash
-python bench/run_bench.py --id m3ultra-256g --dry-run             # job list and what is done
-python bench/run_bench.py --id m3ultra-256g --sources mimic       # one source
-python bench/run_bench.py --id m3ultra-256g --run-name 2026-11-26 # resume that run
+.venv/bin/python bench/run_bench.py --id m3ultra-256g --dry-run             # job list and what is done
+.venv/bin/python bench/run_bench.py --id m3ultra-256g --sources mimic       # one source
+.venv/bin/python bench/run_bench.py --id m3ultra-256g --run-name 2026-11-26 # resume that run
 ```
+
+The runner imports pricu, so use the Python environment of `env/requirements.txt`.
 
 For Linux setup, see [RUNBOOK_linux.md](RUNBOOK_linux.md).
 
