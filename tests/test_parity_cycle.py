@@ -1,8 +1,7 @@
-"""make_parity and parity_provenance on a synthetic full-cycle directory (no data).
+"""Test make_parity and parity_provenance on a synthetic validation cycle.
 
-Two lanes of the same dataset in two versions (``miiv`` and ``miiv31``) name the same test ids.
-Concept ``hr`` stands for a ricu concept, ``newc`` for an added one, ``sofa`` for a ricu
-concept that the extension lanes test as well.
+The ``miiv`` and ``miiv31`` lanes share test ids. ``hr`` and ``sofa`` represent ricu concepts.
+``newc`` is added, and extension lanes also cover ``sofa``.
 """
 
 import csv
@@ -34,7 +33,7 @@ def junit(cases):
 
 
 def report(source, lines):
-    """The harness's console report block for *lines*: (status, concept, r_rows, py_rows)."""
+    """Build a harness report from *lines* of (status, concept, r_rows, py_rows)."""
     n_pass = sum(s == "PASS" for s, *_ in lines)
     out = ["=" * 70, f"Extensive comparison report: {source}", "=" * 70,
            f"  Compared: {len(lines)}  |  Passed: {n_pass}  |  Failed: {len(lines) - n_pass}",
@@ -89,7 +88,7 @@ def test_cycle_matrices(cycle, tmp_path, monkeypatch):
     monkeypatch.setattr("sys.argv", ["p", str(d), "--added", str(added), "--out", str(out)])
     make_parity.main()
     main = rows_of(out)
-    # Both versions, each its own rows; the added concept stays out of the ricu matrix.
+    # Keep distinct source versions and restrict this matrix to ricu concepts.
     assert {s for _, s in main} == {"miiv", "miiv@3.1"}
     assert {c for c, _ in main} == {"hr", "sofa", "map"}
     assert main[("hr", "miiv@3.1")]["outcome"] == "pass"

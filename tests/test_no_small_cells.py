@@ -1,4 +1,4 @@
-"""Re-check the aggregate files and scan every file under results/ for local paths (independent of safe_hist)."""
+"""Check aggregate files independently of safe_hist and scan results/ for local paths."""
 
 import csv
 import json
@@ -38,10 +38,7 @@ def test_known_file_and_header(path):
 
 @pytest.mark.parametrize("path", AGGREGATE_FILES, ids=ids)
 def test_no_small_counts(path):
-    """Every count column (``n_*``) holds blank, 0, or a multiple of round_to >= min_cell.
-
-    Other columns (bin edges, shares, KDE densities) are not counts.
-    """
+    """Accept blanks, zero and multiples of round_to >= min_cell in ``n_*`` columns."""
     for line, row in enumerate(read(path), start=2):
         for key, value in row.items():
             if not key.startswith("n_") or value == "":
@@ -54,7 +51,7 @@ def test_no_small_counts(path):
 
 @pytest.mark.parametrize("path", HIST_FILES, ids=ids)
 def test_hist_cells_follow_a_partition(path):
-    """Cells are one predeclared partition, and shares come from the published counts."""
+    """Check cell edges against configured partitions and shares against counts."""
     rows = read(path)
     for concept, ccfg in CFG["concepts"].items():
         cells = [r for r in rows if r["concept"] == concept]

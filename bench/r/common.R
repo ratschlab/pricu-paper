@@ -1,26 +1,18 @@
-# Shared code of bench_import.R, bench_load.R and bench_grid.R.
-#
-# Each stage script is one measured process. Arguments (in the order the
-# harness source-override wrappers expect: they check <source> and write a
-# small provenance file under <out_dir>):
+# bench_import.R, bench_load.R and bench_grid.R load common.R from
+# $PRICU_PAPER_BENCH_R_DIR set by run_bench.py, or from beside the stage script.
+# Harness wrappers check <source> and write provenance under <out_dir>.
 #
 #   <raw_dir> <source> <out_dir> <interval_h> <ricu_dir> <workloads.json> <workload> <threads>
 #
-#   raw_dir   directory holding <source>/ with the raw files (not read here)
-#   ricu_dir  RICU_DATA_PATH. <ricu_dir>/<source> holds the fst import, or the
-#             raw links for bench_import.R
-#   threads   data.table, fst and readr threads
+#   raw_dir   parent of <source>/ for the harness wrapper
+#   ricu_dir  RICU_DATA_PATH. <ricu_dir>/<source> holds the fst import or raw links for bench_import.R
+#   threads   data.table, fst and readr thread caps
 #
-# The script prints one JSON line: row and column counts, inner timings
-# (import_pkg_s, attach_s, work_s), the thread settings in effect before and
-# after the work, and the active harness patches. Warnings and messages are
-# counted and muffled. On error the line holds only the condition class and
-# the name of the function that raised it, never the message, which can echo
-# data values.
-#
-# Everything is inside functions with a bench_ prefix: under a wrapper this
-# file runs in the wrapper's global environment, whose variables (PATCHES,
-# output_dir, target_args, ...) must stay untouched.
+# The JSON report includes counts, import_pkg_s, attach_s, work_s, thread caps
+# before and after work, and active harness patches. Warnings and messages are counted and
+# suppressed. Errors report the condition class and function name, never the message, which can
+# echo data values.
+# Keep functions under bench_ to leave the wrapper's PATCHES, output_dir and target_args intact.
 
 bench_now <- function() proc.time()[["elapsed"]]
 
@@ -73,8 +65,7 @@ bench_emit <- function(x) {
   cat(jsonlite::toJSON(x, auto_unbox = TRUE, digits = NA, null = "null"), "\n", sep = "")
 }
 
-# work(args) runs the stage on the loaded package and returns a list with at
-# least attach_s and work_s (and rows/cols for load and grid).
+# work(args) returns attach_s and work_s, plus rows/cols for load and grid.
 bench_run <- function(work) {
   a <- bench_args()
   out <- list(workload = a$workload)
@@ -82,7 +73,7 @@ bench_run <- function(work) {
   warn_cls <- character(0)
   res <- tryCatch(withCallingHandlers({
     t_pkg <- bench_now()
-    # No auto-attach at package load. The stage attaches its one source.
+    # Defer source attachment to the stage.
     Sys.setenv(RICU_DATA_PATH = a$ricu_dir, RICU_SRC_LOAD = "")
     suppressPackageStartupMessages({
       library(data.table)

@@ -1,20 +1,17 @@
 """Provenance record of the comparison behind the parity matrix -> results/parity/provenance.json.
 
-Generated part: one record per lane (JUnit file) of the parity set and of any further lane
-files given with --extra: lane, suite, run tag, sources, whether the parity matrix reads it,
-start time, duration and test counts by outcome (make_parity's classes). Per tag: the lanes,
-totals and time span. Also the sha256 of parity_matrix.csv and parity_tests.csv. The tag of a
-file in the parity set is taken from the file it links to. Only suite attributes, test names
-and outcomes are read, never messages or captured output. No host names or paths are written.
+Record lane, suite, tag, sources, matrix membership, timing and make_parity outcomes for the
+matrix's JUnit files and any files passed with --extra. Resolve symlinks for tags. Read suite
+attributes, test names and outcomes only, never messages or captured output. Write no host
+names or paths. Report timing and totals by tag and the sha256 of
+parity_matrix.csv and parity_tests.csv.
 
-Curated part (``run``): tags, pricu commits, the ricu and R versions and notes. It comes from
---run <json>, or is kept from the existing record.
+``run`` holds curated tags, pricu commits, ricu and R versions, and notes. Use --run <json>
+to replace it. Omit the flag to keep the existing description.
 
-Without --tag the directory is a full validation cycle (make_parity's cycle layout, the tag is
-the directory name). Every lane of the patched and extension variants is recorded (stock lanes,
-unchanged ricu, are not part of the results), with the matrix it enters, the hashes of the
-matrices of the extension lanes, the list of added concepts (--added: file name, hash, count)
-and the criterion lines of the cycle's gate.txt.
+Omit --tag for a release validation cycle as in make_parity. The directory name supplies the
+tag. Record patched and extension lanes, and copy criteria and the verdict from gate.txt.
+With --added, also record the concept file name, hash and count and the extension output hashes.
 
     python -m figures.parity_provenance <junit-set-dir> --tag final106 \\
         [--extra <lane>_<suite>_patched_<tag>.xml ...] [--run run.json]
@@ -45,7 +42,7 @@ def sha256(path: Path) -> str:
 
 def lane_record(path: Path, in_matrix: bool, cycle: str | None = None,
                 in_added: bool | None = None) -> dict:
-    """One lane file. *cycle*: the name of a full cycle, whose files carry no tag."""
+    """Record a lane's JUnit file. Use *cycle* as the tag for a validation run."""
     name = path.resolve().name
     m = (CYCLE_LANE_FILE if cycle else LANE_FILE).fullmatch(name)
     if not m:
@@ -121,7 +118,7 @@ def build(junit_dir: Path, tag: str, extra: list[Path], run: dict,
 
 
 def gate_lines(cycle_dir: Path) -> list[str]:
-    """The criterion lines and the verdict of the cycle's gate (no counts of the run)."""
+    """Return the cycle's gate criteria and verdict."""
     path = cycle_dir / "gate.txt"
     if not path.exists():
         raise SystemExit(f"{cycle_dir.name}: no gate.txt")
@@ -163,8 +160,8 @@ def build_cycle(cycle_dir: Path, run: dict, matrix: Path = make_parity.OUT,
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("junit_dir", type=Path, help="the JUnit set the parity matrix was built from")
-    parser.add_argument("--tag", help="tag of that set, as for make parity; without it the "
-                        "directory is a full validation cycle")
+    parser.add_argument("--tag", help="tag of that set, as for make parity. Without it the "
+                        "directory is a full validation run (cycle)")
     parser.add_argument("--extra", type=Path, nargs="*", default=[],
                         help="further lane files of the same runs (e.g. lanes the matrix does not read)")
     parser.add_argument("--run", type=Path, help="curated run description (JSON); default: kept")

@@ -1,16 +1,15 @@
 """Supplement tables (LaTeX) from results/ (reads result files only, never data).
 
-    out/bench_time.tex      wall time per source x workload x setting, ricu vs pricu
-    out/bench_memory.tex    peak memory, same layout
-    out/bench_machine.tex   the full machine and software record of the run
-    out/bench_summary.csv   every cell in long form (for the numbers in the text)
-    out/parity_summary.tex  parity outcomes per source, from results/parity/parity_matrix.csv
+    out/bench_time.tex      ricu vs pricu wall time by source, workload and setting
+    out/bench_memory.tex    peak memory in the same layout
+    out/bench_machine.tex   machine and software record
+    out/bench_summary.csv   benchmark cells in long form
+    out/parity_summary.tex  parity outcomes by source from results/parity/parity_matrix.csv
     out/concept_coverage*.tex, datasets.tex, residuals.tex
-                            concepts, datasets and residuals (tables/supplement.py)
+                           supplement outputs from tables/supplement.py
 
-Cells: mean +- SD over the repeats (with several run directories: over the first
-repeat of each run, see bench_results.load_run). n is marked where it differs from the
-rest of the table. A job that hit a limit is printed as "> value", and ratios are then bounds.
+Each cell shows mean ± SD over the repeats selected by bench_results.load_run. Mark n when it
+differs from the table default. Values shown as "> value" and their ratios are bounds.
 
     python -m tables.make_tables [--run results/bench/<id>/<run> ...] [--suffix _linux]
     python -m tables.supplement           (only the concept, dataset and residual tables)
@@ -27,7 +26,7 @@ from figures import bench_results as br
 from figures.plot_bench import fmt_gb, fmt_time
 from tables import supplement
 
-COLUMNS = [  # (tool, setting, variant); "headline" = stock import (SICdb patched), patched load/grid (stock load/grid not shown)
+COLUMNS = [  # (tool, setting, variant), using br.headline_variant for "headline"
     ("ricu", "default", "headline"),
     ("pricu", "default", "headline"),
     ("ratio", "default", None),
@@ -76,7 +75,7 @@ def num(x: float, d: int | None = None) -> str:
 
 
 def fmt_value(cell: br.Cell, metric: str, common_n: int) -> str:
-    """'45.8 $\pm$ 1.2 s', '$>$ 12 h' or 'error', with n and flags where needed."""
+    """Format a cell's mean and SD, lower bound or error. Add n and flags when needed."""
     v = cell.value(metric)
     if v is None:
         return "error"
@@ -234,8 +233,7 @@ def machine_rows(run: br.Run) -> list[tuple[str, str]]:
         ("Kernel / architecture",
          f"{', '.join(run.distinct(_kernel_version))} / {os_.get('arch')}"),
     ]
-    # One storage row: data, raw files and scratch normally sit on the same disk, so identical
-    # descriptions are shown once and only distinct ones are joined.
+    # Combine distinct descriptions of data, raw and scratch storage.
     stated = br.machine_notes(m.get("id")).get("storage")
     descs: list[str] = []
     for st in (m.get("storage") or {}).values():
@@ -308,11 +306,10 @@ def machine_table(run: br.Run) -> str:
 
 
 def machine_pair_table(left: br.Run, right: br.Run, right_suffix: str = "_linux") -> str:
-    """Both machine tables side by side in one float, each with its own caption and label.
+    """Put both machine tables side by side in one float with wrapping value columns.
 
-    Same rows and captions as `machine_table`. The value column wraps, so each half fits in half the
-    text width. The labels match the separate tables (tab:bench-machine and, with the suffix,
-    tab:bench-linux-machine), so a manuscript includes either this file or the two separate ones.
+    Use the rows and captions of `machine_table` and the labels tab:bench-machine and,
+    with the default suffix, tab:bench-linux-machine.
     """
     def half(run: br.Run, label: str) -> list[str]:
         return [

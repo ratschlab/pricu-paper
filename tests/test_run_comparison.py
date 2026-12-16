@@ -1,5 +1,7 @@
-"""figures/run_comparison.py without R or data: paths, checks, lane names, scrubbing, and one
-end-to-end run of a stand-in pricu tree whose "comparison suite" only checks its environment."""
+"""Test paths, checks, lane names and scrubbing in figures/run_comparison.py.
+
+The end-to-end fixture uses a stand-in pricu tree to check the lane environment.
+"""
 
 import csv
 import json
@@ -240,7 +242,7 @@ def test_lane_result_problem():
 
 # --- end to end, with a stand-in pricu tree -------------------------------------------------
 
-# The stand-in suite fails a test if the lane's environment is not what the real harness needs.
+# The stand-in suite checks the harness environment for each lane.
 FAKE_CHECKS = """\
     import os
     from pathlib import Path
@@ -284,7 +286,7 @@ FAKE_GRID = FAKE_CHECKS + """
     def test_clipped_grid_matches_r(source, concept):
         check_env(source)
 """
-# The harness's console report of the concept tests (the input of make_parity's load_rows).
+# Synthetic harness report for make_parity's load_rows.
 FAKE_CONFTEST = """\
     import re
 
@@ -322,7 +324,7 @@ FAKE_RICU_CONFIG = """\
 @pytest.fixture
 def stand_in(tmp_path, monkeypatch):
     tree = fake_tree(tmp_path / "tree")
-    # The tree's own pytest options must not reach the lanes (no coverage plugin here).
+    # Check that lane startup clears the tree's pytest options.
     write(tree / "pytest.ini", """\
         [pytest]
         addopts = --cov=pricu

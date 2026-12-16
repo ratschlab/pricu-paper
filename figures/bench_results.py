@@ -1,9 +1,7 @@
-"""Read one benchmark run (results/bench/<id>/<run>/*.json) into cells for plots and tables.
+"""Read results/bench/<id>/<run>/*.json into cells for plots and tables.
 
-A cell is one source x tool x workload x setting x variant. Its runs are the repeats.
-Several run directories of one machine (complete runs on identical machines) are
-combined into one set of cells from the first repeat of each run, one value per
-run (see load_run). Reads result files only, never data.
+A cell groups repeats by source, tool, workload, setting and variant. See load_run
+for combining run directories from identical machines.
 """
 
 from __future__ import annotations
@@ -40,23 +38,24 @@ def bench_config() -> dict[str, Any]:
 
 
 def machine_notes(machine_id: str | None) -> dict[str, str]:
-    """Stated facts for a machine (config/machine_notes.json): its storage type, its setting."""
+    """Read machine overrides from config/machine_notes.json."""
     p = ROOT / "config" / "machine_notes.json"
     notes = json.loads(p.read_text()) if p.exists() else {}
     return notes.get(machine_id or "", {})
 
 
 def caption_title(machine: dict, text: str) -> str:
-    """*text* led by the machine's setting, e.g. "Mac workstation: wall time per stage" (unchanged without one)."""
+    """Prefix *text* with the machine's setting if present."""
     setting = machine_notes(machine.get("id")).get("setting")
     return f"{setting}: {text[0].lower()}{text[1:]}" if setting else text
 
 
 def headline_variant(tool: str, workload: str, source: str | None = None,
                      import_patched: frozenset[str] = frozenset()) -> str | None:
-    """ricu import is stock, except for the sources stock ricu cannot import
-    (config/bench.json ``ricu_import_patched``, e.g. sic), which run patched as in the benchmark.
-    ricu load/grid are reported patched."""
+    """Use patched ricu for load/grid and imports listed under ``ricu_import_patched``.
+
+    Other ricu imports use stock. See config/bench.json for exceptions such as sic.
+    """
     if tool == "pricu":
         return None
     if workload == "import":
@@ -117,12 +116,10 @@ class Cell:
         return rows.pop() if len(rows) == 1 else None
 
     def value(self, metric: str) -> Bound | None:
-        """Mean, sample SD, median and min-max over the ok runs. For a limit cell, a lower bound.
+        """Summarize ok runs with mean, sample SD, median and range.
 
-        A job stopped at its time limit ran at least that long and used at least the
-        peak memory seen until then. A job stopped at the memory limit (summed RSS of
-        the process tree) needed more than the limit and ran at least as long as it
-        did before the kill.
+        For a limit cell, use the largest lower bound from stopped runs. A bound is
+        the limit for the metric that stopped the job, or the value reached for the other metric.
         """
         if self.status == "limit":
             hits = [r for r in self.runs if r["status"] in LIMIT_STATUSES]
@@ -197,8 +194,7 @@ class Run:
 
 
 def find_run(run: Path | list[Path] | None = None, base: Path = BENCH) -> list[Path] | None:
-    """The run directories: *run* (one or several of one machine), else the only one
-    under results/bench/, else None."""
+    """Use *run* or the sole run under results/bench/. Return None when none exist."""
     if run:
         return list(run) if isinstance(run, list) else [run]
     dirs = sorted({p.parent for p in base.glob("*/*/*.json")})
@@ -221,13 +217,9 @@ def _hardware_key(machine: dict) -> tuple:
 
 
 def first_repeats(runs: list[dict], name: str = "") -> list[dict]:
-    """The first measurement of each cell among the run records of one result file.
+    """Keep the lowest ``repeat`` index in each cell, regardless of status.
 
-    "First" is the record with the lowest ``repeat`` index (0 for the first repeat),
-    the field bench/run_bench.py writes for every job. A file holds one tool and
-    source of one run directory, so this is the first repeat of each cell in that run.
-    The record is taken whatever its status. A run that hit a limit stays a lower
-    bound and a failed run stays failed. Neither is replaced by a later repeat.
+    Each result file from bench/run_bench.py holds a single tool and source.
     """
     first: dict[tuple, dict] = {}
     for r in runs:
@@ -247,12 +239,10 @@ def load_run(
     cfg: dict[str, Any] | None = None,
     first_repeat_per_run: bool | None = None,
 ) -> Run:
-    """One run directory, or several runs of the same machine combined into one set of cells.
+    """Combine run directories from the same machine into cells.
 
-    *first_repeat_per_run*: keep only the first repeat (lowest ``repeat`` index, see
-    first_repeats) of each cell in each run directory, so a cell holds one value per
-    run. The default (None) does so when several directories are given, and uses all
-    repeats of a single directory. False uses every repeat of every directory.
+    *first_repeat_per_run* uses first_repeats on each directory. With None, select first
+    repeats only when pooling directories. False keeps all repeats.
     """
     cfg = cfg or bench_config()
     paths = path if isinstance(path, list) else [path]

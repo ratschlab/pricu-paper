@@ -1,8 +1,4 @@
-"""Shared plot style: seaborn whitegrid with one journal palette for all figures.
-
-Adjacent colours stay distinguishable under simulated colour-vision deficiencies
-and have at least 3:1 contrast on white.
-"""
+"""Shared seaborn whitegrid style and journal palette."""
 
 from __future__ import annotations
 
@@ -11,7 +7,7 @@ from pathlib import Path
 import seaborn as sns
 
 def metadata(path: Path) -> dict | None:
-    """savefig metadata: PDFs without a creation date, so that a rerun gives the same file."""
+    """Omit the creation date from PDF savefig metadata for reproducible output."""
     return {"CreationDate": None} if Path(path).suffix.lower() == ".pdf" else None
 
 
@@ -25,12 +21,10 @@ FAMILY_COLOURS = {
     "sic": "#B0413E",  # brick
 }
 
-# Tools are neutral (pricu dark, ricu grey) so they never read as a dataset colour in a
-# figure that also has dataset panels. Marker shapes and the legend carry identity too.
+# Use neutral tool colours alongside dataset colours.
 TOOL_COLOURS = {"pricu": "#262626", "ricu": "#9a9a9a"}
 
-# Parity outcomes (no dataset colours in that figure). Fail and "no data" also carry a
-# glyph or hatch.
+# Parity outcome colours. Fail and "no data" also use a glyph or hatch.
 STATE_COLOURS = {
     "pass": "#3A9E78", "fail": "#B0413E", "no_source_data": "#A4850A",
     "skipped": "#C8741E", "not_defined": "#e6e6e6",
@@ -52,8 +46,7 @@ def line_style(source: str) -> dict:
     return {"color": FAMILY_COLOURS[family], "linewidth": 1.2}
 
 
-# Figure 1 panels B and C: both PDFs are drawn at a width that the manuscript scales by the same factor
-# (about 0.78), so one font size gives the same printed size in both, close to the text of panel A.
+# Use the same manuscript scale for Figure 1 panels B and C to match their printed text size.
 FIGURE1_SCALE_WIDTH_IN = 5.25  # panel B. Panel C is 3.4 in wide
 FIGURE1_RC = {"font.size": 8, "axes.titlesize": 8, "axes.labelsize": 8,
               "xtick.labelsize": 7, "ytick.labelsize": 7, "legend.fontsize": 7}

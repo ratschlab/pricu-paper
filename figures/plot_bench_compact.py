@@ -1,16 +1,14 @@
 """Compact benchmark figure for the main text (reads result files only, never data).
 
-    out/bench_compact.pdf         speedup (ricu wall time / pricu wall time) and memory ratio
-                                  (ricu peak / pricu peak) per workload, one bar per machine
-    out/bench_compact_column.pdf  the same, panels stacked for one figure column (Figure 1C)
+    out/bench_compact.pdf         ricu/pricu wall time and peak memory ratios by workload and machine
+    out/bench_compact_column.pdf  the same panels stacked for Figure 1C
 
-Each bar is the median over the datasets of the per-dataset ratio, drawn from 1
-(no difference) on a log axis. Dots are the datasets, whiskers the quartiles across
-them (all in one faint grey). Each per-dataset value is the mean over the repeats, as in
-the benchmark tables and bench_summary.csv: the three repeats of the Mac run, and on
-Linux the first repeat of each of the three runs (bench_results.load_run). Both tools
-run at 8 threads with one worker (ricu import stock, SICdb import patched, load and
-grid patched, as in the other figures). Above each bar: pricu's median wall time / peak memory over the datasets.
+Ratios use the means in bench_summary.csv. Repeat selection follows bench_results.load_run.
+Both tools use 8 threads and one worker. ricu uses stock import, patched SICdb import and
+patched load and grid.
+
+Bars show median ratios on a log axis from 1. Dots show datasets and whiskers show quartiles.
+The labels give pricu's median time or peak memory across datasets.
 
     python -m figures.plot_bench_compact [--mac <run dir>...] [--linux <run dir>...]
 """
@@ -40,7 +38,7 @@ XLABELS = {"import": "Import", "load_hr": "Load\nHeart Rate", "load_leaf20": "Lo
 MACHINES = [("mac", "Mac workstation", "#bdbdbd"), ("linux", "Linux server", "#6e6e6e")]
 METRICS = [("wall_s", r"Speed-up ($\times$)"), ("peak_rss_bytes", r"Memory ratio ($\times$)")]
 BETTER = {"wall_s": "faster", "peak_rss_bytes": "less memory"}  # pricu, above 1
-DOT = "#202020"  # faint dataset dots (alpha below), one colour for all datasets
+DOT = "#202020"  # Shared dataset dot colour.
 SETTING = "default"  # 8 threads, one worker, both tools
 TICKS = [0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500]
 
@@ -66,7 +64,7 @@ def ratios(run: br.Run, wl: str, metric: str) -> dict:
 
 
 def fmt_value(metric: str, v: float) -> str:
-    """Always one decimal (s, min or h; GB), so the labels read alike."""
+    """Format s, min, h or GB to one decimal place."""
     if metric != "wall_s":
         return f"{v / 1e9:.1f} GB"
     if round(v, 1) < 60:
@@ -109,7 +107,7 @@ def draw(ax, runs: dict[str, br.Run], metric: str, ylabel: str, label_size: floa
     ax.set_yscale("log")
     lo, hi = ax.get_ylim()
     lo = min(lo, 0.7)
-    # the data take the lower 60 % of the panel, the labels the rest
+    # Leave room above the bars for labels.
     ax.set_ylim(lo, lo * (hi / lo) ** (1 / 0.6))
     lo, hi = ax.get_ylim()
     t = [v for v in TICKS if lo <= v <= hi]
@@ -123,7 +121,7 @@ def draw(ax, runs: dict[str, br.Run], metric: str, ylabel: str, label_size: floa
 
 
 def mark_better(ax, metric: str) -> None:
-    """Small upward arrow right of the panel, from the line at 1: the direction in which pricu is better."""
+    """Draw the arrow from parity toward better pricu results."""
     lo, hi = ax.get_ylim()
     top = 1 * (hi / 1) ** 0.55  # a bit more than half way up the log axis above 1
     tr = ax.get_yaxis_transform()  # x in axes units, y in data units
