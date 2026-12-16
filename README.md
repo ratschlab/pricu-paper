@@ -90,7 +90,7 @@ The published benchmark ran on the full databases. On the demo datasets the benc
 
 **Comparison.** `make comparison` runs `tests/comparison/` from the pricu tree against ricu 0.6.3. Each source and suite gets its own pytest process, called a *lane*. `make parity` writes outcomes by concept, source and test to `results/parity/parity_matrix.csv`. `make provenance` records the source run. Logs and JUnit reports stay out of `results/`.
 
-**Released parity matrix.** `make parity JUNIT=<cycle dir> ADDED=<list>` builds the matrix from the full release validation *cycle*. Its grid column covers all time-dependent concepts, and MIMIC-IV 3.1 appears as `miiv@3.1`. The outcomes for concepts added in ICareFM use R definitions added to ricu and go in `parity_matrix_added.csv`.
+**Released parity matrix.** `make parity JUNIT=<cycle dir> ADDED=<list>` builds the matrix from the full release validation *cycle*. Its grid column covers all time-dependent concepts, and MIMIC-IV 3.1 appears as `miiv@3.1`. The outcomes for concepts added in ICareFM use R definitions added to ricu and go in `parity_matrix_added.csv`. The cycle ran on pricu commit `ccac893`, as `results/parity/provenance.json` records. The code it runs differs from v0.1.0 (`b11e45e`) only in the description text of `death_hosp` and the harness checksums that follow from it.
 
 ## Citation
 
