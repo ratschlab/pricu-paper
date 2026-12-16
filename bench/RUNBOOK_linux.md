@@ -217,7 +217,7 @@ A dry run checks the config, the paths file and the raw directories:
 ```bash
 cd $PAPER
 $PY bench/run_bench.py --id $BENCH_ID --run-name $RUN --dry-run | tail -3
-# expect "327 of 327 to run -> .../results/bench/<id>/<run>"   (mimic 66, miiv 66, eicu 63, hirid 66, aumc 66)
+# expect "347 of 347 to run -> .../results/bench/<id>/<run>"   (mimic 70, miiv 70, eicu 67, hirid 70, aumc 70)
 ```
 
 A smoke run runs one `load_hr` job per tool and variant on MIMIC-III and writes to `$SCRATCH/smoke/`. It also
@@ -284,13 +284,13 @@ JUnit XML and logs go to `$SCRATCH/comparison/runs/full/`, the harness cache (bo
 
 ```bash
 cd $PAPER
-$PY bench/run_bench.py --id $BENCH_ID --run-name $RUN --dry-run | tail -1   # "0 of 327 to run"
+$PY bench/run_bench.py --id $BENCH_ID --run-name $RUN --dry-run | tail -1   # "0 of 347 to run"
 ls results/bench/$BENCH_ID/$RUN/              # {pricu,ricu}_{mimic,miiv,eicu,hirid,aumc}.json
 make check PYTHON=$PY                         # includes the scan of every file under results/
 $PY -m tables.make_tables --run results/bench/$BENCH_ID/$RUN --out-dir $SCRATCH/report
 ```
 
-The run holds 327 jobs: pricu 36 per source (33 for eicu), ricu 30 per source. `make_tables` writes to the tracked
+The run holds 347 jobs: pricu 36 per source (33 for eicu), ricu 34 per source. `make_tables` writes to the tracked
 `out/` by default. `--out-dir` keeps the tables of a new run apart.
 
 ## SICdb add-on, 2026-12
