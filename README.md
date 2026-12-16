@@ -28,6 +28,28 @@ The R environment also needs CRAN ricu 0.6.3, which is not on conda-forge. The
 benchmark also use the test harness and benchmark code of a pricu checkout at the release tag. The example paths
 expect it at `external/pricu`.
 
+## Data
+
+This repository contains no data. Where the data come from depends on the dataset.
+
+**Demo datasets.** `make demo` downloads the open demos of MIMIC-III, MIMIC-IV and eICU-CRD from PhysioNet and
+imports them with pricu. No account is needed. They are stored in pricu's data directory. That is
+`PRICU_DATA_PATH` if set, otherwise `~/.local/share/pricu` on Linux or `~/Library/Application Support/pricu` on
+macOS. To use another directory, set `pricu_data` in `config/paths.local.json` (copy
+`config/paths.example.json`). A second run skips what is already there.
+
+**Full databases.** This repository never downloads them. MIMIC-III, MIMIC-IV, eICU-CRD, HiRID and SICdb require
+credentialed access on PhysioNet. AmsterdamUMCdb requires a request to its provider. Once you have access, download
+the raw files (`pricu download <source>`) and import them (`pricu.import_src("<source>")`), as described in the
+[pricu data guide](https://github.com/ratschlab/pricu/blob/main/docs/data.md). pricu keeps each source in
+`<data dir>/<source>/v<version>/`, with the raw files and the imported tables side by side.
+
+**Where each step reads from.** The distribution aggregates read pricu's imports from `pricu_data` in
+`config/paths.local.json`. The benchmark and the comparison read the paths in `config/bench_paths.local.json`.
+Each source has three entries there: `raw` (the raw files), `pricu` (pricu's imports) and `ricu` (ricu's
+imports). The benchmark writes its temporary imports and logs to `scratch`. Both local path files are ignored by
+git, so paths on your machine are never committed.
+
 ## Running it
 
 On the open demo datasets (MIMIC-III, MIMIC-IV and eICU demos, no account needed):
