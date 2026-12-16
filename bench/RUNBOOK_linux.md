@@ -331,8 +331,5 @@ $PY -m tables.make_tables --run results/bench/$BENCH_ID/$RUN --out-dir $SCRATCH/
 
 `make_tables` writes to the tracked `out/` by default. `--out-dir` keeps the tables of a new run apart.
 
-Expected in the result files: every job `ok`, `timeout` or `killed_memory`, and ricu SICdb jobs with the variant
-`patched` only. `timeout` and `killed_memory` are results. `error` is not (see "Resume and exit status").
-
 Commit only the result files of the run, on a branch per machine, so that machines sharing the work do not
 conflict.
