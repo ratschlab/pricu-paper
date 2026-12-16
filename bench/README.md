@@ -85,4 +85,4 @@ pricu loads dynamic concepts for the cohort stays. ricu loads them for all stays
 - For ricu, `deps` records R and package versions and BLAS. `r` also records OpenMP support and default data.table, fst and readr threads. `harness` hashes the patches and wrappers.
 - `summary` uses pricu's `compare.summarize` per variant.
 
-Job stderr goes to `<scratch>/logs/<id>/<run-name>/`. Use `--smoke` for demos. Smoke results go to `<scratch>/smoke/` outside `results/`.
+Job stderr goes to `<scratch>/logs/<id>/<run-name>/`. Use `--smoke` for demos. Smoke results go to `<scratch>/smoke/` outside `results/`. ricu 0.6.3 has no MIMIC-IV demo, so its side of a smoke test runs on `mimic_demo` and `eicu_demo`.
