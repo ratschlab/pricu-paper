@@ -12,12 +12,9 @@ row and column counts and statuses.
 | Resource | Needed |
 |---|---|
 | CPU | at least 8 logical CPUs |
-| RAM | about 135 GB free while the largest job runs |
+| RAM | about 150 GB |
 | Memory cap | 180 GB (`limits.mem_limit_gb` in `config/bench.json`) |
-| Disk, raw files | about 180 GB |
-| Disk, imports | about 110 GB |
-| Disk, scratch | about 150 GB |
-| Disk, software | about 5 GB |
+| Disk space | about 450 GB |
 | Time | several days |
 
 All data, scratch and software directories must be on a local disk, not NFS or tmpfs, because interpreter and
