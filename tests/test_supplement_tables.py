@@ -139,10 +139,11 @@ def test_check_datasets_with_versions(pricu_tree, tmp_path):
             json.dumps({"version": v, "url": url + v}))
     assert mc.url_versions(sources)["miiv"] == {"2.2", "3.1"}
     assert mc.url_versions(sources)["aumc"] is None
-    rows = [("mimic", "1.4"), ("aumc", "1.0.2")]
+    rows = [("mimic", "1.4"), ("aumc", "1.0.2"), ("miiv", "2.2")]
     assert mc.check_datasets(sources, _datasets(tmp_path / "a.csv", rows + [("miiv", "3.1")])) == []
     problems = mc.check_datasets(sources, _datasets(tmp_path / "b.csv", rows + [("miiv", "2.0")]))
-    assert problems == ["miiv: config urls say 2.2, 3.1, b.csv says 2.0"]
+    assert problems == ["miiv: config urls say 2.2, 3.1, b.csv says 2.0",
+                        "miiv: version 3.1 configured but not in b.csv"]
 
 
 def test_coverage_latex(pricu_tree):
