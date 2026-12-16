@@ -1,4 +1,4 @@
-# pricu-paper
+# Reproducing the pricu paper
 
 Benchmark, comparison, figures and tables for the pricu Application Note. The package is in [ratschlab/pricu](https://github.com/ratschlab/pricu).
 
