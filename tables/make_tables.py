@@ -36,6 +36,7 @@ COLUMNS = [  # (tool, setting, variant), using br.headline_variant for "headline
     ("pricu", "pricu_w4", "headline"),
 ]
 PARITY_FILE = br.ROOT / "results" / "parity" / "parity_matrix.csv"
+RELEASE_COMMITS = {"0.1.0": "b11e45e"}  # the tagged release of each benchmarked pricu version
 PARITY_OUTCOMES = ["pass", "fail", "no_source_data", "skipped", "not_defined"]
 PARITY_LABELS = {"pass": "pass", "fail": "fail", "no_source_data": "no data available",
                  "skipped": "skipped", "not_defined": "not defined"}
@@ -249,8 +250,10 @@ def machine_rows(run: br.Run) -> list[tuple[str, str]]:
     if p:
         d = p.get("deps", {})
         versions = run.distinct(lambda r: (r.get("pricu") or {}).get("version"))
+        versions = versions or [str(p["pricu"].get("version"))]
         rows += [
-            ("pricu", ", ".join(versions) or str(p["pricu"].get("version"))),
+            ("pricu", ", ".join(f"{v} ({RELEASE_COMMITS[v]})" if v in RELEASE_COMMITS else v
+                                for v in versions)),
             ("Python / Polars / PyArrow", f"{d.get('python')} / {d.get('polars')} / {d.get('pyarrow')}"),
         ]
         if d.get("polars_runtime"):
