@@ -1,4 +1,4 @@
-"""bench/run_campaign.py without data: job list, resume rule, lane lock, raw mirror."""
+"""bench/run_bench.py without data: job list, resume rule, lane lock, raw mirror."""
 
 import json
 import os
@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from bench import run_campaign as rc
+from bench import run_bench as rc
 
 ROOT = Path(__file__).resolve().parent.parent
 CFG = json.loads((ROOT / "config" / "bench.json").read_text())
@@ -226,5 +226,5 @@ def test_jobs_run_in_utc(tmp_path, monkeypatch):
                      None if tool == "pricu" else "stock", 0)
         job_dir = tmp_path / f"job{i}"
         job_dir.mkdir()
-        _, env, _ = rc.Campaign.command(stub, job, job_dir)
+        _, env, _ = rc.BenchRun.command(stub, job, job_dir)
         assert env["TZ"] == rc.JOB_TZ == "UTC"

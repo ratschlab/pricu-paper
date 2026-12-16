@@ -1,11 +1,11 @@
-"""Synthetic benchmark result files (schema 1 as written by bench/run_campaign.py)."""
+"""Synthetic benchmark result files (schema 1 as written by bench/run_bench.py)."""
 
 from __future__ import annotations
 
 import json
 from pathlib import Path
 
-from bench import run_campaign as rc
+from bench import run_bench as rc
 from figures import bench_results as br
 
 WORKLOADS = {

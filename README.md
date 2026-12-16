@@ -41,7 +41,7 @@ On the full databases (credentialed access): put the paths of the raw files, the
 `config/paths.local.json` and `config/bench_paths.local.json` (see the `*.example.json` files), then
 
 ```bash
-make bench BENCH_ID=your-machine-name    # benchmark campaign. RUN_NAME=<name> resumes, SOURCES=... limits it
+make bench BENCH_ID=your-machine-name    # benchmark run. RUN_NAME=<name> resumes, SOURCES=... limits it
 make aggregates SET=full                 # distribution aggregates (SOURCES=mimic for one source at a time)
 make comparison SET=full SOURCES=mimic   # ricu comparison, repeat for each source
 make parity JUNIT=/path/to/comparison/runs/full TAG=full   # the directory printed as "runs ->"

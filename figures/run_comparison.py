@@ -57,7 +57,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
-from bench.run_campaign import RICU_VERSION, LaneLock, mirror_raw
+from bench.run_bench import RICU_VERSION, LaneLock, mirror_raw
 from figures import make_parity, settings
 from tables.make_coverage import load_dict
 
