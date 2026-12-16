@@ -11,7 +11,7 @@ Benchmark, comparison, figures and tables of the pricu Application Note. The pri
 | `config/` | Benchmark and distribution settings, and example path files (real paths go in git-ignored `*.local.json`) |
 | `bench/` | Benchmark runner and the R stage scripts, see [bench/README.md](bench/README.md) and the [Linux runbook](bench/RUNBOOK_linux.md) |
 | `figures/`, `tables/` | Scripts for the figures and the LaTeX tables, from `results/` and the curated `tables/*.csv` |
-| `results/` | Benchmark timings, binned distribution aggregates, the comparison outcome matrix, concept coverage, test coverage |
+| `results/` | Benchmark timings, binned distribution aggregates, the comparison outcomes, concept coverage, test coverage |
 | `out/` | The figures (PDF) and tables (`.tex`) used in the manuscript |
 | `tests/` | Tests on synthetic data, and a privacy check of every file in `results/` |
 
@@ -26,7 +26,7 @@ conda env create -f env/r-environment.yml       # R side, for the comparison and
 The R environment also needs CRAN ricu 0.6.3, which is not on conda-forge. The
 [runbook](bench/RUNBOOK_linux.md#r-environment-and-ricu-063) shows how to install it. The comparison and the
 benchmark also use the test harness and benchmark code of a pricu checkout at the release tag. The example paths
-assume it at `external/pricu`.
+expect it at `external/pricu`.
 
 ## Running it
 
@@ -37,8 +37,9 @@ make demo                   # download and import the demos, aggregates, figures
 make comparison SET=demo    # pricu's comparison with ricu 0.6.3 on the demos (needs the R environment)
 ```
 
-On the full databases (credentialed access): put the paths of the raw files, the imports and the R environment in
-`config/paths.local.json` and `config/bench_paths.local.json` (see the `*.example.json` files), then
+On the full databases (credentialed access), first put the paths of the raw files, the imports and the R
+environment in `config/paths.local.json` and `config/bench_paths.local.json` (see the `*.example.json` files).
+Then:
 
 ```bash
 make bench BENCH_ID=your-machine-name    # benchmark run. RUN_NAME=<name> resumes, SOURCES=... limits it
@@ -49,20 +50,25 @@ make figures tables                      # figures and tables from results/
 make check                               # tests and the privacy check
 ```
 
-The benchmark runs on the full databases only. The full comparison needs about 70 GB of memory on eICU-CRD, so
-run it one source at a time and not during a benchmark.
+The benchmark runs on the full databases only. The full comparison needs about 70 GB of memory on eICU-CRD.
 
 ## How the numbers are made
 
-- **Benchmark:** same machine and raw files for both tools, each with its own import. Every stage (import, concept
-  loading, per-stay grid) runs in a fresh process. Wall time and peak memory are measured per stage, with three
-  repeats per job. Both tools use 8 threads and 1 thread, and pricu also runs with 4 worker processes. ricu is CRAN
-  0.6.3 with the corrections of pricu's comparison harness. Its import is stock. Stock ricu load and grid run once
-  at 8 threads as a sensitivity check.
-- **Comparison:** `make comparison` runs pricu's own comparison suite against ricu 0.6.3. `make parity` turns the
-  test results into `results/parity/parity_matrix.csv` (one outcome per concept, source and test) and
-  `make provenance` records which run it came from. Logs and test reports stay out of `results/`.
-  The release results come from a full validation cycle (`make parity JUNIT=<cycle dir> ADDED=<list>`): the
-  matrix holds the 121 concepts of ricu (per-stay column from the lane over all time-dependent concepts), with
-  MIMIC-IV 3.1 as its own source `miiv@3.1`. The added concepts from the ICareFM work, compared with their R definitions added to ricu,
-  are in `parity_matrix_added.csv`.
+**Benchmark.** Both tools run on the same machine and the same raw files, each with its own import. Every stage
+(import, concept loading, per-stay grid) runs in a fresh process, and wall time and peak memory are measured per
+stage. Each job is repeated three times. Both tools run with 8 threads and with 1 thread. pricu also runs with 4
+worker processes. ricu is CRAN 0.6.3 with the corrections of pricu's comparison harness ("patched"
+ricu). Its import is stock. Stock ricu load and grid run once at 8 threads as a sensitivity check.
+Details are in [bench/README.md](bench/README.md).
+
+**Comparison.** `make comparison` runs pricu's comparison test suite (`tests/comparison/` in the pricu tree)
+against ricu 0.6.3. It runs one pytest process per source and suite. The code and the Makefile call such a
+process a *lane*. `make parity` turns the JUnit test reports into `results/parity/parity_matrix.csv`, with one
+outcome per concept, source and test. `make provenance` records which run the matrix came from. Logs and test
+reports stay out of `results/`.
+
+The released matrix comes from pricu's full release validation run, called a *cycle* in the code. It is built
+with `make parity JUNIT=<cycle dir> ADDED=<list>`. The matrix holds the 121 concepts of ricu. Its per-stay column
+comes from the grid test over all time-dependent concepts. MIMIC-IV 3.1 is a source of its own, `miiv@3.1`. The
+concepts added in the ICareFM work are compared with R definitions added to ricu. Their outcomes are in
+`parity_matrix_added.csv`.
