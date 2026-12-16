@@ -78,10 +78,10 @@ CONDA=$HOME/miniconda3/bin/conda            # or Miniforge, mamba works the same
 $CONDA env create -f $PAPER/env/r-environment.yml -p $RENV
 
 mkdir -p $SCRATCH && cd $(mktemp -d -p $SCRATCH)
-curl -fsSLO https://cran.r-project.org/src/contrib/Archive/ricu/ricu_0.6.3.tar.gz \
-  || curl -fsSLO https://cran.r-project.org/src/contrib/ricu_0.6.3.tar.gz
-echo "c2fb9a467f05c1c0bb39a1edcea2c02d399a837b7a750d720136bcb115b2ca23  ricu_0.6.3.tar.gz" | sha256sum -c -
-$RENV/bin/R CMD INSTALL ricu_0.6.3.tar.gz
+curl -fsSLO https://cran.r-project.org/src/contrib/ricu_0.6.3.tar.gz \
+  || curl -fsSLO https://cran.r-project.org/src/contrib/Archive/ricu/ricu_0.6.3.tar.gz
+echo "c2fb9a467f05c1c0bb39a1edcea2c02d399a837b7a750d720136bcb115b2ca23  ricu_0.6.3.tar.gz" | sha256sum -c - \
+  && $RENV/bin/R CMD INSTALL ricu_0.6.3.tar.gz
 ```
 
 ### Verify
