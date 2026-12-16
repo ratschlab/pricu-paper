@@ -10,7 +10,7 @@ python bench/run_bench.py --id m3ultra-256g --run-name 2026-11-26 # resume that 
 
 For Linux setup, see [RUNBOOK_linux.md](RUNBOOK_linux.md).
 
-The runner uses psutil for the memory cap and checks for ricu 0.6.3. Settings are in `config/bench.json`. Copy `config/bench_paths.example.json` to `config/bench_paths.local.json`. Set `raw`, `pricu` and `ricu` to the parents of `<source>/` for the raw files, Parquet imports and fst imports.
+The runner uses psutil for the memory cap and checks for ricu 0.6.3. Settings are in `config/bench.json`. Copy `config/bench_paths.example.json` to `config/bench_paths.local.json`. Set `raw`, `pricu` and `ricu` to the parents of `<source>/` for the raw files, Parquet imports and fst imports. Raw files and Parquet imports sit in pricu's version folders `<source>/v<version>/`. The benchmarked versions are `source_versions` in `config/bench.json`: pricu gets `<source>@<version>`, and ricu imports a flat copy of the version folder.
 
 ## Code from pricu
 
@@ -85,4 +85,4 @@ pricu loads dynamic concepts for the cohort stays. ricu loads them for all stays
 - For ricu, `deps` records R and package versions and BLAS. `r` also records OpenMP support and default data.table, fst and readr threads. `harness` hashes the patches and wrappers.
 - `summary` uses pricu's `compare.summarize` per variant.
 
-Job stderr goes to `<scratch>/logs/<id>/<run-name>/`. Use `--smoke` for demos. Smoke results go to `<scratch>/smoke/` outside `results/`.
+Job stderr goes to `<scratch>/logs/<id>/<run-name>/`. Use `--smoke` for demos. Smoke results go to `<scratch>/smoke/` outside `results/`. ricu 0.6.3 has no MIMIC-IV demo, so its side of a smoke test runs on `mimic_demo` and `eicu_demo`.

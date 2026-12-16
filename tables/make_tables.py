@@ -248,10 +248,9 @@ def machine_rows(run: br.Run) -> list[tuple[str, str]]:
     p = run.result("pricu")
     if p:
         d = p.get("deps", {})
-        commits = run.distinct(lambda r: (r.get("pricu") or {}).get("commit"))
+        versions = run.distinct(lambda r: (r.get("pricu") or {}).get("version"))
         rows += [
-            ("pricu", f"{p['pricu'].get('version')}" + (f" ({', '.join(c[:12] for c in commits)})"
-                                                        if commits else "")),
+            ("pricu", ", ".join(versions) or str(p["pricu"].get("version"))),
             ("Python / Polars / PyArrow", f"{d.get('python')} / {d.get('polars')} / {d.get('pyarrow')}"),
         ]
         if d.get("polars_runtime"):

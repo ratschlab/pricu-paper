@@ -129,7 +129,7 @@ def test_kernel_update_is_the_same_machine(tmp_path):
     run = br.load_run([r1, r2])
     rows = dict(make_tables.machine_rows(run))
     assert rows["Kernel / architecture"].startswith("6.8.0 / ")
-    assert rows["pricu"].endswith("(aaaaaaaaaaaa, bbbbbbbbbbbb)")
+    assert rows["pricu"] == "0.1.0"  # the version only, whatever builds the runs recorded
 
 
 def test_first_repeat_is_the_lowest_repeat_index(tmp_path):
