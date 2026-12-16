@@ -3,18 +3,18 @@
 ricu vs pricu: wall time and peak memory per stage on the full datasets.
 
 ```bash
-python bench/run_campaign.py --id m3ultra-256g --dry-run             # job list and what is done
-python bench/run_campaign.py --id m3ultra-256g --sources mimic       # one source
-python bench/run_campaign.py --id m3ultra-256g --run-name 2026-11-26 # resume that run
+python bench/run_bench.py --id m3ultra-256g --dry-run             # job list and what is done
+python bench/run_bench.py --id m3ultra-256g --sources mimic       # one source
+python bench/run_bench.py --id m3ultra-256g --run-name 2026-11-26 # resume that run
 ```
 
 Setup on a new Linux machine: [RUNBOOK_linux.md](RUNBOOK_linux.md).
 
 The runner needs psutil (for the memory cap). Paths are in
-`config/bench_paths.local.json` (copy `config/bench_paths.example.json`). The campaign
+`config/bench_paths.local.json` (copy `config/bench_paths.example.json`). The benchmark
 definition is `config/bench.json`. In the paths file, `raw`, `pricu` and `ricu` of a source
 are parent directories that hold `<source>/` (raw files, pricu Parquet import, ricu fst
-import). The campaign checks that the R environment has ricu 0.6.3.
+import). The benchmark checks that the R environment has ricu 0.6.3.
 
 ## Code from pricu
 
@@ -94,7 +94,7 @@ the run, outside the measurement, from Parquet footers (pricu) and fst metadata 
   them, writing a small provenance file).
 - ricu is loaded with `RICU_SRC_LOAD=""`, so it attaches only the benchmarked source (inside
   `attach_s`), as pricu does.
-- Every job, and the campaign itself, runs with `TZ=UTC`: ricu builds the MIMIC-IV
+- Every job, and the benchmark itself, runs with `TZ=UTC`: ricu builds the MIMIC-IV
   patient-level time origin in the local time zone, so R must not depend on the machine's
   setting. The result files record it as `settings.tz`.
 - Each invocation reads the inputs once before the first job that uses them (warm page
@@ -114,10 +114,10 @@ the run, outside the measurement, from Parquet footers (pricu) and fst metadata 
   The earlier record moves to `retried_runs`. `error` is final unless `--retry-errors`, which
   reruns errors of earlier sessions.
 - Free disk is checked before each job: 30 GB, before an import 60 GB, 130 GB for aumc. A job
-  without enough space is skipped and the campaign exits with status 3. Rerun the same
+  without enough space is skipped and the benchmark exits with status 3. Rerun the same
   `--run-name` later.
 - Jobs already in the result files are skipped, so rerunning the same `--run-name` resumes.
-  The campaign refuses to add to a run whose pricu, R package, harness or benchmark code
+  The benchmark refuses to add to a run whose pricu, R package, harness or benchmark code
   versions, limits or page-cache policy differ. Only one invocation can write a run at a
   time (a lock file under `<scratch>/locks/`).
 - With `lane_lock` set, each job takes that lock directory (`mkdir`, retried every 20 s) and

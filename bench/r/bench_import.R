@@ -1,11 +1,11 @@
 #!/usr/bin/env Rscript
 # Stage "import": ricu::import_src of all tables of <source> from the raw files linked
-# into <ricu_dir>/<source> (run_campaign.py prepares that directory and counts the fst
+# into <ricu_dir>/<source> (run_bench.py prepares that directory and counts the fst
 # files afterwards, outside this process). Always stock ricu. See common.R for the arguments.
 #
 #   Rscript bench_import.R <raw_dir> <source> <out_dir> 1 <ricu_dir> <workloads.json> import <threads>
 
-# Finds common.R next to this file: $PRICU_PAPER_BENCH_R_DIR (set by run_campaign.py), else the
+# Finds common.R next to this file: $PRICU_PAPER_BENCH_R_DIR (set by run_bench.py), else the
 # path of this file (sourced by a harness wrapper, or run by Rscript).
 local({
   d <- Sys.getenv("PRICU_PAPER_BENCH_R_DIR")

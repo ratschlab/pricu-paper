@@ -1,8 +1,8 @@
-"""Run the ricu-vs-pricu benchmark campaign, one job at a time.
+"""Run the ricu-vs-pricu benchmark, one job at a time.
 
-    python bench/run_campaign.py --id m3ultra-256g --dry-run
-    python bench/run_campaign.py --id m3ultra-256g --sources mimic
-    python bench/run_campaign.py --id m3ultra-256g --run-name 2026-11-26     # resume that run
+    python bench/run_bench.py --id m3ultra-256g --dry-run
+    python bench/run_bench.py --id m3ultra-256g --sources mimic
+    python bench/run_bench.py --id m3ultra-256g --run-name 2026-11-26     # resume that run
 
 A job is one measured process: source x tool x workload x setting x variant x
 repeat. The job list comes from config/bench.json, the paths from
@@ -51,7 +51,7 @@ TOOLS = ("pricu", "ricu")
 STAGE_ORDER = {"import": 0, "load": 1, "grid": 2}
 VARIANT_ORDER = {None: 0, "patched": 0, "stock": 1}
 FINAL = {"ok", "error", "timeout", "killed_memory"}
-JOB_TZ = "UTC"  # time zone of every measured process (see Campaign.command)
+JOB_TZ = "UTC"  # time zone of every measured process (see BenchRun.command)
 RICU_VERSION = "0.6.3"
 
 
@@ -109,7 +109,7 @@ def plan_jobs(
     only_variants: Iterable[str] | None = None,
     max_repeats: int | None = None,
 ) -> list[Job]:
-    """All jobs of the campaign for *sources*, in the order they run.
+    """All jobs of the benchmark for *sources*, in the order they run.
 
     Order: source, stage (import, load, grid), workload, setting, repeat, then
     tool and variant. The tools alternate, and which goes first flips with each
@@ -350,10 +350,10 @@ def free_gb(path: Path) -> float:
     return shutil.disk_usage(path).free / 1e9
 
 
-# --- campaign ----------------------------------------------------------------
+# --- benchmark run -------------------------------------------------------------
 
 
-class Campaign:
+class BenchRun:
     def __init__(self, args: argparse.Namespace) -> None:
         self.args = args
         self.cfg: dict[str, Any] = json.loads(args.config.read_text())
@@ -395,7 +395,7 @@ class Campaign:
         try:
             fcntl.flock(self._run_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
-            raise SystemExit(f"another campaign is writing {self.out_dir}") from None
+            raise SystemExit(f"another benchmark run is writing {self.out_dir}") from None
 
     def load_existing(self, jobs: list[Job]) -> None:
         for tool, src in sorted({(j.tool, j.source) for j in jobs}):
@@ -819,7 +819,7 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     ap.add_argument("--no-warm", action="store_true", help="do not pre-read input files")
     ap.add_argument("--retry-errors", action="store_true", help="run jobs with status error again")
     ap.add_argument("--no-lock", action="store_true", help="ignore lane_lock in the paths file")
-    ap.add_argument("--lock-label", default="pricu-paper-campaign")
+    ap.add_argument("--lock-label", default="pricu-paper-bench")
     ap.add_argument(
         "--smoke",
         action="store_true",
@@ -834,19 +834,19 @@ def main(argv: list[str] | None = None) -> int:
     demos = [s for s in args.sources or [] if s.endswith("_demo")]
     if demos and not args.smoke:
         raise SystemExit(f"demo sources only with --smoke (no demo numbers in results/): {demos}")
-    # The whole campaign runs in UTC, so R calls outside the measured jobs (probes,
+    # The whole benchmark runs in UTC, so R calls outside the measured jobs (probes,
     # import counts) see the same time zone as the jobs.
     os.environ["TZ"] = JOB_TZ
     if hasattr(time, "tzset"):
         time.tzset()
-    camp = Campaign(args)
-    sources = args.sources or camp.cfg["sources"]
-    missing = [s for s in sources if s not in camp.paths["sources"]]
+    bench_run = BenchRun(args)
+    sources = args.sources or bench_run.cfg["sources"]
+    missing = [s for s in sources if s not in bench_run.paths["sources"]]
     if missing:
         raise SystemExit(f"no paths for {missing} in {args.paths}")
     jobs = plan_jobs(
-        camp.cfg,
-        camp.workloads,
+        bench_run.cfg,
+        bench_run.workloads,
         sources,
         tools=args.tools,
         only_workloads=args.workloads,
@@ -859,21 +859,21 @@ def main(argv: list[str] | None = None) -> int:
             j.source
             for j in jobs
             if j.stage == "import"
-            and not (Path(camp.paths["sources"][j.source]["raw"]) / j.source).is_dir()
+            and not (Path(bench_run.paths["sources"][j.source]["raw"]) / j.source).is_dir()
         }
     )
     if no_raw:
         raise SystemExit(f"no <raw>/<source> directory for {no_raw} (raw is the parent)")
     if not args.dry_run:
-        camp.lock_run_dir()
-    camp.load_existing(jobs)
-    runs = [r for res in camp.results.values() for r in res["runs"] + res["retried_runs"]]
-    camp.done = finished(runs, camp.cfg["max_attempts_killed"], args.retry_errors)
+        bench_run.lock_run_dir()
+    bench_run.load_existing(jobs)
+    runs = [r for res in bench_run.results.values() for r in res["runs"] + res["retried_runs"]]
+    bench_run.done = finished(runs, bench_run.cfg["max_attempts_killed"], args.retry_errors)
     if args.dry_run:
         for j in jobs:
-            print(("done " if j.key in camp.done else "todo ") + j.id)
+            print(("done " if j.key in bench_run.done else "todo ") + j.id)
         print(
-            f"{sum(j.key not in camp.done for j in jobs)} of {len(jobs)} to run -> {camp.out_dir}"
+            f"{sum(j.key not in bench_run.done for j in jobs)} of {len(jobs)} to run -> {bench_run.out_dir}"
         )
         return 0
 
@@ -882,7 +882,7 @@ def main(argv: list[str] | None = None) -> int:
 
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGHUP, stop)
-    return camp.run(jobs)
+    return bench_run.run(jobs)
 
 
 if __name__ == "__main__":

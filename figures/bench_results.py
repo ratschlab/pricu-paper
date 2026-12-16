@@ -1,9 +1,9 @@
 """Read one benchmark run (results/bench/<id>/<run>/*.json) into cells for plots and tables.
 
 A cell is one source x tool x workload x setting x variant. Its runs are the repeats.
-Several run directories of one machine (complete campaigns on identical machines) are
-combined into one set of cells from the first repeat of each campaign, one value per
-campaign (see load_run). Reads result files only, never data.
+Several run directories of one machine (complete runs on identical machines) are
+combined into one set of cells from the first repeat of each run, one value per
+run (see load_run). Reads result files only, never data.
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from bench import run_campaign as rc
+from bench import run_bench as rc
 
 ROOT = Path(__file__).resolve().parent.parent
 BENCH = ROOT / "results" / "bench"
@@ -55,7 +55,7 @@ def caption_title(machine: dict, text: str) -> str:
 def headline_variant(tool: str, workload: str, source: str | None = None,
                      import_patched: frozenset[str] = frozenset()) -> str | None:
     """ricu import is stock, except for the sources stock ricu cannot import
-    (config/bench.json ``ricu_import_patched``, e.g. sic), which run patched as in the campaign.
+    (config/bench.json ``ricu_import_patched``, e.g. sic), which run patched as in the benchmark.
     ricu load/grid are reported patched."""
     if tool == "pricu":
         return None
@@ -164,7 +164,7 @@ class Run:
     cells: dict[tuple, Cell]
     machine: dict
     sources: list[str]  # with results, in config order
-    planned_cells: set[tuple]  # cells the campaign (config/bench.json) runs
+    planned_cells: set[tuple]  # cells the benchmark (config/bench.json) runs
     first_repeat_per_run: bool = False  # cells hold only the first repeat of each run directory
     n_measured: int = 0  # run records in the result files, before any selection
     import_patched: frozenset[str] = frozenset()  # sources whose ricu import runs patched
@@ -175,7 +175,7 @@ class Run:
         return self.cells.get((source, tool, workload, setting, variant))
 
     def planned(self, source, tool, workload, setting, variant="headline") -> bool:
-        """Whether the campaign (config/bench.json) runs this cell."""
+        """Whether the benchmark (config/bench.json) runs this cell."""
         if variant == "headline":
             variant = headline_variant(tool, workload, source, self.import_patched)
         return (source, tool, workload, setting, variant) in self.planned_cells
@@ -224,7 +224,7 @@ def first_repeats(runs: list[dict], name: str = "") -> list[dict]:
     """The first measurement of each cell among the run records of one result file.
 
     "First" is the record with the lowest ``repeat`` index (0 for the first repeat),
-    the field bench/run_campaign.py writes for every job. A file holds one tool and
+    the field bench/run_bench.py writes for every job. A file holds one tool and
     source of one run directory, so this is the first repeat of each cell in that run.
     The record is taken whatever its status. A run that hit a limit stays a lower
     bound and a failed run stays failed. Neither is replaced by a later repeat.
