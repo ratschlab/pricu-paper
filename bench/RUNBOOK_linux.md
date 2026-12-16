@@ -217,7 +217,7 @@ A dry run checks the config, the paths file and the raw directories:
 ```bash
 cd $PAPER
 $PY bench/run_bench.py --id $BENCH_ID --run-name $RUN --dry-run | tail -3
-# expect "347 of 347 to run -> .../results/bench/<id>/<run>"   (mimic 70, miiv 70, eicu 67, hirid 70, aumc 70)
+# expect every job to be still to run, written to .../results/bench/<id>/<run>
 ```
 
 A smoke run runs one `load_hr` job per tool and variant on MIMIC-III and writes to `$SCRATCH/smoke/`. It also
@@ -284,14 +284,13 @@ JUnit XML and logs go to `$SCRATCH/comparison/runs/full/`, the harness cache (bo
 
 ```bash
 cd $PAPER
-$PY bench/run_bench.py --id $BENCH_ID --run-name $RUN --dry-run | tail -1   # "0 of 347 to run"
+$PY bench/run_bench.py --id $BENCH_ID --run-name $RUN --dry-run | tail -1   # expect "0 of ... to run"
 ls results/bench/$BENCH_ID/$RUN/              # {pricu,ricu}_{mimic,miiv,eicu,hirid,aumc}.json
 make check PYTHON=$PY                         # includes the scan of every file under results/
 $PY -m tables.make_tables --run results/bench/$BENCH_ID/$RUN --out-dir $SCRATCH/report
 ```
 
-The run holds 347 jobs: pricu 36 per source (33 for eicu), ricu 34 per source. `make_tables` writes to the tracked
-`out/` by default. `--out-dir` keeps the tables of a new run apart.
+`make_tables` writes to the tracked `out/` by default. `--out-dir` keeps the tables of a new run apart.
 
 ## SICdb add-on, 2026-12
 
@@ -313,8 +312,6 @@ What is different for SICdb:
 
 - Stock CRAN ricu 0.6.3 cannot import SICdb, so every ricu SICdb job runs patched, the import too. There is no
   stock-ricu row. [bench/README.md](README.md#jobs) gives the reason and lists the patches.
-- With `--max-repeats 1` the benchmark has 22 jobs for SICdb: pricu 12 (import 2, load 7, grid 3) and ricu 10
-  (import 2, load 6, grid 2).
 - Per VM the work is the SICdb imports (pricu, ricu) once, then the benchmark for `sic`. The three VMs are
   independent and can run at the same time.
 
@@ -436,7 +433,7 @@ settle it before the run. In the commands below, `$BIND` stands for the binding,
 ```bash
 cd $PAPER
 $PY bench/run_bench.py --id $BENCH_ID --run-name $RUN --sources sic --max-repeats 1 --dry-run | tail -2
-# expect "22 of 22 to run -> .../results/bench/epycmilan-62v-1t/prerelease-full-r$N"
+# expect every job to be still to run, written to .../results/bench/epycmilan-62v-1t/prerelease-full-r$N
 $BIND $PY bench/run_bench.py --id $BENCH_ID --run-name smoke --smoke --sources sic \
    --workloads import load_hr --settings default --max-repeats 1
 # expect four lines "sic ... ok" (pricu import, ricu patched import, pricu load_hr, ricu patched load_hr), exit 0
@@ -453,7 +450,7 @@ and do not drop caches. Use `--max-repeats` only as shown, and do not rerun the 
 cd $PAPER
 git status --short            # exactly: ?? results/bench/epycmilan-62v-1t/prerelease-full-rN/pricu_sic.json and ricu_sic.json
 ls results/bench/$BENCH_ID/$RUN/              # the ten earlier files plus pricu_sic.json and ricu_sic.json
-$PY bench/run_bench.py --id $BENCH_ID --run-name $RUN --sources sic --max-repeats 1 --dry-run | tail -1   # "0 of 22 to run"
+$PY bench/run_bench.py --id $BENCH_ID --run-name $RUN --sources sic --max-repeats 1 --dry-run | tail -1   # expect "0 of ... to run"
 $PY - results/bench/$BENCH_ID/$RUN <<'EOF'
 import collections, json, pathlib, sys
 for f in sorted(pathlib.Path(sys.argv[1]).glob("*_sic.json")):
