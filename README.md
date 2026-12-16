@@ -1,6 +1,20 @@
 # Reproducing the pricu paper
 
-Benchmark, comparison, figures and tables for the pricu Application Note. The package is in [ratschlab/pricu](https://github.com/ratschlab/pricu).
+Benchmark, comparison, figures and tables for the pricu paper. The package is in [ratschlab/pricu](https://github.com/ratschlab/pricu).
+
+## Quick start
+
+The figures and tables of the paper are rebuilt from the committed `results/`. This needs no data.
+
+```bash
+uv venv .venv --python 3.11
+uv pip install --python .venv/bin/python -r env/requirements.txt pricu==0.1.0
+make figures tables   # rebuilds out/ from results/
+make check            # tests
+```
+
+The rebuilt files in `out/` are identical to the committed ones. To run the benchmark or the comparison
+yourself, see Setup, Data and Running it below.
 
 ## Contents
 
@@ -16,14 +30,15 @@ Benchmark, comparison, figures and tables for the pricu Application Note. The pa
 
 ## Setup
 
+For the comparison and the benchmark, also create the R environment and install CRAN ricu 0.6.3 in it, as in the
+[runbook](bench/RUNBOOK_linux.md#r-environment-and-ricu-063):
+
 ```bash
-uv venv .venv --python 3.11
-uv pip install --python .venv/bin/python -r env/requirements.txt pricu==0.1.0   # or -e /path/to/pricu
-conda env create -f env/r-environment.yml       # R side, for the comparison and the benchmark
+conda env create -f env/r-environment.yml
 ```
 
-Install CRAN ricu 0.6.3 in the R environment using the [runbook](bench/RUNBOOK_linux.md#r-environment-and-ricu-063).
-The benchmark and comparison use the benchmark code and test harness from a pricu checkout at the release tag. The example paths use `external/pricu`.
+Both also use the test harness and benchmark code of a pricu checkout at the release tag. The example paths use
+`external/pricu`.
 
 ## Data
 
@@ -76,3 +91,17 @@ The published benchmark ran on the full databases. On the demo datasets the benc
 **Comparison.** `make comparison` runs `tests/comparison/` from the pricu tree against ricu 0.6.3. Each source and suite gets its own pytest process, called a *lane*. `make parity` writes outcomes by concept, source and test to `results/parity/parity_matrix.csv`. `make provenance` records the source run. Logs and JUnit reports stay out of `results/`.
 
 **Released parity matrix.** `make parity JUNIT=<cycle dir> ADDED=<list>` builds the matrix from the full release validation *cycle*. Its grid column covers all time-dependent concepts, and MIMIC-IV 3.1 appears as `miiv@3.1`. The outcomes for concepts added in ICareFM use R definitions added to ricu and go in `parity_matrix_added.csv`.
+
+## Citation
+
+If you use these materials, please cite the paper:
+
+> Manuel Burger and Gunnar Rätsch. pricu: a Python interface to harmonized intensive care data. Manuscript in
+> preparation.
+
+Archived versions: these materials at https://doi.org/10.5281/zenodo.24970556, the pricu software at
+https://doi.org/10.5281/zenodo.24970393.
+
+## License
+
+GPL-3.0, see [LICENSE](LICENSE).
