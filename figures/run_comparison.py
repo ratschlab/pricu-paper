@@ -136,8 +136,8 @@ def check_tree(tree: Path, suites: list[str], sources: list[str]) -> None:
     missing = [p for p in need if not p.exists()]
     if missing:
         raise SystemExit(
-            f"no pricu tree with the comparison suite at {tree} (missing {missing[0]}). Clone pricu "
-            "at the release tag (v0.1.0) to external/pricu, pass PRICU=<tree>, or set ricu_r_scripts in "
+            f"no pricu tree with the comparison suite at {tree} (missing {missing[0]}). Run "
+            "make external/pricu to fetch pricu v0.1.0, pass PRICU=<tree>, or set ricu_r_scripts in "
             "config/bench_paths.local.json"
         )
 

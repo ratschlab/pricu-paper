@@ -8,7 +8,7 @@ The figures and tables of the paper are rebuilt from the committed `results/`. T
 
 ```bash
 uv venv .venv --python 3.11
-uv pip install --python .venv/bin/python -r env/requirements.txt pricu==0.1.0
+uv pip install --python .venv/bin/python -r env/requirements.txt
 make figures tables   # rebuilds out/ from results/
 make check            # tests
 ```
@@ -37,8 +37,8 @@ For the comparison and the benchmark, also create the R environment and install 
 conda env create -f env/r-environment.yml
 ```
 
-Both also use the test harness and benchmark code of a pricu checkout at tag `v0.1.0`. The example paths use
-`external/pricu`.
+Both also need pricu's test harness and benchmark code, which the PyPI package does not ship. `make comparison`
+and `make bench` fetch them from the v0.1.0 release into `external/pricu`.
 
 ## Data
 

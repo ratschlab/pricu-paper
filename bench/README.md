@@ -17,7 +17,7 @@ The runner uses psutil for the memory cap and checks for ricu 0.6.3. Settings ar
 - `pricu_benchmarks` points to `benchmarks/`, which supplies `measure.py`, `machine.py`, `stages.py` and `workloads.json`.
 - `ricu_r_scripts` points to the harness patches in `tests/comparison/r_scripts/`.
 
-The example paths use `external/pricu`.
+`make bench` fetches pricu v0.1.0 into `external/pricu`, where the example paths point.
 
 ## Jobs
 

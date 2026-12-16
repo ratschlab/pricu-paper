@@ -42,7 +42,10 @@ export POLARS_MAX_THREADS ?= 8
 aggregates:
 	$(PYTHON) -m figures.make_aggregates $(if $(SOURCES),--sources $(SOURCES),--set $(SET))
 
-comparison:
+external/pricu:
+	$(PYTHON) env/fetch_pricu.py $@
+
+comparison: $(if $(PRICU),,external/pricu)
 	$(PYTHON) -m figures.run_comparison $(if $(SOURCES),--sources $(SOURCES),--set $(SET)) \
 		$(if $(PRICU),--pricu $(PRICU)) $(if $(RUN_NAME),--run-name '$(RUN_NAME)') \
 		$(if $(SUITES),--suites $(SUITES)) $(if $(filter 1,$(PARITY)),--parity) $(COMPARISON_ARGS)
@@ -63,7 +66,7 @@ figures:
 	$(PYTHON) -m figures.plot_parity
 	$(PYTHON) -m figures.plot_parity --csv results/parity/parity_matrix_added.csv --name parity_matrix_added
 
-coverage:
+coverage: $(if $(PRICU),,external/pricu)
 	$(PYTHON) -m tables.make_coverage $(if $(PRICU),--pricu $(PRICU)) $(if $(PRICU_COMMIT),--commit $(PRICU_COMMIT))
 
 tables:
@@ -82,7 +85,7 @@ demo:
 	$(MAKE) aggregates SET=demo SOURCES=
 	$(MAKE) figures tables check
 
-bench:
+bench: external/pricu
 	@test -n "$(BENCH_ID)" || { echo "make bench: set BENCH_ID=<machine label>, e.g. BENCH_ID=m3ultra-256g"; exit 1; }
 	env -u POLARS_MAX_THREADS $(PYTHON) bench/run_bench.py --id $(BENCH_ID) $(if $(RUN_NAME),--run-name '$(RUN_NAME)') \
 		$(if $(SOURCES),--sources $(SOURCES)) $(BENCH_ARGS)
