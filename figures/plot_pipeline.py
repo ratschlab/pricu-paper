@@ -2,8 +2,7 @@
 
     out/pipeline.pdf
 
-A schematic without data or numbers. Counts go in the caption, so the panel does not change
-with a validation run. Function names are pricu's public API.
+The schematic uses pricu's public API names. Counts go in the caption.
 
     python -m figures.plot_pipeline [--out-dir out] [--fmt pdf]
 """
@@ -26,7 +25,7 @@ ROOT = Path(__file__).resolve().parent.parent
 BOX_FILL, BOX_EDGE = "#f5f5f5", style.RULE
 MONO = "DejaVu Sans Mono"
 
-# (x, width) of the stage columns in axes units (0..100). Boxes share y and height.
+# Stage column positions and widths in axes units. Boxes share y and height.
 STAGES = [
     ("raw", 0.0, 17.0),
     ("parquet", 25.0, 13.0),
@@ -72,7 +71,7 @@ def draw(ax) -> None:
         _box(ax, x, w)
     (_, x_raw, w_raw), (_, x_pq, w_pq), (_, x_src, w_src), (_, x_cc, w_cc), (_, x_out, w_out) = STAGES
 
-    # Raw data: one coloured chip per dataset family, demos named with their parent.
+    # Group demos with their dataset families.
     _title(ax, x_raw, w_raw, "Raw data")
     rows = [("mimic", "MIMIC-III (+ demo)"), ("miiv", "MIMIC-IV (+ demo)"),
             ("eicu", "eICU (+ demo)"), ("hirid", "HiRID"), ("aumc", "AmsterdamUMCdb")]
@@ -112,7 +111,7 @@ def draw(ax) -> None:
     _arrow(ax, x_src + w_src, x_cc, "")
     _arrow(ax, x_cc + w_cc, x_out, "")
 
-    # Validation band under the concept stages: the same dictionary, checked against ricu.
+    # Place the ricu validation band below the concept stages.
     band_x0, band_x1 = x_src, x_out + w_out
     ax.add_patch(FancyBboxPatch((band_x0, 3.0), band_x1 - band_x0, 12.5,
                                 boxstyle="round,pad=0,rounding_size=1.6",

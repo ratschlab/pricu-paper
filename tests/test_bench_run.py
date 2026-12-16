@@ -1,4 +1,4 @@
-"""bench/run_bench.py without data: job list, resume rule, lane lock, raw mirror."""
+"""Test planning, resuming, the lane lock and raw links in bench/run_bench.py."""
 
 import json
 import os
@@ -24,14 +24,14 @@ def test_plan_counts_per_source():
     by = {}
     for j in jobs:
         by.setdefault((j.tool, j.variant), []).append(j)
-    # pricu: import 2 settings x 3; 4 load/grid workloads x 2 settings x 3; w4 on 2 workloads x 3
+    # pricu imports, load/grid and the w4 workloads.
     assert len(by[("pricu", None)]) == 6 + 24 + 6
-    # ricu import: stock, at both thread settings
+    # Imports use stock ricu at both thread settings.
     assert {(j.workload, j.threads) for j in by[("ricu", "stock")] if j.stage == "import"} == {
         ("import", 8),
         ("import", 1),
     }
-    # ricu patched: 4 workloads x 2 settings x 3 repeats; stock: 4 workloads at 8 threads, once
+    # Patched ricu load/grid and stock sensitivity jobs.
     assert len(by[("ricu", "patched")]) == 24
     stock = [j for j in by[("ricu", "stock")] if j.stage != "import"]
     assert (
@@ -42,7 +42,7 @@ def test_plan_counts_per_source():
 
 
 def test_plan_sic_ricu_is_patched_only():
-    """SICdb: stock ricu cannot import it, so import and load/grid run patched, with no stock row."""
+    """All ricu stages for SICdb use the patched variant."""
     jobs = rc.plan_jobs(CFG, WORKLOADS, ["sic"], max_repeats=1)
     ricu = [j for j in jobs if j.tool == "ricu"]
     assert {j.variant for j in ricu} == {"patched"}
@@ -210,8 +210,7 @@ def test_check_run():
 
 
 def test_jobs_run_in_utc(tmp_path, monkeypatch):
-    # ricu's MIMIC-IV patient origin depends on the local time zone: every measured
-    # process gets TZ=UTC, whatever the caller has, for both tools.
+    # Both tools get TZ=UTC regardless of the caller's time zone.
     from types import SimpleNamespace
 
     monkeypatch.setenv("TZ", "Europe/Zurich")

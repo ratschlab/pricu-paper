@@ -1,4 +1,4 @@
-"""Benchmark and parity figures and tables on synthetic result files (no data)."""
+"""Test benchmark and parity figures and tables with synthetic results."""
 
 import csv
 import json
@@ -40,7 +40,7 @@ def test_cells_and_statuses(run):
     assert timeout.value("wall_s").median == 43200 and timeout.value("wall_s").lower_bound
     assert timeout.value("peak_rss_bytes").lower_bound  # memory seen until the kill
 
-    mem = run.cell("eicu", "ricu", "grid", "default")  # 1 of 3 runs killed: still a limit cell
+    mem = run.cell("eicu", "ricu", "grid", "default")  # A memory kill makes this a limit cell.
     assert mem.status == "limit" and mem.n_limit == 1
     assert mem.value("peak_rss_bytes").median == 180e9
 
@@ -96,7 +96,7 @@ def test_combines_runs_of_one_machine(tmp_path):
     assert max(c.n for c in one.cells.values()) == 3
     r2 = make_run(tmp_path / "m" / "r2", ["mimic"])
     res = json.loads((r2 / "pricu_mimic.json").read_text())
-    res["machine"]["hardware"]["ram_bytes"] += 8192  # identical VMs differ by a few KB
+    res["machine"]["hardware"]["ram_bytes"] += 8192  # Allow small RAM differences between matching VMs.
     (r2 / "pricu_mimic.json").write_text(json.dumps(res))
     both = br.load_run([tmp_path / "m" / "r1", r2])  # several directories: first repeat of each
     assert both.first_repeat_per_run
@@ -137,13 +137,13 @@ def test_first_repeat_is_the_lowest_repeat_index(tmp_path):
     for d in ("r1", "r2", "r3"):
         root = make_run(tmp_path / "m" / d, ["mimic"])
         res = json.loads((root / "pricu_mimic.json").read_text())
-        res["runs"].reverse()  # the record order does not matter, the repeat index does
+        res["runs"].reverse()  # Select by repeat index regardless of record order.
         (root / "pricu_mimic.json").write_text(json.dumps(res))
         runs.append(root)
     run = br.load_run(runs)
     cell = run.cell("mimic", "pricu", "grid", "default")
     assert cell.n == 3 and {r["repeat"] for r in cell.runs} == {0}
-    v = cell.value("wall_s")  # the fixture's repeat 0 is the base time in every run
+    v = cell.value("wall_s")  # First repeats share the fixture's base time.
     assert v.mean == v.median == 40.0 and v.sd == 0.0
 
 
@@ -156,7 +156,7 @@ def test_first_repeat_is_never_replaced(tmp_path):
     run = br.load_run(dirs)
     limit = run.cell("mimic", "ricu", "import", "default")  # a limit stays a lower bound
     assert limit.status == "limit" and limit.n == 2 and limit.value("wall_s").lower_bound
-    failed = run.cell("mimic", "pricu", "load_hr", "default")  # not replaced by repeat 1 of r1
+    failed = run.cell("mimic", "pricu", "load_hr", "default")  # Keep the failed first repeat of r1.
     assert failed.status == "partial" and len(failed.ok) == 1 and failed.n == 2
 
 
@@ -200,8 +200,7 @@ def test_plots_single_source(tmp_path):
 
 
 def test_n_note_marks_single_runs(tmp_path):
-    # A cell with one run (here: ricu imports without repeats 1 and 2) is marked and
-    # drawn without a whisker.
+    # Drop later ricu import repeats to test the missing whisker and its note.
     single = {
         (s, "ricu", "import", st, "stock", r)
         for s in SOURCES for st in ("default", "single") for r in (1, 2)
@@ -222,7 +221,7 @@ def test_bench_table(run):
              for ln in t.splitlines() if ln.count(" & ") >= 8}
     aumc = lines["AmsterdamUMCdb|Import"]
     assert aumc[2] == "$>$ 12 h (1/3)" and aumc[4].startswith("$>$ ")  # limit and ratio bound
-    assert "n=" not in lines["MIMIC-III|Import"][2]  # ricu import: three runs, like the rest
+    assert "n=" not in lines["MIMIC-III|Import"][2]  # ricu import uses the table's default n.
     assert "stock" not in t.split(r"\midrule")[0]  # no stock-ricu column
     assert any("(2/3 ok)" in ln for ln in t.splitlines() if "Load SOFA" in ln)
     assert any("not run" in ln for ln in t.splitlines() if "Per-stay grid" in ln)
@@ -265,8 +264,7 @@ GRID = """<?xml version='1.0' encoding='utf-8'?>
 
 
 RULE, DOUBLE = "-" * 70, "=" * 70
-# The harness's console report in an ext lane log (format of tests/comparison/conftest.py),
-# counts only.
+# Synthetic ext lane report in the harness format from tests/comparison/conftest.py.
 REPORT = f"""tests running
 {DOUBLE}
 Extensive comparison report: hirid
@@ -331,7 +329,7 @@ def test_parity_matrix(junit):
     assert rows[("hr", "mimic_demo")]["outcome"] == "fail"
     assert rows[("cort", "mimic_demo")]["grid"] == "skipped"  # timed out, not "no data"
     assert rows[("cort", "mimic_demo")]["outcome"] == "skipped"
-    # identical: same count and every key matched. A pass can still have unmatched keys.
+    # A passing test can still report unmatched keys.
     assert rows[("age", "hirid")]["load_rows"] == "identical"
     assert rows[("sep3", "mimic_demo")]["load_rows"] == "identical"
     assert rows[("hr", "hirid")]["load_rows"] == "differ"
@@ -369,7 +367,7 @@ def test_report_errors(junit, tmp_path):
     log.write_text(REPORT.replace("unmatched rows: 1", "unmatched rows: 0"))
     with pytest.raises(SystemExit, match="unmatched"):
         make_parity.build(files)
-    # a report line for a test the JUnit file does not have, and a passed test it does not list
+    # Reject report entries absent from JUnit or inconsistent with its outcomes.
     log.write_text(REPORT.replace("  [PASS] sep3 ", "  [PASS] zzzz "))
     with pytest.raises(SystemExit, match="not in the JUnit files: mimic_demo/zzzz"):
         make_parity.build(files)
@@ -390,7 +388,7 @@ def test_parity_test_counts(junit, tmp_path):
     files = make_parity.junit_files(junit, "t1")
     counts = {(r["source"], r["suite"], r["test"], r["outcome"]): r["tests"]
               for r in make_parity.count_tests(files)}
-    # tests that are not about one concept are counted too
+    # The counts include stay-window tests.
     assert counts[("hirid", "grid", "test_stay_windows_matches_r", "pass")] == 1
     assert counts[("hirid", "grid", "test_clipped_grid_matches_r", "not_available")] == 2
     assert counts[("hirid", "load", "test_concept_comparison", "no_source_data")] == 1

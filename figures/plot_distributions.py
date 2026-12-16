@@ -1,16 +1,12 @@
 """Distribution figures from results/aggregates/ (reads no data).
 
-    out/distributions_<set>.pdf      one panel per concept, the set's datasets overlaid
-                                     (KDE lines only: overlapping bars hide each other)
-    out/distributions_figure1.pdf    Figure 1B: full databases (top row) and the open demo
-                                     datasets (bottom row), one column per concept
-    out/distributions_by_source.pdf  one panel per concept and dataset, all sets found
-                                     (faint bars of the histogram cells plus the KDE line)
+    out/distributions_<set>.pdf      overlaid KDE curves by concept
+    out/distributions_figure1.pdf    Figure 1B, full databases above open demos, columns by concept
+    out/distributions_by_source.pdf  histogram and KDE by concept and dataset
 
-Faint bars: the published histogram cells. Line: a Gaussian KDE of the per-stay
-values (fixed bandwidth per concept), computed by make_aggregates. The y axis is the
-share of the dataset's stays with a value per bin of the finest partition. Coarser
-cells are scaled to that width, and open tail cells are drawn one cell wide.
+make_aggregates supplies the histogram cells and Gaussian KDE. The y axis gives the share of
+stays with a value per finest bin width. Scale coarser cells to that width and draw each
+open tail cell one cell wide.
 
     python -m figures.plot_distributions
 """
@@ -120,9 +116,7 @@ def plot_overlay(hists: dict, cfg: dict, path: Path) -> None:
 
 
 def plot_rows(found: dict, cfg: dict, path: Path) -> None:
-    """Figure 1B: one row per set (full, demo), one column per concept, shared legend.
-
-    A demo takes its parent's colour, so the legend names the database families."""
+    """Draw Figure 1B with a shared legend for dataset families."""
     concepts = cfg["concepts"]
     sets = [(name, title) for name, title in (("full", "Full databases"), ("demo", "Open demo datasets"))
             if name in found]
@@ -141,7 +135,7 @@ def _draw_rows(fig, axes, found: dict, cfg: dict, sets: list, path: Path) -> Non
             for source, data in found[name].items():
                 draw(ax, data, concept, ccfg, source, bars_too=False)
             label_axes(ax, ccfg, y=False)
-            # narrow panels: two-line x label, one shared y label (bin widths go in the caption)
+            # Wrap x labels and leave bin widths to the caption.
             ax.set_xlabel(f"{ccfg['label'].replace(' first', chr(10) + 'first')} ({ccfg['unit']})")
             for handle, source in zip(ax.get_lines(), found[name]):
                 legend.setdefault(source.removesuffix("_demo"), handle)
@@ -152,17 +146,17 @@ def _draw_rows(fig, axes, found: dict, cfg: dict, sets: list, path: Path) -> Non
     order = [s for s in style.FAMILY_COLOURS if s in legend]
     leg = fig.legend([legend[s] for s in order], [style.LABELS[s] for s in order], loc="outside lower center",
                      ncol=len(order), frameon=False, borderpad=0.97)  # below, as in Figure 1C
-    for line in leg.get_lines():  # thicker colour bars than the curves, so the colours read at small size
+    for line in leg.get_lines():  # Thicken the legend lines for print.
         line.set_linewidth(3)
     fig.savefig(path, metadata=style.metadata(path))
     plt.close(fig)
 
 
 def plot_by_source(found: dict, cfg: dict, path: Path) -> None:
-    """One row per concept, one column per dataset. Axis labels as in Figure 1B.
+    """Draw rows by concept and columns by dataset. Share the y label as in Figure 1B.
 
-    Each row gets one x label on a frameless strip under the row, because a concept's
-    label is wider than one panel. One shared y label, per bin as in Figure 1B."""
+    Use a frameless strip under each row for its x label.
+    """
     concepts = cfg["concepts"]
     sources = [(s, d) for hists in found.values() for s, d in hists.items()]
     # height chosen so the supplement float fits on one page

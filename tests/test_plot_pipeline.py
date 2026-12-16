@@ -11,7 +11,7 @@ def test_writes_pdf_reproducibly(tmp_path):
 
 
 def test_names_only_public_api():
-    # Function names drawn in the panel must exist in pricu's public API.
+    # Check the panel's functions against pricu's public API.
     import inspect
 
     import pytest

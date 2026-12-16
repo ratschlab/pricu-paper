@@ -1,18 +1,17 @@
 # pricu-paper
 
-Benchmark, comparison, figures and tables of the pricu Application Note. The pricu package itself lives in
-[ratschlab/pricu](https://github.com/ratschlab/pricu). This repository holds what the paper adds on top of it.
+Benchmark, comparison, figures and tables for the pricu Application Note. The package is in [ratschlab/pricu](https://github.com/ratschlab/pricu).
 
 ## Contents
 
 | Folder | What |
 |---|---|
-| `env/` | Pinned Python requirements and the R environment (R 4.3.3, CRAN ricu 0.6.3) |
-| `config/` | Benchmark and distribution settings, and example path files (real paths go in git-ignored `*.local.json`) |
-| `bench/` | Benchmark runner and the R stage scripts, see [bench/README.md](bench/README.md) and the [Linux runbook](bench/RUNBOOK_linux.md) |
-| `figures/`, `tables/` | Scripts for the figures and the LaTeX tables, from `results/` and the curated `tables/*.csv` |
-| `results/` | Benchmark timings, binned distribution aggregates, the comparison outcomes, concept coverage, test coverage |
-| `out/` | The figures (PDF) and tables (`.tex`) used in the manuscript |
+| `env/` | Pinned Python requirements and the R environment |
+| `config/` | Benchmark and distribution settings, path templates for git-ignored `*.local.json` files |
+| `bench/` | Benchmark runner and R stages. [bench/README.md](bench/README.md) and the [Linux runbook](bench/RUNBOOK_linux.md) |
+| `figures/`, `tables/` | Scripts that read `results/` and `tables/*.csv` |
+| `results/` | Timings, binned distributions, comparison outcomes, concept and test coverage |
+| `out/` | Manuscript figures (PDF) and tables (`.tex`) |
 | `tests/` | Tests on synthetic data |
 
 ## Setup
@@ -23,10 +22,8 @@ uv pip install --python .venv/bin/python -r env/requirements.txt pricu==0.1.0   
 conda env create -f env/r-environment.yml       # R side, for the comparison and the benchmark
 ```
 
-The R environment also needs CRAN ricu 0.6.3, which is not on conda-forge. The
-[runbook](bench/RUNBOOK_linux.md#r-environment-and-ricu-063) shows how to install it. The comparison and the
-benchmark also use the test harness and benchmark code of a pricu checkout at the release tag. The example paths
-expect it at `external/pricu`.
+Install CRAN ricu 0.6.3 in the R environment using the [runbook](bench/RUNBOOK_linux.md#r-environment-and-ricu-063).
+The benchmark and comparison use the benchmark code and test harness from a pricu checkout at the release tag. The example paths use `external/pricu`.
 
 ## Data
 
@@ -52,16 +49,14 @@ git, so paths on your machine are never committed.
 
 ## Running it
 
-On the open demo datasets (MIMIC-III, MIMIC-IV and eICU demos, no account needed):
+For the open demos, run the following commands.
 
 ```bash
 make demo                   # download and import the demos, aggregates, figures, tables, checks
 make comparison SET=demo    # pricu's comparison with ricu 0.6.3 on the demos (needs the R environment)
 ```
 
-On the full databases (credentialed access), first put the paths of the raw files, the imports and the R
-environment in `config/paths.local.json` and `config/bench_paths.local.json` (see the `*.example.json` files).
-Then:
+For the full databases, copy the `*.example.json` templates to `config/paths.local.json` and `config/bench_paths.local.json`. Set the raw file, import and R environment paths before running the commands below.
 
 ```bash
 make bench BENCH_ID=your-machine-name    # benchmark run. RUN_NAME=<name> resumes, SOURCES=... limits it
@@ -76,21 +71,8 @@ The published benchmark ran on the full databases. On the demo datasets the benc
 
 ## How the numbers are made
 
-**Benchmark.** Both tools run on the same machine and the same raw files, each with its own import. Every stage
-(import, concept loading, per-stay grid) runs in a fresh process, and wall time and peak memory are measured per
-stage. Each job is repeated three times. Both tools run with 8 threads and with 1 thread. pricu also runs with 4
-worker processes. ricu is CRAN 0.6.3 with the corrections of pricu's comparison harness ("patched"
-ricu). Its import is stock. Stock ricu load and grid run once at 8 threads as a sensitivity check.
-Details are in [bench/README.md](bench/README.md).
+**Benchmark.** Both tools use the same machine and raw files, with separate imports. The benchmark measures wall time and peak memory for import, concept loading and per-stay grids. See [bench/README.md](bench/README.md) for settings and ricu variants.
 
-**Comparison.** `make comparison` runs pricu's comparison test suite (`tests/comparison/` in the pricu tree)
-against ricu 0.6.3. It runs one pytest process per source and suite. The code and the Makefile call such a
-process a *lane*. `make parity` turns the JUnit test reports into `results/parity/parity_matrix.csv`, with one
-outcome per concept, source and test. `make provenance` records which run the matrix came from. Logs and test
-reports stay out of `results/`.
+**Comparison.** `make comparison` runs `tests/comparison/` from the pricu tree against ricu 0.6.3. Each source and suite gets its own pytest process, called a *lane*. `make parity` writes outcomes by concept, source and test to `results/parity/parity_matrix.csv`. `make provenance` records the source run. Logs and JUnit reports stay out of `results/`.
 
-The released matrix comes from pricu's full release validation run, called a *cycle* in the code. It is built
-with `make parity JUNIT=<cycle dir> ADDED=<list>`. The matrix holds the 121 concepts of ricu. Its per-stay column
-comes from the grid test over all time-dependent concepts. MIMIC-IV 3.1 is a source of its own, `miiv@3.1`. The
-concepts added in the ICareFM work are compared with R definitions added to ricu. Their outcomes are in
-`parity_matrix_added.csv`.
+**Released parity matrix.** `make parity JUNIT=<cycle dir> ADDED=<list>` builds the matrix from the full release validation *cycle*. Its grid column covers all time-dependent concepts, and MIMIC-IV 3.1 appears as `miiv@3.1`. The outcomes for concepts added in ICareFM use R definitions added to ricu and go in `parity_matrix_added.csv`.

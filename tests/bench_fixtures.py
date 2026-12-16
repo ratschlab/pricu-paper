@@ -1,4 +1,4 @@
-"""Synthetic benchmark result files (schema 1 as written by bench/run_bench.py)."""
+"""Synthetic results in the schema used by bench/run_bench.py."""
 
 from __future__ import annotations
 
@@ -39,10 +39,10 @@ LIMITS = {"timeout_s": {"import": 43200, "load": 14400, "grid": 28800}, "mem_byt
 
 def make_run(root: Path, sources: list[str], special: dict | None = None,
              drop: set | None = None) -> Path:
-    """Write <tool>_<source>.json for every planned job of *sources* under *root*.
+    """Write <tool>_<source>.json under *root* for the requested *sources*.
 
-    *special*: {(source, tool, workload, setting, variant, repeat): status} for runs that
-    are not ok. *drop*: job keys (same tuple) left out, as if not run yet.
+    *special* assigns statuses by (source, tool, workload, setting, variant, repeat).
+    *drop* omits records with those job keys.
     """
     special, drop = special or {}, drop or set()
     cfg = br.bench_config()

@@ -1,49 +1,33 @@
 """Comparison outcome matrix ("parity matrix") from JUnit XML -> results/parity/parity_matrix.csv.
 
-Input: the JUnit files of one run of pricu's comparison suite against patched ricu. Each
-file comes from one pytest process ("lane") for one source and suite. Files are named
-``<lane>_<suite>_patched_<tag>.xml``. The suite is ``ext`` (concept loading,
-``test_concept_comparison``) or ``grid`` (per-stay grids, ``test_clipped_grid_matches_r``).
+Read ``<lane>_<suite>_patched_<tag>.xml`` from the patched comparison. ``ext`` supplies
+``test_concept_comparison`` for ``load``. ``grid`` supplies ``test_clipped_grid_matches_r``.
 Only test ids and outcomes are read. Skip messages are matched against fixed phrases and
 never copied.
 
-Without ``--tag`` the directory is read in the layout of pricu's full release validation run
-(a "cycle"), whose file names carry no tag (``CYCLE``). The concept test comes from
-``<lane>_ext_patched.xml``. The per-stay test comes from ``<lane>_grid_patched_alldyn.xml``,
-which covers all time-dependent concepts. The plain ``<lane>_grid_patched.xml`` of a cycle
-runs a subset of those concepts. It is not read into the matrix, only checked to agree with
-the full file test by test. A lane for another dataset version relabels its sources
-(``LANE_LABELS``). Lane ``miiv31`` gives source ``miiv@3.1``, and ``miiv`` is version 2.2.
+Omit ``--tag`` for a full release validation cycle. ``CYCLE`` uses ``<lane>_ext_patched.xml``
+and ``<lane>_grid_patched_alldyn.xml``. The latter covers all time-dependent concepts.
+``<lane>_grid_patched.xml`` is used only to check agreement with the full grid file.
+``LANE_LABELS`` maps ``miiv31`` to ``miiv@3.1``. ``miiv`` is MIMIC-IV 2.2.
 
-``--added <file>`` names the concepts added beyond ricu 0.6.3. It is a concept dictionary in
-JSON, such as the R definitions the comparison harness adds to ricu, or one name per line. The
-matrix then holds only the other concepts, those of ricu. For a cycle, the same call also
-writes two more matrices from the extension lanes (``<lane>_ext_ext.xml``,
-``<lane>_grid_ext.xml``), each with its own test counts. ``parity_matrix_added.csv`` holds
-the added concepts. ``parity_matrix_ext_ricu.csv`` holds the ricu concepts that those lanes
-also test, because they reach the extended ricu functions.
+``--added <file>`` limits the main matrix to ricu 0.6.3 concepts. Supply a JSON dictionary,
+such as the R definitions the harness adds to ricu, or a file with one concept per line.
+For a cycle, ``<lane>_ext_ext.xml`` and ``<lane>_grid_ext.xml`` also produce
+``parity_matrix_added.csv`` for added concepts and ``parity_matrix_ext_ricu.csv`` for the
+ricu concepts tested by those lanes.
 
-Per concept, source and test (``load``, ``grid``):
-    pass, fail, no_source_data (the harness found that ricu and pricu both return no data),
-    not_available (pricu: the concept is not available for the source), skipped (other
-    reason), not_tested (no such test)
-Combined ``outcome``: fail if any test failed, else pass if any passed, else no_source_data,
-else skipped, else not_defined (the suite does not test the concept for this source
-because the concept dictionary has no items for it there).
+``load`` and ``grid`` record ``pass``, ``fail``, ``no_source_data`` when both tools return
+empty results, ``not_available`` when pricu lacks a source definition, ``skipped`` for
+other skips, or ``not_tested`` when the test is absent. Combined ``outcome`` takes the first
+applicable value in this order: ``fail``, ``pass``, ``no_source_data``, ``skipped``, ``not_defined``.
 
-``load_rows`` (for a concept test that passed or failed) is ``identical`` if the test passed,
-both tables have the same number of rows and every row found its counterpart by key. It is
-``differ`` otherwise. A test can pass with a tolerated share of unmatched rows, so the outcome
-alone does not say this. The flag comes from the harness's console report ("Extensive comparison
-report") in the log next to each ``ext`` file (``<lane>_ext_patched_<tag>.log``, next to the
-target if the file is a link). Only the status, row-count, ``diff`` and marker fields of each
-concept line are parsed, and only the flag is kept.
+The harness's "Extensive comparison report" supplies ``load_rows`` for passed or failed
+concept tests. Read ``<lane>_ext_patched_<tag>.log`` beside the XML target. ``identical``
+requires a pass, equal row counts and matching keys, using the status, row counts,
+``diff`` and marker fields. Other compared rows are ``differ``.
 
-Next to the matrix, ``parity_tests.csv`` counts the individual test cases of the same files
-per source, suite, test function and outcome (same classes). The matrix keeps one outcome per
-concept. The per-stay table of the supplement counts tests, which include a concept at more
-than one grid interval and the grid tests that are not about one concept (stay windows,
-several concepts at once).
+``parity_tests.csv`` counts cases by source, suite, test function and outcome. It includes
+other grid intervals, stay windows and tests that cover several concepts.
 
     python -m figures.make_parity <junit-dir> --tag fullnocap
     python -m figures.make_parity <cycle-dir> --added <concept-dict.json>
@@ -67,13 +51,10 @@ TEST_FIELDS = ["source", "suite", "test", "outcome", "tests"]
 SUITES = {"ext": "load", "grid": "grid"}
 # Order of precedence when one test runs at several grid intervals.
 TEST_ORDER = ["fail", "pass", "no_source_data", "skipped", "not_available", "not_tested"]
-# Test ids name the source without its version. A lane for a non-default dataset version
-# relabels its sources (lane -> {source in the test id: source in the matrix}).
+# Map a lane's unversioned test source to its matrix label.
 LANE_LABELS = {"miiv31": {"miiv": "miiv@3.1"}}
 LANE_FILE = re.compile(r"(\w+?)_(ext|grid)_")
-# Layout of a full validation run ("cycle"): per variant, the files of the concept test and of
-# the per-stay test, and the per-stay file over a subset of the latter's concepts (checked,
-# not read).
+# Cycle file stems by variant. Check the subset against the full grid.
 CYCLE = {"patched": ("ext_patched", "grid_patched_alldyn"), "ext": ("ext_ext", "grid_ext")}
 CYCLE_SUBSET = {"patched": "grid_patched"}
 # Further matrices written for a cycle, next to the main one: (file name, variant, concepts).
@@ -90,11 +71,9 @@ def classify(tc: ET.Element) -> str:
         return "pass"
     msg = sk.get("message") or ""
     if msg.startswith("no source data for"):
-        # The harness checked that pricu is empty as well. A skip without that check
-        # ("no data in R") counts as "skipped".
+        # The harness reserves this prefix for results empty in both tools.
         return "no_source_data"
-    # pricu's dictionary has no entry for the concept in that source. The rest of the
-    # message says what R did instead: an empty grid, or an error for a concept it can't load.
+    # Use the missing pricu definition regardless of the R result.
     if re.match(r"extract_ts\(\w+\) not available for ", msg) or re.match(
         r"'\w+' is not defined for \w+; R", msg
     ):
@@ -160,8 +139,7 @@ REPORT_SUMMARY = re.compile(r"  Compared: (\d+)  \|  Passed: (\d+)  \|  Failed: 
 REPORT_UNMATCHED = re.compile(r"  Passes with a \[marker\]: .*\|  unmatched rows: (\d+)")
 REPORT_LINE = re.compile(r"  \[(PASS|FAIL)\] (\S+)\s+R=\s*(\d+) rows  Py=\s*(\d+) rows"
                          r"(?:  \(diff=(\d+)\))?(.*)")
-# Comparison paths (compare_utils.PATH_*). The marker is printed when the comparison was not a
-# unique-key join with every row matched.
+# The marker records comparison paths from compare_utils.PATH_* beyond a complete unique-key join.
 REPORT_MARKER = re.compile(r"  \[(none|unique-key join|duplicate-key grouped|duplicate-key "
                            r"positional|positional); (.*)\]$")
 REPORT_UNMATCHED_ROWS = re.compile(r"(?:unmatched|key groups differ \(compared across keys\)) "
@@ -246,11 +224,10 @@ def load_rows(files: list[Path], keep=keep_all) -> dict[tuple[str, str], tuple[s
 
 
 def count_tests(files: list[Path], keep=keep_all) -> list[dict]:
-    """Test cases per (source, suite, test function, outcome), over every test in *files*.
+    """Count cases by source, suite, test function and outcome.
 
-    The suite (``load`` or ``grid``) comes from the file name, as in ``junit_files``. Tests of
-    one concept count if *keep* accepts it; the other tests (stay windows, several concepts)
-    always count.
+    Read ``load`` or ``grid`` from file names as in ``junit_files``. Apply *keep* to
+    single-concept tests and include all other tests.
     """
     counts: Counter[tuple[str, str, str, str]] = Counter()
     for path in files:

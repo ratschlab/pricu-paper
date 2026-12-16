@@ -1,18 +1,13 @@
 """Concept coverage from pricu's concept dictionary -> results/coverage/ (configuration only, no data).
 
-    results/coverage/concept_coverage.csv   one row per concept: category, type, unit, recursive,
-                                            components, OMOP link, and per source how it is mapped
-    results/coverage/coverage_summary.csv   counts: concepts, categories, recursive, per category,
-                                            per source, per OMOP match type
-    results/coverage/provenance.json        pricu version and a hash of the dictionary files
+    results/coverage/concept_coverage.csv   concept details, OMOP links and source mappings
+    results/coverage/coverage_summary.csv   totals by category, source and OMOP match type
+    results/coverage/provenance.json        pricu version and dictionary hash
 
-Per source a concept is ``items`` (the dictionary lists items for the source), ``derived``
-(a recursive concept with at least one input that resolves to items in the source) or empty.
-The callbacks decide what a missing input means.
+A source mapping is ``items`` for a direct definition, ``derived`` if any recursive input
+resolves to items, or blank. Callbacks handle missing inputs.
 
-The same run checks tables/datasets.csv against the ``url`` of each dataset configuration:
-the version in the table must be one of the versions in the URLs (a dataset with several
-supported versions has one configuration file per version in its own directory).
+Check versions in tables/datasets.csv against each dataset configuration's ``url``.
 
     python -m tables.make_coverage --pricu /path/to/pricu     (default: external/pricu)
     [--commit <sha>]   pricu commit for the provenance when the tree is not a git checkout
@@ -68,7 +63,7 @@ def components(cfg: dict) -> list[str]:
 
 
 def leaf_inputs(name: str, concepts: dict[str, dict], seen: tuple[str, ...] = ()) -> set[str]:
-    """Concepts with items that a concept resolves to (itself, if it has no components)."""
+    """Return the terminal inputs, or *name* when it has no components."""
     if name in seen:
         raise SystemExit(f"concept cycle: {' -> '.join((*seen, name))}")
     comps = components(concepts[name])
@@ -176,10 +171,9 @@ def dict_hash(concept_dir: Path) -> str:
 
 
 def url_versions(source_dir: Path) -> dict[str, set[str] | None]:
-    """Dataset versions from the last path element of each configuration's url (None: no url).
+    """Read versions from the last path element of each configuration's url.
 
-    A configuration names its dataset; the version files of a dataset's own directory do not,
-    and belong to the dataset of that directory.
+    Use the dataset name or its directory name. Return None for datasets without a url.
     """
     out: dict[str, set[str]] = {}
     for path in sorted(source_dir.rglob("*.json")):

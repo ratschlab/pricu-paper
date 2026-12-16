@@ -1,16 +1,12 @@
 """Benchmark figures from results/bench/ (reads result files only, never data).
 
-    out/bench_main.pdf     main figure panel: import, load_sofa and grid at 8 threads,
-                           wall time and peak memory, ricu vs pricu per dataset
-    out/bench_detail.pdf   supplement: every workload, both thread settings and pricu's
-                           8 threads + 4 workers
+    out/bench_main.pdf     import, load_sofa and grid at 8 threads
+    out/bench_detail.pdf   all workloads and settings, including pricu's 8 threads + 4 workers
 
-Markers are means, whiskers +- one SD over the repeats (none when n = 1). With
-several run directories, they are over the first repeat of each run (bench_results.load_run).
-A job that hit its time or memory limit is drawn as an open marker at the value it
-reached with an arrow up, since the true value is higher. ricu import is stock ricu,
-except SICdb, which stock ricu cannot import and which runs patched. ricu load and grid
-are the patched (validated) ricu. Stock load and grid are not shown.
+Both figures compare wall time and peak memory by dataset. Markers show means and whiskers
+show ± SD over the repeats selected by bench_results.load_run. Open markers with upward
+arrows show lower bounds. Plots use stock ricu imports, patched SICdb imports and patched
+load and grid.
 
     python -m figures.plot_bench [--run results/bench/<id>/<run> ...] [--suffix _linux]
 """
@@ -83,7 +79,7 @@ def set_log_ticks(ax, metric: str) -> None:
 
 def draw(ax, run: br.Run, workload: str, metric: str, series: list[tuple[str, str]],
          notes: dict) -> None:
-    """Dot and whisker per source and series. Limits are open markers with an arrow."""
+    """Draw a dot and whisker per source and series."""
     k = len(series)
     width = 0.7 if k > 2 else 0.4
     offsets = [width * (i / (k - 1) - 0.5) if k > 1 else 0.0 for i in range(k)]
@@ -163,7 +159,7 @@ def pad_log(axes_row, metric: str) -> None:
 
 
 def n_note(notes: dict) -> str:
-    """Repeat counts as drawn, e.g. "n = 3; n = 1: ricu import (no whisker)"."""
+    """Describe the repeat counts shown in the plot."""
     counts = notes["n"]
     if not counts:
         return ""

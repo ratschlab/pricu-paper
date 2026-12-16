@@ -1,9 +1,8 @@
 """Parity matrix figure from results/parity/parity_matrix.csv (reads no data).
 
-    out/parity_matrix.pdf   concepts (grouped by category) x datasets, two columns per
-                            dataset: L = concept loading, G = per-stay grid; a dot marks a
-                            loading pair whose rows differ within the tolerance, and the
-                            last panel ends with the number of passed tests per column
+    out/parity_matrix.pdf   concepts grouped by category, with L for loading and G for per-stay grids
+
+Dots mark loading pairs with differing rows. The last panel shows passed cases by dataset and test.
 
     python -m figures.plot_parity
     python -m figures.plot_parity --csv results/parity/parity_matrix_added.csv \
@@ -87,7 +86,7 @@ def split(lines: list, parts: int) -> list[list]:
 
 
 def draw_block(ax, block, cells, sources, x_of, passed: Counter | None = None) -> None:
-    """One panel; with *passed* ({(source, test): n}) it ends with the count line."""
+    """Draw one panel. Add the pass counts when *passed* is supplied."""
     for y, (kind, name) in enumerate(block):
         if kind == "cat":
             ax.text(-0.6, y + 0.6, name.replace("_", " ").capitalize(), ha="right", va="center",

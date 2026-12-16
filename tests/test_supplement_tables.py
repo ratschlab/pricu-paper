@@ -1,4 +1,4 @@
-"""Concept coverage, dataset and residual tables on small synthetic fixtures (no data)."""
+"""Test concept coverage, dataset and residual tables with synthetic fixtures."""
 
 import csv
 import json
@@ -13,7 +13,7 @@ ROOT = mc.ROOT
 
 
 def _concepts() -> dict:
-    """A tiny dictionary: leaves with items, recursive concepts nested two deep."""
+    """A fixture dictionary with source items and nested recursive concepts."""
     items = [{"table": "t", "ids": 1}]
     return {
         "vitals.json": {
@@ -120,7 +120,7 @@ def test_make_coverage_writes_results(pricu_tree, tmp_path, monkeypatch, capsys)
 def test_check_datasets(pricu_tree, tmp_path):
     sources = pricu_tree / "src/pricu/config/data_sources"
     ok = _datasets(tmp_path / "ok.csv", [("mimic", "1.4"), ("aumc", "1.0.2")])
-    assert mc.check_datasets(sources, ok) == []  # aumc has no url: not checked
+    assert mc.check_datasets(sources, ok) == []  # Skip the aumc version check without a url.
     bad = _datasets(tmp_path / "bad.csv", [("mimic", "1.3"), ("hirid", "1.1.1")])
     problems = mc.check_datasets(sources, bad)
     assert any("mimic: config url says 1.4" in p for p in problems)
@@ -129,7 +129,7 @@ def test_check_datasets(pricu_tree, tmp_path):
 
 
 def test_check_datasets_with_versions(pricu_tree, tmp_path):
-    """A dataset with several versions: one directory, one configuration file per version."""
+    """Check separate version files in a shared dataset directory."""
     sources = pricu_tree / "src/pricu/config/data_sources"
     (sources / "miiv").mkdir()
     url = "https://physionet.org/files/mimiciv/"

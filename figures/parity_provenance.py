@@ -1,24 +1,17 @@
 """Provenance record of the comparison behind the parity matrix -> results/parity/provenance.json.
 
-A lane is one pytest process of the comparison, for one source and suite, and writes one
-JUnit file.
+Record lane, suite, tag, sources, matrix membership, timing and make_parity outcomes for the
+matrix's JUnit files and any files passed with --extra. Resolve symlinks for tags. Read suite
+attributes, test names and outcomes only, never messages or captured output. Write no host
+names or paths. Report timing and totals by tag and the sha256 of
+parity_matrix.csv and parity_tests.csv.
 
-Generated part: one record per JUnit file of the set the matrix was built from, and of any
-further files given with --extra. Each record holds the lane, suite, run tag, sources, whether
-the matrix reads it, start time, duration and test counts by outcome (make_parity's classes).
-Per tag it holds the lanes, totals and time span. It also holds the sha256 of
-parity_matrix.csv and parity_tests.csv. If a file is a link, its tag is taken from the target.
-Only suite attributes, test names and outcomes are read, never messages or captured output. No
-host names or paths are written.
+``run`` holds curated tags, pricu commits, ricu and R versions, and notes. Use --run <json>
+to replace it. Omit the flag to keep the existing description.
 
-Curated part (``run``): tags, pricu commits, the ricu and R versions and notes. It comes from
---run <json>, or is kept from the existing record.
-
-Without --tag the directory is pricu's full release validation run ("cycle", see make_parity),
-and the tag is the directory name. Every lane of the patched and extension variants is
-recorded with the matrix it enters. Stock lanes, which run unchanged ricu, are not part of the
-results. The record also holds the hashes of the extension matrices, the list of added
-concepts (--added: file name, hash, count) and the criterion lines of the cycle's gate.txt.
+Omit --tag for a release validation cycle as in make_parity. The directory name supplies the
+tag. Record patched and extension lanes, and copy criteria and the verdict from gate.txt.
+With --added, also record the concept file name, hash and count and the extension output hashes.
 
     python -m figures.parity_provenance <junit-set-dir> --tag final106 \\
         [--extra <lane>_<suite>_patched_<tag>.xml ...] [--run run.json]
@@ -49,7 +42,7 @@ def sha256(path: Path) -> str:
 
 def lane_record(path: Path, in_matrix: bool, cycle: str | None = None,
                 in_added: bool | None = None) -> dict:
-    """Record of one lane's JUnit file. *cycle*: the name of a full validation run, whose files carry no tag."""
+    """Record a lane's JUnit file. Use *cycle* as the tag for a validation run."""
     name = path.resolve().name
     m = (CYCLE_LANE_FILE if cycle else LANE_FILE).fullmatch(name)
     if not m:
@@ -125,7 +118,7 @@ def build(junit_dir: Path, tag: str, extra: list[Path], run: dict,
 
 
 def gate_lines(cycle_dir: Path) -> list[str]:
-    """The criterion lines and the verdict of the cycle's gate (no counts of the run)."""
+    """Return the cycle's gate criteria and verdict."""
     path = cycle_dir / "gate.txt"
     if not path.exists():
         raise SystemExit(f"{cycle_dir.name}: no gate.txt")

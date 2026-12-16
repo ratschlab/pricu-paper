@@ -1,4 +1,4 @@
-"""Comparison tables and the provenance record on synthetic parity results (no data)."""
+"""Test comparison tables and provenance with synthetic parity results."""
 
 import csv
 import json
@@ -29,7 +29,7 @@ NOTES = [
     {"sources": "miiv miiv_demo", "concepts": "tri", "text": r"No troponin~I."},
     {"sources": "aumc", "concepts": "tri", "text": "Unused."},
 ]
-# Grid suite per source: concept tests (one concept at two intervals) plus one stay-window test.
+# Grid fixtures cover multiple intervals and stay windows.
 GRID_TESTS = {
     "mimic": {"pass": 7, "fail": 1},
     "hirid": {"pass": 4, "not_available": 2, "no_source_data": 2},
@@ -204,7 +204,7 @@ def test_provenance_record(runs, monkeypatch):
     with pytest.raises(SystemExit, match="no entry for tag"):
         parity_provenance.build(tmp_path / "set", "s", extra, {"tags": {"r1": {}}}, matrix)
 
-    # The curated part is kept when the record is rebuilt without --run.
+    # Rebuilding without --run keeps the curated description.
     out = tmp_path / "provenance.json"
     out.write_text(json.dumps(rec))
     monkeypatch.setattr("sys.argv", ["p", str(tmp_path / "set"), "--tag", "s", "--matrix",

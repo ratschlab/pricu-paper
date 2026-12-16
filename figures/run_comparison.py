@@ -5,40 +5,33 @@
     python -m figures.run_comparison --set full --dry-run      # checks and test collection only
     python -m figures.run_comparison --set demo --parity       # then results/parity/parity_matrix.csv
 
-The suite is the one in the pricu tree (``tests/comparison/``), against CRAN ricu 0.6.3 with the
-harness's in-memory corrections ("patched"), the reference of the paper. Per source it runs two
-suites one after the other, each in its own pytest process (a "lane"):
+Run ``tests/comparison/`` from the pricu tree with the harness's in-memory ricu patches.
+Each source and suite gets its own pytest process, called a lane.
 
-- ``ext``: every concept (``test_extensive_comparison.py``).
-- ``grid``: the per-stay grid of every concept that is not static (``test_grid_comparison.py``).
-  The list comes from the tree's concept dictionary.
+- ``ext`` loads concepts in ``test_extensive_comparison.py``.
+- ``grid`` tests per-stay grids for time-dependent concepts in ``test_grid_comparison.py``.
+- ``--suites ext grid other`` adds the core and id-table tests outside the parity matrix.
 
-``--suites ext grid other`` also runs the core and id-table tests, which the parity matrix does
-not read. A lane writes ``<work>/runs/<run-name>/<source>_<suite>_patched_<run-name>.xml`` and a
-log next to it. ``make parity`` selects the files by the run name. Files of other sources already
-in the run directory stay, so a run can be built one source at a time.
+Each lane writes ``<work>/runs/<run-name>/<source>_<suite>_patched_<run-name>.xml`` and a log
+beside it. ``make parity`` selects reports by run name. Run sources separately under the same
+name to build up the report set.
 
-Paths (none is needed for the demos if the defaults hold):
+Path defaults, in order:
 
-- pricu tree: ``--pricu``, else the tree that holds ``ricu_r_scripts`` of
-  config/bench_paths.local.json, else a pricu checkout at ``external/pricu``.
-  The tree's ``src`` goes first on ``PYTHONPATH``, so the code under test is the tree's.
-- raw data of a source: ``sources.<source>.raw`` of config/bench_paths.local.json, else
-  ``pricu_data`` of config/paths.local.json (where ``make demo`` puts the demos), else pricu's
-  default data directory. The directory must hold ``<source>/``.
-- R: the conda environment ``PRICU_RICU_ENV``, else the one that holds ``rscript`` of the paths
-  file, else ``pricu-cran063``. It must have R 4.3.3, ricu 0.6.3 and arrow.
-- work directory: ``comparison`` of the paths file, else ``<scratch>/comparison``, else
-  ``scratch/comparison`` in this repository (git-ignored). It holds the runs, the harness cache
-  (both tools' imports and ricu's results, reused by later runs) and the raw-file links.
+- pricu tree uses ``--pricu``, the tree containing ``ricu_r_scripts`` in
+  config/bench_paths.local.json, or ``external/pricu``. Its ``src`` goes first on ``PYTHONPATH``.
+- Raw files use ``sources.<source>.raw`` in config/bench_paths.local.json, ``pricu_data`` in
+  config/paths.local.json as used by ``make demo``, or pricu's default. The path holds ``<source>/``.
+- R uses ``PRICU_RICU_ENV``, the environment containing ``rscript``, or ``pricu-cran063``.
+  Install R 4.3.3, ricu 0.6.3 and arrow.
+- Work files go under ``comparison``, ``<scratch>/comparison`` or ``scratch/comparison``.
+  The work directory holds the runs, the harness cache and raw-file links.
 
-Each lane sees only its own source: ``<work>/data/<source>/`` links the raw files (not import
-outputs), so both tools import from the raw files into the harness cache. Lanes run in UTC.
-With ``lane_lock`` in the paths file, each lane holds that lock while it runs.
+``<work>/data/<source>/`` links raw files for the lane's source. Both tools import into the
+reused harness cache, which also stores ricu results. Lanes use UTC and take ``lane_lock`` if set.
 
-Apart from paths and versions, only outcome counts are printed. pytest runs with flags that keep
-row values out of failure reports. A second pass removes any line that still looks like a frame
-preview from the log and the XML.
+The runner prints paths, versions and outcome counts. pytest suppresses row values in failure
+reports, and the runner removes remaining frame previews from logs and XML.
 """
 
 from __future__ import annotations
@@ -77,23 +70,19 @@ SUITES = {
 }
 DEFAULT_SUITES = ["ext", "grid"]
 
-# Failure reports must not carry row values: no assertion rewriting (it prints the compared
-# frames), no captured output, short tracebacks. "-o addopts=" drops the tree's own pytest
-# options (coverage), which need plugins this environment does not have to provide.
+# Keep row values out of reports: plain assertions (rewriting prints the compared frames),
+# short tracebacks and hidden capture.
+# "-o addopts=" clears the tree's pytest options.
 PYTEST_FLAGS = ["-p", "no:cacheprovider", "-o", "addopts=", "-q", "-rfs", "--assert=plain",
                 "--tb=short", "--show-capture=no"]
-# Extra pytest arguments that would undo those flags or print local variables or captured
-# output (short options are refused if they contain l or s, e.g. -vs).
+# Reject flags that override report settings or expose locals or captured output, such as -vs.
 UNSAFE_ARG = re.compile(r"--(assert|tb|show-capture|capture|showlocals|full-trace|override-ini)\b.*"
                         r"|-[A-Za-z]*[ls][A-Za-z]*|-[rop].*")
 
-# Long R timeouts and small R batches. On a full dataset one batch can take long, and a timeout
-# would turn its tests into skips. Smaller batches keep R's memory down. Values already set in
-# the environment win.
+# Set default R timeouts and batch size. Existing environment values take precedence.
 ENV_DEFAULTS = {"PRICU_R_TIMEOUT": "14400", "PRICU_R_BATCH_SIZE": "4", "PRICU_GRID_R_TIMEOUT": "43200"}
 
-# Sources that CRAN ricu has no configuration for, and the harness script that writes one for
-# RICU_CONFIG_PATH. Used only for that source's lanes.
+# Harness scripts that generate RICU_CONFIG_PATH for sources CRAN ricu lacks.
 RICU_CONFIG_SCRIPTS = {"miiv_demo": "make_miivdemo_ricu_config.py"}
 
 # Printed by R in the environment check, one "key value" pair per line.
@@ -114,8 +103,7 @@ PY_CHECK = (
     "print(pricu.__version__); print(pricu.__file__); print(data_dir())"
 )
 
-# Lines that only appear when row values are printed: Polars frame previews (shape line, box
-# drawing) and listings of sample values.
+# Match Polars frame previews and sample listings for removal.
 PREVIEW = re.compile(r"shape: \(|[│┌└├╞═┆┬┴┼┐┘]|sample=|\(showing \d+\): \[|to_dicts")
 REDACTED = "[removed: row-level preview]"
 
@@ -193,8 +181,7 @@ def r_env(paths: Mapping, environ: Mapping[str, str]) -> REnv:
     prefix = None
     if paths.get("rscript"):
         env_dir = Path(paths["rscript"]).parent.parent  # <env>/bin/Rscript
-        # The harness finds conda on PATH. Put the installation that holds this environment
-        # first, so that "conda run -n" resolves the name to this environment.
+        # Put the matching installation first on PATH for "conda run -n".
         condabin = env_dir.parent.parent / "condabin"
         if env_dir.parent.name == "envs" and condabin.is_dir():
             path = f"{condabin}{os.pathsep}{path}"
@@ -268,8 +255,7 @@ def harness_env(environ: Mapping[str, str], tree: Path, renv: REnv) -> dict[str,
         "PYTHONPATH": os.pathsep.join(filter(None, [str(tree / "src"), environ.get("PYTHONPATH")])),
         "PRICU_RICU_ENV": renv.name,
         "PRICU_RICU_PATCHES": "1",
-        # ricu builds some origins in the local time zone, pricu works in UTC. UTC everywhere
-        # keeps the reference independent of the machine's setting.
+        # Use UTC for ricu time origins regardless of the machine's time zone.
         "TZ": "UTC",
     })
     return env
@@ -321,10 +307,9 @@ def clear_links(dest: Path) -> None:
 
 
 def link_raw(raw: Path, source: str, dest: Path) -> Path:
-    """``dest/<source>/``: links to the raw files of ``raw/<source>``, without import outputs.
+    """Rebuild raw-file links from ``raw/<source>`` at ``dest/<source>/``.
 
-    Rebuilt on every run (it holds only links and directories), at a fixed place, because the
-    harness cache links to the files through it.
+    Keep the path stable for the harness cache. Skip import outputs.
     """
     clear_links(dest)
     if mirror_raw(raw / source, dest / source) == 0:
@@ -414,7 +399,7 @@ class LaneResult:
 def run_lane(python: str, tree: Path, suite: str, junit: Path, env: Mapping[str, str],
              extra: list[str]) -> LaneResult:
     log = junit.with_name(junit.name.removesuffix(".xml") + ".log")
-    junit.unlink(missing_ok=True)  # a crashed lane must not leave an older file behind
+    junit.unlink(missing_ok=True)  # Clear stale reports before the lane starts.
     with open(log, "w") as f:
         rc = subprocess.run(pytest_command(python, suite, junit, extra), cwd=tree, env=dict(env),
                             stdout=f, stderr=subprocess.STDOUT).returncode

@@ -1,4 +1,4 @@
-"""Per-stay logic of make_aggregates and the plot geometry, on synthetic tables (no data)."""
+"""Test make_aggregates and plot geometry with synthetic tables."""
 
 import math
 from datetime import timedelta
@@ -14,7 +14,7 @@ H = timedelta(hours=1)
 
 
 def test_per_stay_values(monkeypatch):
-    # stay 1: adult, 25 grid steps 0..24 h; stay 2: child; stay 3: no age; stay 4: adult, no crea
+    # Cover the window endpoint, a child, a missing age and missing crea.
     times = [i * H for i in range(25)]
     dyn = pl.DataFrame({
         "id": [1] * 25 + [2, 3, 4],
@@ -30,9 +30,9 @@ def test_per_stay_values(monkeypatch):
         pricu.IdTable(sta, id_vars=["id"])))
     n_adults, values = make_aggregates.per_stay_values("mimic_demo", settings.load())
     assert n_adults == 2
-    assert sorted(values["sofa"]) == [2, 5]          # step 24 h (value 9) is outside
-    assert sorted(values["hr"]) == [70.0, 80.0]      # median of 12 x 60 and 12 x 100
-    assert values["crea"].tolist() == [2.0]          # stay 4 has no crea
+    assert sorted(values["sofa"]) == [2, 5]          # Exclude the window endpoint.
+    assert sorted(values["hr"]) == [70.0, 80.0]      # Use the median heart rate.
+    assert values["crea"].tolist() == [2.0]          # Skip stays without crea.
 
 
 def test_bars_and_curve():
@@ -41,6 +41,6 @@ def test_bars_and_curve():
             {"bin_lo": "60", "bin_hi": "inf", "share": "0.3"}]
     edges, heights = bars(rows, per=5)
     assert edges == [20, 40, 60, 80]
-    assert np.allclose(heights, [0.05, 0.125, 0.075])  # share per 5 units
+    assert np.allclose(heights, [0.05, 0.125, 0.075])  # Shares use the requested bin width.
     x, y = curve([{"x": "1", "share_per_bin": "0.1"}, {"x": "2", "share_per_bin": ""}])
     assert x == [1, 2] and y[0] == 0.1 and math.isnan(y[1])

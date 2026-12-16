@@ -4,23 +4,14 @@
     python bench/run_bench.py --id m3ultra-256g --sources mimic
     python bench/run_bench.py --id m3ultra-256g --run-name 2026-11-26     # resume that run
 
-A job is one measured process: source x tool x workload x setting x variant x
-repeat. The job list comes from config/bench.json, the paths from
-config/bench_paths.local.json (see config/bench_paths.example.json).
+Read jobs from config/bench.json and paths from config/bench_paths.local.json.
+Use config/bench_paths.example.json as the template.
 
-Both tools are measured with pricu's benchmarks/measure.py. pricu runs
-benchmarks/stages.py, ricu runs bench/r/bench_<stage>.R. Both read the same
-workloads.json. Results go to results/bench/<id>/<run-name>/<tool>_<source>.json
-(the schema of pricu's benchmarks/run.py plus tool, variant and setting),
-rewritten after every job. A job already in those files is skipped, so an
-interrupted run continues where it stopped. A job killed from outside
-(status ``killed``) is tried once more. Timeouts and memory kills are results
-and are kept.
-
-With ``lane_lock`` set in the paths file, each job holds that lock while it
-runs and while its inputs are read into the page cache. The lock is shared
-with other heavy jobs on the machine, such as comparison runs. See
-bench/README.md.
+pricu's benchmarks/measure.py times benchmarks/stages.py and bench/r/bench_<stage>.R.
+Both read workloads.json. Results extend the schema of pricu's benchmarks/run.py and
+are saved after each job to results/bench/<id>/<run-name>/<tool>_<source>.json.
+Reuse the run name to resume. The shared ``lane_lock`` covers cache warming and the job.
+See bench/README.md for measurement and retry rules.
 """
 
 from __future__ import annotations
@@ -69,7 +60,7 @@ class Job:
     setting: str
     threads: int
     n_workers: int
-    variant: str | None  # ricu: "patched" or "stock"; pricu: None
+    variant: str | None  # "patched" or "stock" for ricu. None for pricu.
     repeat: int
 
     @property
@@ -111,11 +102,9 @@ def plan_jobs(
     only_variants: Iterable[str] | None = None,
     max_repeats: int | None = None,
 ) -> list[Job]:
-    """All jobs of the benchmark for *sources*, in the order they run.
+    """Order jobs by source, stage, workload, setting, repeat, tool and variant.
 
-    Order: source, stage (import, load, grid), workload, setting, repeat, then
-    tool and variant. The tools alternate, and which goes first flips with each
-    repeat, so that slow drift and cache history affect both tools alike.
+    Stage order is import, load, grid. Tool order flips on each repeat.
     """
     tools = list(tools)
     wl_names = [w for w in cfg["workloads"] if only_workloads is None or w in set(only_workloads)]
@@ -153,7 +142,7 @@ def plan_jobs(
                     if tool == "pricu":
                         variants = [(None, cfg["repeats"]["pricu"][stage])]
                     elif stage == "import":
-                        # stock ricu cannot import some sources (sic), so those run patched
+                        # Use patched ricu for configured imports such as sic.
                         iv = "patched" if src in cfg.get("ricu_import_patched", []) else "stock"
                         variants = [(iv, cfg["repeats"]["ricu"]["import"])]
                     else:
@@ -192,11 +181,9 @@ def plan_jobs(
 def finished(
     runs: list[dict[str, Any]], max_killed: int, retry_errors: bool = False
 ) -> set[tuple[Any, ...]]:
-    """Keys of jobs that need no (further) run.
+    """Return keys with a final status or *max_killed* external kills.
 
-    A job is finished once it has a final status (ok, error, timeout,
-    killed_memory) or has been killed from outside *max_killed* times. With
-    *retry_errors*, ``error`` does not count as final.
+    *retry_errors* excludes ``error`` from the final statuses.
     """
     final = FINAL - {"error"} if retry_errors else FINAL
     killed: dict[tuple[Any, ...], int] = {}
@@ -214,10 +201,9 @@ def finished(
 
 
 class LaneLock:
-    """A directory lock (``mkdir``) shared with other heavy jobs on this machine (``lane_lock``).
+    """Share the ``lane_lock`` directory with other heavy jobs using ``mkdir``.
 
-    The owner file holds this process's pid first. The lock is removed only if
-    it still names this pid.
+    Release it only while the owner file still names this PID.
     """
 
     def __init__(self, path: Path | None, label: str, poll_s: float = 20) -> None:
@@ -270,13 +256,10 @@ def load_bench_modules(path: Path) -> dict[str, ModuleType]:
 
 
 def mirror_raw(src: Path, dst: Path) -> int:
-    """Recreate the tree under *src* in *dst* with real directories and file symlinks.
+    """Mirror *src* in *dst* with real directories and file symlinks. Return the link count.
 
-    Skips import outputs (.parquet, .fst) and dot files, so that ricu writes only
-    into *dst* and starts from raw files. Symlinked directories are followed (e.g.
-    MIMIC-IV's ``hosp`` and ``icu`` linked from a download tree). A directory already
-    visited through another link is skipped, so a link cycle cannot loop. Returns the
-    number of links.
+    Skip dot files and .parquet and .fst imports. Follow linked directories such as
+    ``hosp`` and ``icu``, skipping directories already visited to avoid a link cycle.
     """
     n = 0
     seen = {Path(src).resolve()}
@@ -333,7 +316,7 @@ def r_session(rscript: str) -> dict[str, Any]:
 
 
 def summarize(compare: ModuleType, runs: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """pricu's compare.summarize, per variant (it does not know variants)."""
+    """Call pricu's compare.summarize per variant."""
     out = []
     for variant in sorted({r.get("variant") for r in runs}, key=str):
         for row in compare.summarize([r for r in runs if r.get("variant") == variant]):
@@ -541,8 +524,7 @@ class BenchRun:
     def command(self, job: Job, job_dir: Path) -> tuple[list[str], dict[str, str], Path | None]:
         """Command and environment of the measured process, and the import dir if any."""
         src = self.paths["sources"][job.source]
-        # Every job runs in UTC. ricu builds the MIMIC-IV patient-level origin in the local
-        # time zone and pricu works in UTC, so R must not depend on the machine's setting.
+        # Use UTC for ricu's MIMIC-IV patient-level time origin.
         env = dict(os.environ) | {"TZ": JOB_TZ}
         import_dir = None
         if job.stage == "import":
@@ -671,11 +653,11 @@ class BenchRun:
     def record(self, job: Job, run: dict[str, Any]) -> None:
         res = self.result_for(job)
         keep, moved = [], []
-        for r in res["runs"]:  # an earlier record of a job that runs again: killed or retried error
+        for r in res["runs"]:  # Move prior attempts of this job.
             (moved if run_key(r) == job.key else keep).append(r)
         res["runs"] = [*keep, run]
         res["retried_runs"] += moved
-        # --retry-errors applies to errors of earlier sessions only, not to this attempt
+        # --retry-errors applies to earlier sessions only.
         self.done = finished(
             [r for x in self.results.values() for r in x["runs"] + x["retried_runs"]],
             self.cfg["max_attempts_killed"],
@@ -761,12 +743,9 @@ def r_thread_env(threads: int) -> dict[str, str]:
 
 
 def check_run(job: Job, run: dict[str, Any]) -> None:
-    """Turn an ``ok`` run into ``error`` if its output does not match the job.
+    """Check threads, ricu patches and import counts for an ``ok`` run.
 
-    Checked: the thread settings the stage reports, the active ricu patches
-    against the variant, and for an import that its output could be counted
-    (ricu: every table with raw files was written). The timing is kept and the
-    reason goes into ``detail.check_failed``.
+    On failure, set ``error`` and record ``detail.check_failed``. Keep the timing.
     """
     d = run["detail"]
     if run["status"] != "ok":
@@ -836,8 +815,7 @@ def main(argv: list[str] | None = None) -> int:
     demos = [s for s in args.sources or [] if s.endswith("_demo")]
     if demos and not args.smoke:
         raise SystemExit(f"demo sources only with --smoke (no demo numbers in results/): {demos}")
-    # The whole benchmark runs in UTC, so R calls outside the measured jobs (probes,
-    # import counts) see the same time zone as the jobs.
+    # Use the job's time zone for probes and import counts too.
     os.environ["TZ"] = JOB_TZ
     if hasattr(time, "tzset"):
         time.tzset()

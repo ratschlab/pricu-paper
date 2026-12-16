@@ -1,11 +1,11 @@
 #!/usr/bin/env Rscript
-# Helpers that run outside the measured processes. Each prints one JSON line.
+# JSON probes run outside the measurement.
 #
 #   Rscript probe.R session            R, package versions, BLAS/LAPACK, OpenMP, default threads
 #   Rscript probe.R count DIR SOURCE   tables, rows, columns of the fst files in DIR (metadata only)
 #
-# count mirrors pricu's benchmarks/stages.py parquet_stats: one table per top-level .fst
-# file or directory of .fst files, symlinks skipped. Rows are summed, columns come from the first file.
+# Like parquet_stats in benchmarks/stages.py, count treats each top-level .fst file or
+# directory of .fst files as a table. Skip symlinks, sum rows and take columns from the first file.
 
 args <- commandArgs(trailingOnly = TRUE)
 emit <- function(x) cat(jsonlite::toJSON(x, auto_unbox = TRUE, digits = NA, null = "null"), "\n", sep = "")
@@ -53,7 +53,7 @@ if (identical(args[1L], "session")) {
   }
   Sys.setenv(RICU_SRC_LOAD = "")
   suppressPackageStartupMessages(library(ricu))
-  # tables ricu imports: those of the source config with raw files in DIR
+  # Expect configured tables with raw files in DIR.
   expected <- sum(ricu:::src_file_exist(as_tbl_cfg(load_src_cfg(src)[[1L]]), dir, "raw"))
   emit(list(tables = tables, rows = rows, cols = cols, expected_tables = expected))
 } else {

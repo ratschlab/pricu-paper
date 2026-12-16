@@ -1,25 +1,17 @@
 """Per-stay values from imported data, written as small-cell-safe aggregates.
 
-Needs imported pricu data (see config/paths.example.json). For each source:
+Use imported pricu data. See config/paths.example.json for paths.
 
-- cohort: ICU stays (``id_type="icustay"``) whose ``age`` concept is >= adult_age.
-  Stays without an age are left out.
-- window: the first 24 h of the stay, i.e. the hourly grid steps from ICU admission
-  up to (not including) 24 h, cut at ICU discharge (``extract_ts`` with ``clip=True``).
-- one value per stay and concept (``stat`` in the config: SOFA max, ``hr``
-  median, ``crea`` max) over the hourly values in that window. Stays without a
-  value are left out of that concept's histogram.
+- Include ICU stays with ``id_type="icustay"`` and ``age`` >= adult_age.
+- Use hourly steps from admission up to the 24 h boundary, excluding the boundary.
+  ``extract_ts`` with ``clip=True`` clips the grid at discharge.
+- Apply ``stat`` per stay in the dictionary's unit. Use max for SOFA and ``crea``,
+  and median for ``hr``. Skip stays without a value for that concept.
 
-Values are pricu's harmonised values in the concept dictionary's unit (e.g.
-``crea`` in mg/dL, converted by pricu from the umol/L of HiRID and AmsterdamUMCdb), with no
-cleaning beyond the dictionary's valid range.
-
-Writes ``results/aggregates/<set>/<source>_hist.csv`` (histogram cells) and
-``<source>_kde.csv`` (a KDE of the per-stay values on a fixed grid, fixed bandwidth
-per concept) through :mod:`figures.safe_hist` only. The published number of stays with a
-value is the sum of a concept's rounded cells. The cohort size is printed (rounded) but
-not written, so that no two independently rounded totals can be subtracted. Per-stay
-values stay in memory. Nothing prints or logs them.
+:mod:`figures.safe_hist` writes histogram cells to ``results/aggregates/<set>/<source>_hist.csv``
+ and densities to ``<source>_kde.csv``. Published stay totals sum the rounded cells.
+The rounded cohort size goes to stdout only. It is not written, so no two rounded totals can be
+subtracted. Per-stay values stay in memory and are never printed or logged.
 
     python -m figures.make_aggregates --set demo
     python -m figures.make_aggregates --sources mimic
@@ -34,7 +26,7 @@ os.environ.setdefault("POLARS_MAX_THREADS", "8")
 import argparse  # noqa: E402
 from datetime import timedelta  # noqa: E402
 
-import pricu  # noqa: E402  (before polars, so that pricu caps the thread pool)
+import pricu  # noqa: E402  (before polars to cap its thread pool)
 import polars as pl  # noqa: E402
 
 from figures import safe_hist, settings  # noqa: E402
@@ -67,7 +59,7 @@ def per_stay_values(source: str, cfg: dict) -> tuple[int, dict]:
         raise ValueError(f"{source}: concepts not loaded: {missing}")
 
     adults = sta.df.filter(pl.col("age") >= cfg["adult_age"]).select(stay)  # sta: stays with an age
-    # The grid starts at ICU admission. max_len includes the step at 24 h, so drop it.
+    # Drop the window endpoint included by max_len.
     first = (dyn.df.join(adults, on=stay, how="semi")
              .filter(pl.col("time") < pl.col("time").min().over(stay) + window))
     values = {}
@@ -92,7 +84,7 @@ def write_source(source: str, cfg: dict) -> None:
         kde_rows += [{"concept": c, **row} for row in rows]
     del values
 
-    for kind in ("hist", "kde", "counts"):  # counts: not written by this script, removed if present
+    for kind in ("hist", "kde", "counts"):  # Also clear stale counts files.
         (out / f"{source}_{kind}.csv").unlink(missing_ok=True)
     safe_hist.write_tables({out / f"{source}_hist.csv": (HIST_COLUMNS, hist_rows),
                             out / f"{source}_kde.csv": (KDE_COLUMNS, kde_rows)}, k, r)

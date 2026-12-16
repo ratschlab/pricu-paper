@@ -56,7 +56,7 @@ def tex(s: str) -> str:
 
 
 def rich(s: str) -> str:
-    """Plain text with `code` spans (\\texttt) and a "PENDING: ..." tail (\\PENDING)."""
+    """Render `code` spans with \\texttt and a trailing "PENDING: ..." with \\PENDING."""
     pending = ""
     if "PENDING:" in s:
         s, _, rest = s.partition("PENDING:")
@@ -97,7 +97,7 @@ def _omop(row: dict) -> str:
 
 
 def category_label(category: str) -> str:
-    """'treatment_indicator' -> 'Treatment indicator'; no category -> 'Other'."""
+    """Render 'treatment_indicator' as 'Treatment indicator'. Use 'Other' for blank categories."""
     text = category.replace("_", " ")
     return text[:1].upper() + text[1:] if text else "Other"
 

@@ -1,22 +1,15 @@
-"""Histograms that are safe to publish, and the only writer of aggregate files.
+"""Build and write aggregates with small-cell suppression. The only writer of aggregate files.
 
-Rule: no published count of stays lies between 1 and ``min_cell - 1``.
-
-1. Each concept has a fixed list of partitions in the config, finest first, never
-   derived from the data. The histogram uses the first partition in which every
-   cell has 0 or at least ``min_cell`` stays (none fits: nothing is published).
-   Cell boundaries do not show where a small cell was. The choice of partition
-   does show that a finer one had a small cell somewhere.
-2. Counts are rounded to the nearest ``round_to``, and shares are computed from
-   the rounded counts, so exact totals cannot be recomputed.
-3. Totals below ``min_cell``, 0 included, are left blank: one marker for 0 to
-   ``min_cell - 1``.
-4. :func:`safe_kde` writes a kernel density estimate of the per-stay values on a
-   fixed grid, without a count. Grid points with fewer than ``min_cell`` values
-   within three bandwidths are left blank, and densities are rounded to 4
-   decimals. This hides isolated stays in the tails. It is not a formal bound.
-5. :func:`write_tables` refuses any count column (name starting with ``n_``) that
-   is negative, holds 1 to ``min_cell - 1`` or is not a multiple of ``round_to``.
+- Partitions are fixed in the config, never derived from the data.
+- Use the finest configured partition with at least ``min_cell`` stays overall and in
+  each nonempty cell. Omit the histogram if none fits. The partition choice can reveal
+  that a finer partition had a small cell.
+- Round counts to the nearest multiple of ``round_to`` and compute shares from them.
+  Leave totals below ``min_cell`` blank, including zero.
+- :func:`safe_kde` reports densities on a fixed grid without counts. Leave a point blank
+  if fewer than ``min_cell`` values lie within three bandwidths. Round densities to four
+  decimals. This suppression has no formal bound.
+- :func:`write_tables` rejects negative, small positive or unrounded counts in ``n_`` columns.
 """
 
 from __future__ import annotations
@@ -43,7 +36,7 @@ def bin_edges(start: float, stop: float, width: float, open_low: bool = False,
 
 
 def count_bins(values: np.ndarray, edges: list[float]) -> list[int]:
-    """Counts per bin ``[lo, hi)``. Values outside the edges are an error, not dropped."""
+    """Count values per bin ``[lo, hi)``. Raise on values outside the edges."""
     values = np.asarray(values, dtype=float)
     if np.isnan(values).any():
         raise ValueError("values contain NaN")
@@ -86,11 +79,9 @@ def grid_points(start: float, stop: float, step: float) -> list[float]:
 
 def safe_kde(values: np.ndarray, grid: list[float], bandwidth: float, per: float,
              min_cell: int) -> list[dict]:
-    """Rows ``x, share_per_bin``: a Gaussian KDE with a fixed bandwidth.
+    """Return ``x, share_per_bin`` rows for a fixed-bandwidth Gaussian KDE.
 
-    ``share_per_bin`` is the density times *per* (the bin width of the bars), so the
-    curve and the bars share one scale. No count is written: a second total next to
-    the histogram's would allow differencing. Returns ``[]`` if there are fewer than
+    ``share_per_bin`` is the density times the bin width *per*. Return ``[]`` below
     *min_cell* values.
     """
     v = np.sort(np.asarray(values, dtype=float))
@@ -126,10 +117,7 @@ def _fmt(value) -> str:
 
 def write_tables(tables: dict[Path, tuple[list[str], list[dict]]], min_cell: int,
                  round_to: int) -> None:
-    """Write ``{path: (columns, rows)}`` as CSV files.
-
-    Every count of every table is checked first. If one fails, nothing is written.
-    """
+    """Check all tables before writing ``{path: (columns, rows)}`` as CSV files."""
     for columns, rows in tables.values():
         for row in rows:
             if list(row) != columns:

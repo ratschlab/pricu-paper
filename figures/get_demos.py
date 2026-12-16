@@ -1,9 +1,7 @@
 """Download and import the open demo datasets with pricu (no account needed).
 
-The demos are the sources of the ``demo`` set in config/distributions.json. Each goes
-to the source's data directory (config/paths.local.json, else pricu's default).
-Raw files already present and tables already imported are skipped, so a second run
-does nothing. Prints only the source names and directories.
+The ``demo`` set in config/distributions.json selects the sources. Use the directory in
+config/paths.local.json or pricu's default. Skip existing downloads and imports.
 
     python -m figures.get_demos
 """

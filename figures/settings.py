@@ -21,7 +21,7 @@ def partitions(concept_cfg: dict) -> list[list[float]]:
 
 
 def bar_width(concept_cfg: dict) -> float:
-    """Width of the finest partition: the "per bin" of the y axis."""
+    """Use the finest bin width for the y axis."""
     return concept_cfg["partitions"][0]["width"]
 
 
@@ -38,10 +38,9 @@ def source_set(cfg: dict, source: str) -> str:
 
 
 def data_dir(source: str) -> Path | None:
-    """Base directory of the imported data (pricu's ``data_dir``) for *source*.
+    """Read pricu's ``data_dir`` for *source* from ``pricu_data`` in config/paths.local.json.
 
-    From config/paths.local.json, key ``pricu_data``: the source's own entry, else
-    ``default``. ``None`` (no file or no entry): pricu falls back to PRICU_DATA_PATH.
+    Use the source entry, then ``default``. Return ``None`` for pricu's PRICU_DATA_PATH fallback.
     """
     path = ROOT / "config" / "paths.local.json"
     if not path.exists():
