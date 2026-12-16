@@ -366,6 +366,20 @@ class BenchRun:
         self.software: dict[str, dict[str, Any]] = {}
         self.done: set[tuple[Any, ...]] = set()
 
+    # sources and their version folders
+
+    def src_key(self, source: str) -> str:
+        """pricu's key of the benchmarked version, e.g. ``miiv@2.2``."""
+        version = self.cfg["source_versions"].get(source)
+        return f"{source}@{version}" if version else source
+
+    def version_dir(self, base: str | Path, source: str) -> Path:
+        """pricu's folder of the benchmarked version: ``<base>/<source>/v<version>/``."""
+        from pricu.data.paths import version_data_dir
+
+        version = self.cfg["source_versions"].get(source)
+        return version_data_dir(source, version, base) if version else Path(base) / source
+
     # result files
 
     def result_path(self, tool: str, source: str) -> Path:
@@ -508,11 +522,11 @@ class BenchRun:
         src = self.paths["sources"][job.source]
         run = self.mods["run"]
         if job.stage == "import":
-            key, files = ("raw", job.source), run._files(Path(src["raw"]) / job.source)
+            key, files = ("raw", job.source), run._files(self.version_dir(src["raw"], job.source))
             files = [f for f in files if f.suffix not in (".parquet", ".fst")]
         elif job.tool == "pricu":
             key = ("pricu", job.source)
-            files = run._files(Path(src["pricu"]) / job.source, ".parquet")
+            files = run._files(self.version_dir(src["pricu"], job.source), ".parquet")
         else:
             key = ("ricu", job.source)
             d = Path(src["ricu"]) / job.source
@@ -539,7 +553,7 @@ class BenchRun:
                 "run",
                 job.workload,
                 "--source",
-                job.source,
+                self.src_key(job.source),
                 "--n-workers",
                 str(job.n_workers),
                 "--workloads-file",
@@ -553,7 +567,7 @@ class BenchRun:
                     stages,
                     "link-raw",
                     "--source",
-                    job.source,
+                    self.src_key(job.source),
                     "--raw-dir",
                     src["raw"],
                     "--scratch-dir",
@@ -567,8 +581,9 @@ class BenchRun:
         ricu_dir = Path(src["ricu"])
         if job.stage == "import":
             import_dir = ricu_dir = job_dir / "import"
-            if mirror_raw(Path(src["raw"]) / job.source, import_dir / job.source) == 0:
-                raise SystemExit(f"no raw files for {job.source}")
+            # ricu reads the files of one version from <import>/<source>/.
+            if mirror_raw(self.version_dir(src["raw"], job.source), import_dir / job.source) == 0:
+                raise SystemExit(f"no raw files for {self.src_key(job.source)}")
         cmd = [self.rscript, "--vanilla"]
         if job.variant == "patched":
             wrapper = self.r_scripts / "source_overrides" / f"{job.source}.R"
@@ -591,10 +606,11 @@ class BenchRun:
         return cmd, env, import_dir
 
     def count_import(self, job: Job, import_dir: Path) -> dict[str, Any]:
-        d = import_dir / job.source
         if job.tool == "pricu":
+            d = self.version_dir(import_dir, job.source)
             cmd = [self.python, str(self.workloads_file.parent / "stages.py"), "count", str(d)]
         else:
+            d = import_dir / job.source
             cmd = [self.rscript, "--vanilla", str(BENCH_R / "probe.R"), "count", str(d), job.source]
         out = subprocess.run(cmd, check=True, capture_output=True, text=True, timeout=3600).stdout
         counted: dict[str, Any] = json.loads(out.strip().splitlines()[-1])
@@ -836,14 +852,14 @@ def main(argv: list[str] | None = None) -> int:
     )
     no_raw = sorted(
         {
-            j.source
+            bench_run.src_key(j.source)
             for j in jobs
             if j.stage == "import"
-            and not (Path(bench_run.paths["sources"][j.source]["raw"]) / j.source).is_dir()
+            and not bench_run.version_dir(bench_run.paths["sources"][j.source]["raw"], j.source).is_dir()
         }
     )
     if no_raw:
-        raise SystemExit(f"no <raw>/<source> directory for {no_raw} (raw is the parent)")
+        raise SystemExit(f"no <raw>/<source>/v<version> folder for {no_raw} (raw is the parent)")
     if not args.dry_run:
         bench_run.lock_run_dir()
     bench_run.load_existing(jobs)

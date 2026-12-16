@@ -219,7 +219,9 @@ def test_jobs_run_in_utc(tmp_path, monkeypatch):
                                      "ricu": str(tmp_path)}}},
         python="python", rscript="Rscript", r_scripts=tmp_path,
         workloads_file=tmp_path / "workloads.json", workloads={"load_hr": {"interval_h": 1}},
+        cfg=CFG,
     )
+    stub.src_key = lambda s: rc.BenchRun.src_key(stub, s)
     for i, tool in enumerate(("pricu", "ricu")):
         job = rc.Job("mimic", tool, "load_hr", "load", "default", 8, 1,
                      None if tool == "pricu" else "stock", 0)
@@ -227,3 +229,67 @@ def test_jobs_run_in_utc(tmp_path, monkeypatch):
         job_dir.mkdir()
         _, env, _ = rc.BenchRun.command(stub, job, job_dir)
         assert env["TZ"] == rc.JOB_TZ == "UTC"
+
+
+def _versioned_stub(tmp_path):
+    from types import SimpleNamespace
+
+    raw = tmp_path / "raw"
+    stub = SimpleNamespace(
+        cfg=CFG, python="python", rscript="Rscript", r_scripts=tmp_path,
+        paths={"sources": {"miiv": {"raw": str(raw), "pricu": str(tmp_path / "pricu"),
+                                    "ricu": str(tmp_path / "ricu")}}},
+        workloads_file=tmp_path / "workloads.json", workloads={"import": {}},
+    )
+    stub.src_key = lambda s: rc.BenchRun.src_key(stub, s)
+    stub.version_dir = lambda b, s: rc.BenchRun.version_dir(stub, b, s)
+    return stub, raw
+
+
+def test_versioned_source_keys(tmp_path):
+    # pricu gets the configured version, not its latest one: MIMIC-IV stays 2.2.
+    stub, raw = _versioned_stub(tmp_path)
+    assert CFG["source_versions"]["miiv"] == "2.2"
+    assert stub.src_key("miiv") == "miiv@2.2"
+    assert stub.version_dir(raw, "miiv") == raw / "miiv" / "v2_2"
+    assert stub.version_dir(raw, "eicu_demo") == raw / "eicu_demo" / "v2_0_1"
+    job = rc.Job("miiv", "pricu", "load_hr", "load", "default", 8, 1, None, 0)
+    (tmp_path / "j").mkdir()
+    cmd, _, _ = rc.BenchRun.command(stub, job, tmp_path / "j")
+    assert cmd[cmd.index("--source") + 1] == "miiv@2.2"
+    assert cmd[cmd.index("--data-dir") + 1] == str(tmp_path / "pricu")
+
+
+def test_ricu_import_mirrors_the_version_folder(tmp_path):
+    # ricu finds the files of the benchmarked version directly in <import>/<source>/.
+    stub, raw = _versioned_stub(tmp_path)
+    (raw / "miiv" / "v2_2" / "hosp").mkdir(parents=True)
+    (raw / "miiv" / "v2_2" / "hosp" / "admissions.csv.gz").write_text("x")
+    (raw / "miiv" / "v3_1" / "hosp").mkdir(parents=True)
+    (raw / "miiv" / "v3_1" / "hosp" / "admissions.csv.gz").write_text("y")
+    job = rc.Job("miiv", "ricu", "import", "import", "default", 8, 1, "stock", 0)
+    job_dir = tmp_path / "j"
+    job_dir.mkdir()
+    _, _, import_dir = rc.BenchRun.command(stub, job, job_dir)
+    linked = import_dir / "miiv" / "hosp" / "admissions.csv.gz"
+    assert linked.resolve() == (raw / "miiv" / "v2_2" / "hosp" / "admissions.csv.gz").resolve()
+    assert sorted(p.name for p in (import_dir / "miiv").iterdir()) == ["hosp"]
+
+
+def test_pricu_count_reads_the_version_folder(tmp_path, monkeypatch):
+    stub, _ = _versioned_stub(tmp_path)
+    seen = []
+
+    def fake_run(cmd, **_kw):
+        from types import SimpleNamespace
+
+        seen.append(cmd)
+        return SimpleNamespace(stdout='{"tables": 1}\n')
+
+    monkeypatch.setattr(rc.subprocess, "run", fake_run)
+    pricu_job = rc.Job("miiv", "pricu", "import", "import", "default", 8, 1, None, 0)
+    ricu_job = rc.Job("miiv", "ricu", "import", "import", "default", 8, 1, "stock", 0)
+    rc.BenchRun.count_import(stub, pricu_job, tmp_path / "imp")
+    rc.BenchRun.count_import(stub, ricu_job, tmp_path / "imp")
+    assert seen[0][-1] == str(tmp_path / "imp" / "miiv" / "v2_2")
+    assert seen[1][-2:] == [str(tmp_path / "imp" / "miiv"), "miiv"]

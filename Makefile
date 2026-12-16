@@ -33,7 +33,7 @@
 PYTHON ?= .venv/bin/python
 # Default to the paper's benchmark runs when present. Linux output uses the first repeat from each run.
 RUN ?= $(wildcard results/bench/m3ultra-256g/final)
-RUN_LINUX ?= $(wildcard results/bench/epycmilan-62v-1t/prerelease-full-r*)
+RUN_LINUX ?= $(wildcard results/bench/epycmilan-62v-1t/final-r*)
 SET ?= demo
 export POLARS_MAX_THREADS ?= 8
 

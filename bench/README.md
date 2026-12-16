@@ -10,7 +10,7 @@ python bench/run_bench.py --id m3ultra-256g --run-name 2026-11-26 # resume that 
 
 For Linux setup, see [RUNBOOK_linux.md](RUNBOOK_linux.md).
 
-The runner uses psutil for the memory cap and checks for ricu 0.6.3. Settings are in `config/bench.json`. Copy `config/bench_paths.example.json` to `config/bench_paths.local.json`. Set `raw`, `pricu` and `ricu` to the parents of `<source>/` for the raw files, Parquet imports and fst imports.
+The runner uses psutil for the memory cap and checks for ricu 0.6.3. Settings are in `config/bench.json`. Copy `config/bench_paths.example.json` to `config/bench_paths.local.json`. Set `raw`, `pricu` and `ricu` to the parents of `<source>/` for the raw files, Parquet imports and fst imports. Raw files and Parquet imports sit in pricu's version folders `<source>/v<version>/`. The benchmarked versions are `source_versions` in `config/bench.json`: pricu gets `<source>@<version>`, and ricu imports a flat copy of the version folder.
 
 ## Code from pricu
 

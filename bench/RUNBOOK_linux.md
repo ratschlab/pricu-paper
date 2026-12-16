@@ -47,7 +47,7 @@ git clone https://github.com/ratschlab/pricu-paper.git $PAPER
 python3 $PAPER/env/fetch_pricu.py $PRICU_TREE    # pricu v0.1.0 source archive, checksum checked
 ```
 
-The archive has no git history, so the results record `pricu.commit` as null. Verify it with the commands below.
+Verify the fetched source with the commands below.
 
 ```bash
 grep -m1 __version__ $PRICU_TREE/src/pricu/__init__.py      # 0.1.0
@@ -109,16 +109,17 @@ make check PYTHON=$PY
 | `aumc` | AmsterdamUMCdb | 1.0.2 |
 | `sic` | SICdb | 1.0.6 |
 
-Keep the distributed layout in `$RAW/<source>/`. MIMIC-IV uses `hosp/` and `icu/`, HiRID uses `observation_tables/` and `pharma_records/`, and SICdb uses flat `.csv.gz` files. Symlinked directories work. The benchmark leaves `$RAW` untouched.
+The benchmark uses these versions (`source_versions` in `config/bench.json`). Keep each source in its version folder `$RAW/<source>/v<version>/`, for example `$RAW/miiv/v2_2/`, with the distributed layout inside. MIMIC-IV uses `hosp/` and `icu/`, HiRID uses `observation_tables/` and `pharma_records/`, and SICdb uses flat `.csv.gz` files. Symlinked directories work. The benchmark leaves `$RAW` untouched.
 
-Download PhysioNet sources with `pricu download <source> --data-dir $RAW`. Set `PHYSIONET_USER` and `PHYSIONET_PASSWORD` in the environment only. Request AmsterdamUMCdb from its provider and place it in `$RAW/<source>/` by hand.
+Download PhysioNet sources into their version folders with `pricu download <source>@<version> --data-dir $RAW`, for example `miiv@2.2`. Set `PHYSIONET_USER` and `PHYSIONET_PASSWORD` in the environment only. Request AmsterdamUMCdb from its provider and place it in `$RAW/aumc/v1_0_2/` by hand.
 
 Compare file names with pricu's source configuration using the commands below.
 
 ```bash
-for s in mimic miiv eicu hirid aumc sic; do
-  $PY -c "import sys; from pricu.config.loader import load_src_cfg; from pricu.data.importer import _format_expected_layout; print(_format_expected_layout(load_src_cfg(sys.argv[1])))" $s | head -15
-  ls $RAW/$s | head -15
+for s in mimic@1.4 miiv@2.2 eicu@2.0 hirid@1.1.1 aumc@1.0.2 sic@1.0.6; do
+  d=$RAW/${s%@*}/v$(echo ${s#*@} | tr . _)      # e.g. $RAW/miiv/v2_2
+  $PY -c "import sys; from pathlib import Path; from pricu.config.loader import load_src_cfg; from pricu.data.importer import _format_expected_layout; print(_format_expected_layout(load_src_cfg(sys.argv[1]), Path(sys.argv[2])))" $s $d | head -15
+  ls $d | head -15
 done
 ```
 
@@ -130,14 +131,15 @@ Prepare imports for `load_*` and `grid` using the benchmark's pricu and ricu ver
 
 ```bash
 mkdir -p $DATA/pricu $SCRATCH/tmp
-for s in mimic eicu miiv hirid aumc sic; do
+for s in mimic@1.4 eicu@2.0 miiv@2.2 hirid@1.1.1 aumc@1.0.2 sic@1.0.6; do
+  v=${s%@*}/v$(echo ${s#*@} | tr . _)          # e.g. miiv/v2_2
   $PY $PRICU_TREE/benchmarks/stages.py link-raw --source $s --raw-dir $RAW --scratch-dir $DATA/pricu
   POLARS_MAX_THREADS=8 TMPDIR=$SCRATCH/tmp $PY -c "import sys, pricu; from pathlib import Path; pricu.import_src(sys.argv[1], data_dir=Path(sys.argv[2]), verbose=False)" $s $DATA/pricu
-  $PY $PRICU_TREE/benchmarks/stages.py count $DATA/pricu/$s     # {"tables": .., "rows": .., "cols": ..}
+  $PY $PRICU_TREE/benchmarks/stages.py count $DATA/pricu/$v     # {"tables": .., "rows": .., "cols": ..}
 done
 ```
 
-`link-raw` fails if `$DATA/pricu/<source>/` already exists. Remove an unfinished one first.
+`link-raw` fails if `$DATA/pricu/<source>/v<version>/` already exists. Remove an unfinished one first.
 
 **ricu (fst)**
 
@@ -146,10 +148,11 @@ Use stock ricu for the sources below. The mirrored directories and file links ke
 ```bash
 cd $PAPER
 mkdir -p $DATA/ricu
-for s in mimic eicu miiv hirid aumc; do
-  $PY -c "import sys; from pathlib import Path; from bench.run_bench import mirror_raw; print(mirror_raw(Path(sys.argv[1]), Path(sys.argv[2])))" $RAW/$s $DATA/ricu/$s
-  TMPDIR=$SCRATCH/tmp RICU_SRC_LOAD= $RENV/bin/Rscript --vanilla -e 'a <- commandArgs(TRUE); data.table::setDTthreads(8L); ricu::import_src(a[1], data_dir = a[2], force = TRUE, verbose = FALSE)' $s $DATA/ricu/$s
-  $RENV/bin/Rscript --vanilla bench/r/probe.R count $DATA/ricu/$s $s   # tables must equal expected_tables
+for s in mimic@1.4 eicu@2.0 miiv@2.2 hirid@1.1.1 aumc@1.0.2; do
+  n=${s%@*}; v=v$(echo ${s#*@} | tr . _)       # e.g. miiv, v2_2
+  $PY -c "import sys; from pathlib import Path; from bench.run_bench import mirror_raw; print(mirror_raw(Path(sys.argv[1]), Path(sys.argv[2])))" $RAW/$n/$v $DATA/ricu/$n
+  TMPDIR=$SCRATCH/tmp RICU_SRC_LOAD= $RENV/bin/Rscript --vanilla -e 'a <- commandArgs(TRUE); data.table::setDTthreads(8L); ricu::import_src(a[1], data_dir = a[2], force = TRUE, verbose = FALSE)' $n $DATA/ricu/$n
+  $RENV/bin/Rscript --vanilla bench/r/probe.R count $DATA/ricu/$n $n   # tables must equal expected_tables
 done
 ```
 
@@ -158,7 +161,7 @@ For SICdb, run the import stage under the patched wrapper described in [bench/RE
 ```bash
 cd $PAPER
 mkdir -p $SCRATCH/tmp/sic_out
-$PY -c "import sys; from pathlib import Path; from bench.run_bench import mirror_raw; print(mirror_raw(Path(sys.argv[1]), Path(sys.argv[2])))" $RAW/sic $DATA/ricu/sic
+$PY -c "import sys; from pathlib import Path; from bench.run_bench import mirror_raw; print(mirror_raw(Path(sys.argv[1]), Path(sys.argv[2])))" $RAW/sic/v1_0_6 $DATA/ricu/sic
 TZ=UTC TMPDIR=$SCRATCH/tmp PRICU_PAPER_BENCH_R_DIR=$PAPER/bench/r \
   OMP_NUM_THREADS=8 R_DATATABLE_NUM_THREADS=8 \
   $RENV/bin/Rscript --vanilla $PRICU_TREE/tests/comparison/r_scripts/source_overrides/sic.R \
@@ -237,9 +240,9 @@ echo "benchmark exit ${PIPESTATUS[0]}"
 
 Job stderr goes to `$SCRATCH/logs/$BENCH_ID/$RUN/`. Each job updates `results/bench/$BENCH_ID/$RUN/<tool>_<source>.json`.
 
-**Repeats.** To share work across identical machines, use `--max-repeats 1` and a separate run name on each machine. The figures and tables pool the runs. The published Linux results use `prerelease-full-r1` to `-r3` of `epycmilan-62v-1t`.
+**Repeats.** To share work across identical machines, use `--max-repeats 1` and a separate run name on each machine. The figures and tables pool the runs. The published Linux results use `final-r1` to `-r3` of `epycmilan-62v-1t`.
 
-**Adding a source later.** Use `--sources <source>` with the same `$BENCH_ID`, `$RUN` and `--max-repeats`. Match the binding recorded under `settings`. Each result file records its pricu commit and code hashes.
+**Adding a source later.** Use `--sources <source>` with the same `$BENCH_ID`, `$RUN` and `--max-repeats`. Match the binding recorded under `settings`. Each result file records the pricu version and the hashes of the benchmark code.
 
 ### Resume and exit status
 
