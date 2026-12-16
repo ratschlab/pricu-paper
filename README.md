@@ -58,7 +58,7 @@ run it one source at a time and not during a benchmark.
   loading, per-stay grid) runs in a fresh process. Wall time and peak memory are measured per stage, with three
   repeats per job. Both tools use 8 threads and 1 thread, and pricu also runs with 4 worker processes. ricu is CRAN
   0.6.3 with the corrections of pricu's comparison harness. Its import is stock. Stock ricu load and grid run once
-  at 8 threads as a sensitivity check. A job that hits its time or memory limit is reported as a lower bound.
+  at 8 threads as a sensitivity check.
 - **Comparison:** `make comparison` runs pricu's own comparison suite against ricu 0.6.3. `make parity` turns the
   test results into `results/parity/parity_matrix.csv` (one outcome per concept, source and test) and
   `make provenance` records which run it came from. Logs and test reports stay out of `results/`.
