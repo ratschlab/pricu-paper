@@ -13,7 +13,7 @@ Benchmark, comparison, figures and tables of the pricu Application Note. The pri
 | `figures/`, `tables/` | Scripts for the figures and the LaTeX tables, from `results/` and the curated `tables/*.csv` |
 | `results/` | Benchmark timings, binned distribution aggregates, the comparison outcomes, concept coverage, test coverage |
 | `out/` | The figures (PDF) and tables (`.tex`) used in the manuscript |
-| `tests/` | Tests on synthetic data, and a privacy check of every file in `results/` |
+| `tests/` | Tests on synthetic data |
 
 ## Setup
 
@@ -50,7 +50,7 @@ make figures tables                      # figures and tables from results/
 make check                               # tests and the privacy check
 ```
 
-The benchmark runs on the full databases only. The full comparison needs about 70 GB of memory on eICU-CRD.
+The published benchmark ran on the full databases. On the demo datasets the benchmark runs only as a smoke test (`--smoke`), which checks the setup and writes nothing to `results/`. The full comparison needs about 70 GB of memory on eICU-CRD.
 
 ## How the numbers are made
 
