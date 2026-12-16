@@ -6,11 +6,12 @@
 
 Each bar is the median over the datasets of the per-dataset ratio, drawn from 1
 (no difference) on a log axis. Dots are the datasets, whiskers the quartiles across
-them (all in one faint grey). Each per-dataset value is the mean over the repeats, as in
-the benchmark tables and bench_summary.csv: the three repeats of the Mac run, and on
-Linux the first repeat of each of the three runs (bench_results.load_run). Both tools
-run at 8 threads with one worker (ricu import stock, SICdb import patched, load and
-grid patched, as in the other figures). Above each bar: pricu's median wall time / peak memory over the datasets.
+them, all in one faint grey. Each per-dataset value is the mean over the repeats, as in
+the benchmark tables and bench_summary.csv. On the Mac these are the three repeats of
+the run. On Linux they are the first repeat of each of the three runs
+(bench_results.load_run). Both tools run at 8 threads with one worker. The ricu variants
+are those of the other figures: stock import (SICdb patched), patched load and grid.
+Above each bar is pricu's median wall time or peak memory over the datasets.
 
     python -m figures.plot_bench_compact [--mac <run dir>...] [--linux <run dir>...]
 """

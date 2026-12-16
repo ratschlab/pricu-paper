@@ -7,16 +7,16 @@
 
 The suite is the one in the pricu tree (``tests/comparison/``), against CRAN ricu 0.6.3 with the
 harness's in-memory corrections ("patched"), the reference of the paper. Per source it runs two
-lanes, one pytest process each, one after the other:
+suites one after the other, each in its own pytest process (a "lane"):
 
-- ``ext``: every concept (``test_extensive_comparison.py``);
-- ``grid``: the per-stay grid of every concept that is not static (``test_grid_comparison.py``),
-  the list taken from the tree's concept dictionary.
+- ``ext``: every concept (``test_extensive_comparison.py``).
+- ``grid``: the per-stay grid of every concept that is not static (``test_grid_comparison.py``).
+  The list comes from the tree's concept dictionary.
 
 ``--suites ext grid other`` also runs the core and id-table tests, which the parity matrix does
 not read. A lane writes ``<work>/runs/<run-name>/<source>_<suite>_patched_<run-name>.xml`` and a
-log next to it. The run name is also the tag ``make parity`` selects the files by. Lanes of other sources
-already in the run directory stay, so a run can be built one source at a time.
+log next to it. ``make parity`` selects the files by the run name. Files of other sources already
+in the run directory stay, so a run can be built one source at a time.
 
 Paths (none is needed for the demos if the defaults hold):
 
@@ -87,13 +87,13 @@ PYTEST_FLAGS = ["-p", "no:cacheprovider", "-o", "addopts=", "-q", "-rfs", "--ass
 UNSAFE_ARG = re.compile(r"--(assert|tb|show-capture|capture|showlocals|full-trace|override-ini)\b.*"
                         r"|-[A-Za-z]*[ls][A-Za-z]*|-[rop].*")
 
-# Generous R timeouts and small R batches: on a full dataset one batch can take long, a timeout
-# would turn its tests into skips, and smaller batches keep R's memory down. Values already set
-# in the environment win.
+# Long R timeouts and small R batches. On a full dataset one batch can take long, and a timeout
+# would turn its tests into skips. Smaller batches keep R's memory down. Values already set in
+# the environment win.
 ENV_DEFAULTS = {"PRICU_R_TIMEOUT": "14400", "PRICU_R_BATCH_SIZE": "4", "PRICU_GRID_R_TIMEOUT": "43200"}
 
-# Sources CRAN ricu has no configuration for: the harness script that writes one for
-# RICU_CONFIG_PATH (only for that source's lanes).
+# Sources that CRAN ricu has no configuration for, and the harness script that writes one for
+# RICU_CONFIG_PATH. Used only for that source's lanes.
 RICU_CONFIG_SCRIPTS = {"miiv_demo": "make_miivdemo_ricu_config.py"}
 
 # Printed by R in the environment check, one "key value" pair per line.

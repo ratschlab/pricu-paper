@@ -27,7 +27,7 @@ from figures import bench_results as br
 from figures.plot_bench import fmt_gb, fmt_time
 from tables import supplement
 
-COLUMNS = [  # (tool, setting, variant); "headline" = stock import (SICdb patched), patched load/grid (stock load/grid not shown)
+COLUMNS = [  # (tool, setting, variant). "headline": stock import (SICdb patched), patched load/grid
     ("ricu", "default", "headline"),
     ("pricu", "default", "headline"),
     ("ratio", "default", None),

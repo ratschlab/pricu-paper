@@ -17,8 +17,10 @@ interrupted run continues where it stopped. A job killed from outside
 (status ``killed``) is tried once more. Timeouts and memory kills are results
 and are kept.
 
-With a lane lock configured, each job holds it while it runs (and while its
-inputs are read into the page cache). See bench/README.md.
+With ``lane_lock`` set in the paths file, each job holds that lock while it
+runs and while its inputs are read into the page cache. The lock is shared
+with other heavy jobs on the machine, such as comparison runs. See
+bench/README.md.
 """
 
 from __future__ import annotations
@@ -151,7 +153,7 @@ def plan_jobs(
                     if tool == "pricu":
                         variants = [(None, cfg["repeats"]["pricu"][stage])]
                     elif stage == "import":
-                        # stock ricu cannot import every source (sic): those run patched
+                        # stock ricu cannot import some sources (sic), so those run patched
                         iv = "patched" if src in cfg.get("ricu_import_patched", []) else "stock"
                         variants = [(iv, cfg["repeats"]["ricu"]["import"])]
                     else:
@@ -212,7 +214,7 @@ def finished(
 
 
 class LaneLock:
-    """A directory lock (``mkdir``) shared with the validation lanes on this machine.
+    """A directory lock (``mkdir``) shared with other heavy jobs on this machine (``lane_lock``).
 
     The owner file holds this process's pid first. The lock is removed only if
     it still names this pid.
@@ -539,8 +541,8 @@ class BenchRun:
     def command(self, job: Job, job_dir: Path) -> tuple[list[str], dict[str, str], Path | None]:
         """Command and environment of the measured process, and the import dir if any."""
         src = self.paths["sources"][job.source]
-        # Every job runs in UTC: ricu builds the MIMIC-IV patient-level origin in the local
-        # time zone (pricu works in UTC), so R must not depend on the machine's setting.
+        # Every job runs in UTC. ricu builds the MIMIC-IV patient-level origin in the local
+        # time zone and pricu works in UTC, so R must not depend on the machine's setting.
         env = dict(os.environ) | {"TZ": JOB_TZ}
         import_dir = None
         if job.stage == "import":
@@ -695,7 +697,7 @@ class BenchRun:
         return True
 
     def attempt(self, job: Job) -> dict[str, Any] | None:
-        """One run of *job* under the lane lock, or ``None`` if skipped for disk space."""
+        """One run of *job* under the shared lock, or ``None`` if skipped for disk space."""
         try:
             self.lock.acquire(job.id)
             if not self.disk_ok(job):

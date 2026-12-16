@@ -1,26 +1,27 @@
-"""Parity matrix from the validation run's JUnit XML -> results/parity/parity_matrix.csv.
+"""Comparison outcome matrix ("parity matrix") from JUnit XML -> results/parity/parity_matrix.csv.
 
-Input: the JUnit files of one validation run of pricu's comparison suite against patched
-ricu, named ``<lane>_<suite>_patched_<tag>.xml`` with suite ``ext`` (concept loading,
+Input: the JUnit files of one run of pricu's comparison suite against patched ricu. Each
+file comes from one pytest process ("lane") for one source and suite. Files are named
+``<lane>_<suite>_patched_<tag>.xml``. The suite is ``ext`` (concept loading,
 ``test_concept_comparison``) or ``grid`` (per-stay grids, ``test_clipped_grid_matches_r``).
-Only test ids and outcomes are read. Skip messages are matched against fixed phrases
-and never copied.
+Only test ids and outcomes are read. Skip messages are matched against fixed phrases and
+never copied.
 
-Without ``--tag`` the directory is read in the layout of a full validation cycle (file names
-without a tag, ``CYCLE``): the concept test from ``<lane>_ext_patched.xml`` and the per-stay
-test from ``<lane>_grid_patched_alldyn.xml``, the lane over all time-dependent concepts. The
-cycle's plain ``<lane>_grid_patched.xml`` runs a subset of those concepts; it is not read into
-the matrix, only checked to agree with the full lane test by test. A lane of another dataset
-version labels its sources (``LANE_LABELS``: lane ``miiv31`` gives source ``miiv@3.1``,
-``miiv`` is version 2.2).
+Without ``--tag`` the directory is read in the layout of pricu's full release validation run
+(a "cycle"), whose file names carry no tag (``CYCLE``). The concept test comes from
+``<lane>_ext_patched.xml``. The per-stay test comes from ``<lane>_grid_patched_alldyn.xml``,
+which covers all time-dependent concepts. The plain ``<lane>_grid_patched.xml`` of a cycle
+runs a subset of those concepts. It is not read into the matrix, only checked to agree with
+the full file test by test. A lane for another dataset version relabels its sources
+(``LANE_LABELS``). Lane ``miiv31`` gives source ``miiv@3.1``, and ``miiv`` is version 2.2.
 
-``--added <file>`` names the concepts added beyond ricu 0.6.3 (a concept dictionary in JSON,
-such as the R definitions the comparison harness adds to ricu, or one name per line). The
-matrix then holds the other concepts (those of ricu) only. In the cycle layout the same run
-also writes ``parity_matrix_added.csv`` from the extension lanes (``<lane>_ext_ext.xml``,
-``<lane>_grid_ext.xml``) for the added concepts, and ``parity_matrix_ext_ricu.csv`` for the
-ricu concepts those lanes also test (the ones that reach the extended ricu functions), each
-with its own test counts.
+``--added <file>`` names the concepts added beyond ricu 0.6.3. It is a concept dictionary in
+JSON, such as the R definitions the comparison harness adds to ricu, or one name per line. The
+matrix then holds only the other concepts, those of ricu. For a cycle, the same call also
+writes two more matrices from the extension lanes (``<lane>_ext_ext.xml``,
+``<lane>_grid_ext.xml``), each with its own test counts. ``parity_matrix_added.csv`` holds
+the added concepts. ``parity_matrix_ext_ricu.csv`` holds the ricu concepts that those lanes
+also test, because they reach the extended ricu functions.
 
 Per concept, source and test (``load``, ``grid``):
     pass, fail, no_source_data (the harness found that ricu and pricu both return no data),
@@ -30,13 +31,13 @@ Combined ``outcome``: fail if any test failed, else pass if any passed, else no_
 else skipped, else not_defined (the suite does not test the concept for this source
 because the concept dictionary has no items for it there).
 
-``load_rows`` (for a concept test that passed or failed): ``identical`` if the test passed, both
-tables have the same number of rows and every row found its counterpart by key, ``differ``
-otherwise. A test can pass with a tolerated share of unmatched rows, so the outcome alone does
-not say this. It comes from the harness's console report ("Extensive comparison report") in the
-log next to each ``ext`` file (``<lane>_ext_patched_<tag>.log``, beside the file a link points
-to). Only the status, row-count, ``diff`` and marker fields of each concept line are parsed, and
-only the flag is kept.
+``load_rows`` (for a concept test that passed or failed) is ``identical`` if the test passed,
+both tables have the same number of rows and every row found its counterpart by key. It is
+``differ`` otherwise. A test can pass with a tolerated share of unmatched rows, so the outcome
+alone does not say this. The flag comes from the harness's console report ("Extensive comparison
+report") in the log next to each ``ext`` file (``<lane>_ext_patched_<tag>.log``, next to the
+target if the file is a link). Only the status, row-count, ``diff`` and marker fields of each
+concept line are parsed, and only the flag is kept.
 
 Next to the matrix, ``parity_tests.csv`` counts the individual test cases of the same files
 per source, suite, test function and outcome (same classes). The matrix keeps one outcome per
@@ -66,15 +67,16 @@ TEST_FIELDS = ["source", "suite", "test", "outcome", "tests"]
 SUITES = {"ext": "load", "grid": "grid"}
 # Order of precedence when one test runs at several grid intervals.
 TEST_ORDER = ["fail", "pass", "no_source_data", "skipped", "not_available", "not_tested"]
-# Test ids name the source without its version. A lane that runs another version than the
-# default one relabels its sources (lane -> {source in the test id: source in the matrix}).
+# Test ids name the source without its version. A lane for a non-default dataset version
+# relabels its sources (lane -> {source in the test id: source in the matrix}).
 LANE_LABELS = {"miiv31": {"miiv": "miiv@3.1"}}
 LANE_FILE = re.compile(r"(\w+?)_(ext|grid)_")
-# Full-cycle layout: per variant, the files of the concept test and of the per-stay test, and
-# the per-stay lane that runs a subset of the second one's concepts (checked, not read).
+# Layout of a full validation run ("cycle"): per variant, the files of the concept test and of
+# the per-stay test, and the per-stay file over a subset of the latter's concepts (checked,
+# not read).
 CYCLE = {"patched": ("ext_patched", "grid_patched_alldyn"), "ext": ("ext_ext", "grid_ext")}
 CYCLE_SUBSET = {"patched": "grid_patched"}
-# Matrices of the cycle layout next to the main one: (file name, variant, concepts).
+# Further matrices written for a cycle, next to the main one: (file name, variant, concepts).
 CYCLE_EXTRA = [("parity_matrix_added.csv", "ext", "added"),
                ("parity_matrix_ext_ricu.csv", "ext", "ricu")]
 
@@ -344,7 +346,7 @@ def outcomes_by_id(path: Path) -> dict[str, str]:
 
 
 def check_subsets(cycle_dir: Path, variant: str, lanes: list[str]) -> None:
-    """The per-stay lane over a subset of concepts agrees test by test with the full lane."""
+    """The per-stay file over a subset of concepts agrees test by test with the full one."""
     sub = CYCLE_SUBSET.get(variant)
     if sub is None:
         return
@@ -400,11 +402,11 @@ def write_all(files: list[Path], path: Path, keep=keep_all) -> list[dict]:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("junit_dir", type=Path)
-    parser.add_argument("--tag", help="run tag in the file names, e.g. fullnocap; without it the "
-                        "directory is read in the full-cycle layout")
+    parser.add_argument("--tag", help="run tag in the file names, e.g. fullnocap. Without it the "
+                        "directory is read as a full validation run (cycle layout)")
     parser.add_argument("--added", type=Path,
-                        help="concepts added beyond ricu (JSON concept dictionary or a list): "
-                             "the matrix holds the others; the cycle layout also writes the "
+                        help="concepts added beyond ricu (JSON concept dictionary or a list). "
+                             "The matrix holds the others. For a cycle, also writes the "
                              "matrices of the extension lanes")
     parser.add_argument("--out", type=Path, default=OUT)
     args = parser.parse_args()

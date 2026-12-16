@@ -18,8 +18,8 @@ Writes ``results/aggregates/<set>/<source>_hist.csv`` (histogram cells) and
 ``<source>_kde.csv`` (a KDE of the per-stay values on a fixed grid, fixed bandwidth
 per concept) through :mod:`figures.safe_hist` only. The published number of stays with a
 value is the sum of a concept's rounded cells. The cohort size is printed (rounded) but
-not written, so that no two independently rounded totals can be subtracted. Per-stay values stay in memory. Nothing prints or logs
-them.
+not written, so that no two independently rounded totals can be subtracted. Per-stay
+values stay in memory. Nothing prints or logs them.
 
     python -m figures.make_aggregates --set demo
     python -m figures.make_aggregates --sources mimic

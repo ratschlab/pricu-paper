@@ -1,9 +1,11 @@
 #!/usr/bin/env Rscript
 # Stage "import": ricu::import_src of all tables of <source> from the raw files linked
-# into <ricu_dir>/<source> (run_bench.py prepares that directory and counts the fst
-# files afterwards, outside this process). Always stock ricu. See common.R for the arguments.
+# into <ricu_dir>/<source>. run_bench.py prepares that directory and counts the fst files
+# afterwards, outside this process. Stock ricu, except for the sources that stock ricu
+# cannot import (ricu_import_patched in config/bench.json), which run under their harness wrapper.
+# See common.R for the arguments.
 #
-#   Rscript bench_import.R <raw_dir> <source> <out_dir> 1 <ricu_dir> <workloads.json> import <threads>
+#   Rscript [<wrapper>] bench_import.R <raw_dir> <source> <out_dir> 1 <ricu_dir> <workloads.json> import <threads>
 
 # Finds common.R next to this file: $PRICU_PAPER_BENCH_R_DIR (set by run_bench.py), else the
 # path of this file (sourced by a harness wrapper, or run by Rscript).

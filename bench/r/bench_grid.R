@@ -1,10 +1,10 @@
 #!/usr/bin/env Rscript
-# Stage "grid": per-stay grid of the workload's dynamic concepts plus its static concepts,
-# as the end-to-end block (mv_dyn, mv_sta) of the harness's generate_grid_reference.R:
-# stay_windows -> expand to the clipped grid -> load_concepts(merge_data = TRUE) left-joined
-# onto the grid. Static concepts are loaded once and restricted to the stays. This is what
-# pricu's extract_ts(clip=True, static=...) is validated against. See common.R for the
-# arguments.
+# Stage "grid": per-stay grid of the workload's dynamic concepts plus its static concepts.
+# It follows the end-to-end block (mv_dyn, mv_sta) of the harness's generate_grid_reference.R:
+# stay_windows, then expand to the clipped grid, then left-join
+# load_concepts(merge_data = TRUE) onto the grid. Static concepts are loaded once and
+# restricted to the stays. pricu's extract_ts(clip=True, static=...) is validated against
+# this. See common.R for the arguments.
 #
 #   Rscript [<wrapper>] bench_grid.R <raw_dir> <source> <out_dir> 1 <ricu_dir> <workloads.json> grid 8
 

@@ -8,8 +8,9 @@
 Markers are means, whiskers +- one SD over the repeats (none when n = 1). With
 several run directories, they are over the first repeat of each run (bench_results.load_run).
 A job that hit its time or memory limit is drawn as an open marker at the value it
-reached with an arrow up (the true value is higher). ricu import is stock ricu (SICdb
-patched, stock ricu cannot import it). ricu load and grid are the patched (validated) ricu. Stock load/grid is not shown.
+reached with an arrow up, since the true value is higher. ricu import is stock ricu,
+except SICdb, which stock ricu cannot import and which runs patched. ricu load and grid
+are the patched (validated) ricu. Stock load and grid are not shown.
 
     python -m figures.plot_bench [--run results/bench/<id>/<run> ...] [--suffix _linux]
 """
