@@ -30,7 +30,7 @@ from figures import style  # noqa: E402
 TOOL_COLOURS = style.TOOL_COLOURS
 TOOL_LABELS = {"ricu": "ricu", "pricu": "pricu"}
 SETTING_MARKERS = {"default": "o", "single": "s", "pricu_w4": "D"}
-SHORT = {"mimic": "MIMIC-III", "miiv": "MIMIC-IV", "eicu": "eICU", "hirid": "HiRID", "aumc": "AUMCdb", "sic": "SICdb"}
+SHORT = {"mimic": "MIMIC-III", "miiv": "MIMIC-IV 2.2", "eicu": "eICU", "hirid": "HiRID", "aumc": "AUMCdb", "sic": "SICdb"}
 INK, MUTED = style.INK, style.MUTED
 
 MAIN_WORKLOADS = ["import", "load_sofa", "grid"]
@@ -228,6 +228,8 @@ def plot_main(run: br.Run, path: Path) -> bool:
         axes[i, 0].set_ylabel(METRICS[metric])
         for a in axes[i, 1:]:
             a.tick_params(labelleft=False)
+    for a in axes[-1]:  # six dataset names in a narrow panel: tilted so they do not touch
+        plt.setp(a.get_xticklabels(), rotation=30, ha="right", rotation_mode="anchor")
     legend(fig, MAIN_SERIES, notes)
     footer(fig, run, "8 threads, pricu n_workers = 1; ricu import stock (SICdb patched), load and grid patched",
            notes)
