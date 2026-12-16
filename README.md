@@ -66,13 +66,3 @@ run it one source at a time and not during a benchmark.
   matrix holds the 121 concepts of ricu (per-stay column from the lane over all time-dependent concepts), with
   MIMIC-IV 3.1 as its own source `miiv@3.1`. The added concepts, compared with their R definitions added to ricu,
   are in `parity_matrix_added.csv`.
-
-## Data and privacy
-
-No patient data are in this repository. `results/` holds timings, test outcomes, binned aggregates, concept and
-code coverage, and provenance records.
-Histograms count one value per ICU stay. No published cell holds 1 to 9 stays, and counts are rounded to 10.
-Density curves are left blank where fewer than 10 stays lie nearby.
-`figures/safe_hist.py` is the only writer of aggregate files and enforces this. `make check` re-checks the
-aggregate files and scans every file in `results/` for local paths.
-Access to the full databases needs the providers' approval. The demos are open.
