@@ -1,7 +1,6 @@
-# Python environment for figures/ and tests/ (Python 3.11).
-# Install pricu 0.1.0 into the same environment, from PyPI or from a checkout of tag v0.1.0:
-#   uv pip install --python .venv/bin/python -r env/requirements.txt pricu==0.1.0
-#   uv pip install --python .venv/bin/python -r env/requirements.txt -e /path/to/pricu
+# Python environment of pricu-paper (Python 3.11), including the released pricu.
+#   uv pip install --python .venv/bin/python -r env/requirements.txt
+pricu==0.1.0
 polars==2.1.0
 pyarrow==24.0.0
 pydantic==2.13.4

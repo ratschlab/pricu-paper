@@ -25,10 +25,9 @@ Below about 200 GB of RAM, set `limits.mem_limit_gb` to RAM minus about 16 GB be
 Put these in `~/pricu-bench.env` and `source` it in every shell:
 
 ```bash
-export WORK=$HOME/pricu-benchmark               # code: pricu-paper and the pricu tree
+export WORK=$HOME/pricu-benchmark               # code: pricu-paper
 export PAPER=$WORK/pricu-paper
-export PRICU_TREE=$WORK/pricu                   # pricu 0.1.0
-export PRICU_TAG=v0.1.0                          # tag of the pricu 0.1.0 release
+export PRICU_TREE=$PAPER/external/pricu        # pricu v0.1.0 source, fetched below
 export RENV=$HOME/miniconda3/envs/pricu-cran063 # R environment
 export RAW=/path/to/raw                         # holds mimic/ miiv/ eicu/ hirid/ aumc/ sic/ with the raw files
 export DATA=/path/to/bench-data                 # $DATA/pricu/<source>, $DATA/ricu/<source>
@@ -45,10 +44,10 @@ Check each location with `findmnt -T <dir> -o TARGET,FSTYPE,SOURCE`. Avoid `nfs*
 
 ```bash
 git clone https://github.com/ratschlab/pricu-paper.git $PAPER
-git clone https://github.com/ratschlab/pricu.git $PRICU_TREE && git -C $PRICU_TREE checkout $PRICU_TAG
+python3 $PAPER/env/fetch_pricu.py $PRICU_TREE    # pricu v0.1.0 source archive, checksum checked
 ```
 
-You can copy a pricu 0.1.0 release tree to `$PRICU_TREE`. Without git history, `pricu.commit` is null. Verify the tree with the commands below.
+The archive has no git history, so the results record `pricu.commit` as null. Verify it with the commands below.
 
 ```bash
 grep -m1 __version__ $PRICU_TREE/src/pricu/__init__.py      # 0.1.0
@@ -56,7 +55,7 @@ ls $PRICU_TREE/benchmarks                                    # compare.py machin
 ls $PRICU_TREE/tests/comparison/r_scripts/source_overrides   # aumc.R eicu.R hirid.R miiv.R mimic.R sic.R (+ demos)
 ```
 
-Do not change the checkouts while a run is in progress.
+Do not change the code while a run is in progress.
 
 ### Python environment
 
@@ -65,7 +64,7 @@ Python 3.11, here with [uv](https://docs.astral.sh/uv/):
 ```bash
 cd $PAPER
 uv venv .venv --python 3.11
-uv pip install --python .venv/bin/python -r env/requirements.txt -e $PRICU_TREE
+uv pip install --python .venv/bin/python -r env/requirements.txt
 ```
 
 `python3.11 -m venv .venv` and `pip install` also work.
@@ -79,10 +78,10 @@ CONDA=$HOME/miniconda3/bin/conda            # or Miniforge, mamba works the same
 $CONDA env create -f $PAPER/env/r-environment.yml -p $RENV
 
 mkdir -p $SCRATCH && cd $(mktemp -d -p $SCRATCH)
-curl -fsSLO https://cran.r-project.org/src/contrib/Archive/ricu/ricu_0.6.3.tar.gz \
-  || curl -fsSLO https://cran.r-project.org/src/contrib/ricu_0.6.3.tar.gz
-echo "c2fb9a467f05c1c0bb39a1edcea2c02d399a837b7a750d720136bcb115b2ca23  ricu_0.6.3.tar.gz" | sha256sum -c -
-$RENV/bin/R CMD INSTALL ricu_0.6.3.tar.gz
+curl -fsSLO https://cran.r-project.org/src/contrib/ricu_0.6.3.tar.gz \
+  || curl -fsSLO https://cran.r-project.org/src/contrib/Archive/ricu/ricu_0.6.3.tar.gz
+echo "c2fb9a467f05c1c0bb39a1edcea2c02d399a837b7a750d720136bcb115b2ca23  ricu_0.6.3.tar.gz" | sha256sum -c - \
+  && $RENV/bin/R CMD INSTALL ricu_0.6.3.tar.gz
 ```
 
 ### Verify
