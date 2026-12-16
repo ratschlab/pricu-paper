@@ -11,14 +11,14 @@ row and column counts and statuses.
 
 | Resource | Needed |
 |---|---|
-| CPU | at least 8 logical CPUs after NUMA binding (the `default` setting uses 8 threads) |
+| CPU | at least 8 logical CPUs |
 | RAM | about 135 GB free while the largest job runs |
-| Memory cap | `limits.mem_limit_gb` in `config/bench.json` (180 GB), summed RSS of a job's process tree |
-| Disk, raw files | about 170 GB for the five sources other than SICdb, plus the SICdb files, read only |
-| Disk, imports | about 60 GB pricu Parquet and 40 GB ricu fst, prepared once |
-| Disk, scratch | 60 GB free before each import job, 130 GB before the aumc import, 30 GB before any other job |
-| Disk, software | about 5 GB (R environment, venv, pricu tree) |
-| Time | several days for the benchmark, plus several hours to prepare the imports |
+| Memory cap | 180 GB (`limits.mem_limit_gb` in `config/bench.json`) |
+| Disk, raw files | about 180 GB |
+| Disk, imports | about 110 GB |
+| Disk, scratch | about 150 GB |
+| Disk, software | about 5 GB |
+| Time | several days |
 
 All data, scratch and software directories must be on a local disk, not NFS or tmpfs, because interpreter and
 package start-up are inside the measurement. The benchmark refuses a scratch directory on tmpfs and warns on a network
@@ -227,8 +227,7 @@ these before each source.
 - **Load:** check `uptime` and `free -g`. Wait if the machine is busy. Run one heavy job at a time, imports
   included.
 - **NUMA:** on a multi-socket machine, bind the whole run to one node with
-  `numactl --cpunodebind=0 --preferred=0 <command>`. Use the same binding for every invocation of a run. The
-  published Linux runs used `numactl --cpunodebind=0 --membind=0`.
+  `numactl --cpunodebind=0 --preferred=0 <command>`. Use the same binding for every invocation of a run.
 - **Page cache:** keep the configured `warm` policy. Do not pass `--no-warm` and do not drop caches.
 - **Detach:** run inside `tmux` or `screen`. The benchmark stops on SIGHUP and SIGTERM.
 - **Environment:** `env | grep -E 'POLARS|OMP|THREAD'` prints nothing. The benchmark sets the thread variables
