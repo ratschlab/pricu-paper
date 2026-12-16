@@ -56,7 +56,7 @@ from tables.make_coverage import load_dict
 
 ROOT = Path(__file__).resolve().parent.parent
 PATHS = ROOT / "config" / "bench_paths.local.json"
-SUBMODULE = ROOT / "external" / "pricu"
+DEFAULT_TREE = ROOT / "external" / "pricu"  # make external/pricu fetches it
 R_VERSION = "4.3.3"
 RICU_ENV = "pricu-cran063"
 HARNESS = "tests/comparison"
@@ -126,7 +126,7 @@ def pricu_tree(cli: Path | None, paths: Mapping) -> Path:
             raise SystemExit(f"ricu_r_scripts ({scripts}) is not <pricu tree>/tests/comparison/r_scripts; "
                              "pass PRICU=<tree>")
         return r_scripts.parents[2]
-    return SUBMODULE
+    return DEFAULT_TREE
 
 
 def check_tree(tree: Path, suites: list[str], sources: list[str]) -> None:
