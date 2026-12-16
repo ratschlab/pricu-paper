@@ -33,7 +33,7 @@ STATE_COLOURS = {
 INK, MUTED, RULE = "#1a1a1a", "#666666", "#c8c8c8"
 
 LABELS = {
-    "mimic": "MIMIC-III", "miiv": "MIMIC-IV", "eicu": "eICU", "hirid": "HiRID",
+    "mimic": "MIMIC-III", "miiv": "MIMIC-IV 2.2", "eicu": "eICU", "hirid": "HiRID",
     "aumc": "AmsterdamUMCdb", "sic": "SICdb", "mimic_demo": "MIMIC-III demo",
     "miiv_demo": "MIMIC-IV demo", "eicu_demo": "eICU demo",
 }
