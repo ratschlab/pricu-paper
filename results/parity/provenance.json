@@ -1,6 +1,6 @@
 {
   "run": {
-    "description": "Release-day full validation cycle of pricu 0.1.0: the comparison suite of the release tree against CRAN ricu 0.6.3, cold on both sides (every dataset imported again by both tools, every R reference generated again), one dataset at a time. Lanes per dataset: ext = concept test, grid = per-stay test, other = stay windows, identifier mappings and multi-concept extraction (not read by the matrices). Variant patched: ricu with the corrections of the harness and the R definitions of the added concepts in memory, every concept the suite tests; variant ext: the same reference, only the added concepts and the ricu concepts that reach the three extended ricu functions; grid_patched_alldyn: the per-stay test over all time-dependent ricu concepts. Stock lanes (unchanged ricu) ran as well; they are not part of these results and not recorded here. Lane demo holds mimic_demo and eicu_demo, lane miivdemo holds miiv_demo, lane miiv is MIMIC-IV 2.2 and lane miiv31 MIMIC-IV 3.1 (source miiv@3.1). parity_matrix.csv: the 121 concepts of ricu from the patched lanes, per-stay column from grid_patched_alldyn (grid_patched runs a subset of its concepts and agrees with it test by test, checked by make_parity). parity_matrix_added.csv: the 87 added concepts from the ext lanes (the concept list is the R concept dictionary the harness adds to ricu, tests/comparison/r_scripts/ricu_ext_config/concept-dict.json of the release tree). parity_matrix_ext_ricu.csv: the ricu concepts of the ext lanes. load_rows comes from the harness's console report in the log of each ext lane; only the flag is kept.",
+    "description": "Release-day full validation cycle of pricu 0.1.0: the comparison suite of the release tree against CRAN ricu 0.6.3, cold on both sides (every dataset imported again by both tools, every R reference generated again), one dataset at a time. Lanes per dataset: ext = concept test, grid = per-stay test, other = stay windows, identifier mappings and multi-concept extraction (not read by the matrices). Variant patched: ricu with the corrections of the harness and the R definitions of the added concepts in memory, every concept the suite tests; variant ext: the same reference, only the added concepts and the ricu concepts that reach the three extended ricu functions; grid_patched_alldyn: the per-stay test over all time-dependent ricu concepts. Stock lanes (unchanged ricu) ran as well; they are not part of these results and not recorded here. Lane demo holds mimic_demo and eicu_demo, lane miivdemo holds miiv_demo, lane miiv is MIMIC-IV 2.2 and lane miiv31 MIMIC-IV 3.1 (source miiv@3.1). parity_matrix.csv: the 121 concepts of ricu from the patched lanes, per-stay column from grid_patched_alldyn (grid_patched runs a subset of its concepts and agrees with it test by test, checked by make_parity). parity_matrix_added.csv: the 87 added concepts from the ext lanes (the concept list is the R concept dictionary the harness adds to ricu, tests/comparison/r_scripts/ricu_ext_config/concept-dict.json of the release tree). parity_matrix_ext_ricu.csv: the ricu concepts of the ext lanes. load_rows comes from the harness's console report in the log of each ext lane; only the flag is kept. The suite of the release leaves sofa, urine24, sofa4 and pf_ratio to the per-stay test. A second run, four_concepts_2026-12-17, ran their concept test: one ext lane per dataset, variant patched, with this repository's add-on harness/paper_concept_test.py, which adds the four back with pricu's default settings like every other concept of that test. make_parity merges these lanes (--merge, tag four) into the load column of parity_matrix.csv (sofa, urine24) and parity_matrix_added.csv (sofa4, pf_ratio) and refuses any test the cycle ran too. parity_tests.csv and parity_tests_added.csv count their cases. The per-stay column and parity_matrix_ext_ricu.csv come from the cycle only.",
     "date": "2026-12-15",
     "pricu": "release tree of pricu 0.1.0, release commit ccac893c50739328dfba16a8c25c5fa18d097974 (tree 99044951b4b8343c1c5934868cb973b1cce399e8), unchanged during the cycle",
     "reference": {
@@ -30,14 +30,23 @@
         "lanes": "78 (9 datasets: miivdemo, demo, mimic, miiv, miiv31, hirid, aumc, sic, eicu; per dataset patched x ext, grid, other; ext x ext, grid; stock x ext, grid, other except SICdb; grid patched over all time-dependent concepts)",
         "gate": "PASS",
         "note": "the extensions are active in the patched and the ext lanes alike"
+      },
+      "four_concepts_2026-12-17": {
+        "release_commit": "b11e45e377c2d74b664a73bcedf939413417d7b4",
+        "started": "2026-12-17",
+        "finished": "2026-12-17",
+        "lanes": "9 (one per dataset: miivdemo, demo, mimic, miiv, miiv31, hirid, aumc, sic, eicu; concept test (ext), variant patched, file tag four; tests and R references limited to sofa, urine24, sofa4 and pf_ratio)",
+        "note": "pricu 0.1.0; the harness files the lanes record match release commit b11e45e. Same reference as the cycle (ricu 0.6.3 with the corrections and extensions above). R references generated again; the imports of both tools reused from the benchmark"
       }
     }
   },
   "junit_set": "full_cycle_2026-12-14b",
-  "parity_matrix_sha256": "447c9009cb74c3a1ad7b200aa3add9b55d71805b8d44736582002f36770b15a7",
-  "parity_tests_sha256": "869fa7e2e2f4f311252b7486d770807b28db8dcdacbe2630ed64fa347e0a654d",
-  "parity_matrix_added_sha256": "8ca7af66df93507d7a8fd0c0af4508851e700aad5e9e73b1543bb430fd248765",
-  "parity_tests_added_sha256": "75758309dbd00de59e54075273ea0af69afd4422cc67b1b1d8b8efc993a3b2fa",
+  "merged_set": "four_concepts_2026-12-17",
+  "merged_tag": "four",
+  "parity_matrix_sha256": "36b5701ebc593af9881a1514eed9956d7d024599e18c44aad2b96a90079c9f2d",
+  "parity_tests_sha256": "eeae351d5b19ccdf59ec1804f40ae9993dadbcfafcc24ab06d070f1d747318c0",
+  "parity_matrix_added_sha256": "35c830dd5fe9204b331decdb4e3efd373c7a14389fde1af4ef293445cf73f0f7",
+  "parity_tests_added_sha256": "930803bfbf889a3c3b5d98fa4deb8774ca986395dc1f9b998b8ca43da586366f",
   "parity_matrix_ext_ricu_sha256": "560b5ab2eaa477c11f50208ff3c9ff8f2a1a107b46a38ca9faefc6e41f3a4b90",
   "parity_tests_ext_ricu_sha256": "0928af08128b9d1200e2a307a947a7c5b9a8761f7e61ccbe68da96c6c9a692b0",
   "added_concepts": {
@@ -56,6 +65,23 @@
     "GATE PASS"
   ],
   "tags": {
+    "four_concepts_2026-12-17": {
+      "lanes": [
+        "aumc_ext_patched",
+        "demo_ext_patched",
+        "eicu_ext_patched",
+        "hirid_ext_patched",
+        "miiv_ext_patched",
+        "miiv31_ext_patched",
+        "miivdemo_ext_patched",
+        "mimic_ext_patched",
+        "sic_ext_patched"
+      ],
+      "tests": 40,
+      "failed": 4,
+      "first_start_utc": "2026-12-17T21:34:34+00:00",
+      "last_end_utc": "2026-12-17T22:16:30+00:00"
+    },
     "full_cycle_2026-12-14b": {
       "lanes": [
         "aumc_ext_ext",
@@ -1133,6 +1159,171 @@
       "tests": 31,
       "outcomes": {
         "pass": 31
+      }
+    },
+    {
+      "file": "aumc_ext_patched_four.xml",
+      "lane": "aumc",
+      "suite": "ext",
+      "variant": "patched",
+      "tag": "four_concepts_2026-12-17",
+      "sources": [
+        "aumc"
+      ],
+      "in_parity_matrix": true,
+      "in_added_matrix": true,
+      "started": "2026-12-17T22:56:02.026315+01:00",
+      "duration_s": 238,
+      "tests": 4,
+      "outcomes": {
+        "fail": 2,
+        "pass": 2
+      }
+    },
+    {
+      "file": "demo_ext_patched_four.xml",
+      "lane": "demo",
+      "suite": "ext",
+      "variant": "patched",
+      "tag": "four_concepts_2026-12-17",
+      "sources": [
+        "eicu_demo",
+        "mimic_demo"
+      ],
+      "in_parity_matrix": true,
+      "in_added_matrix": true,
+      "started": "2026-12-17T22:34:47.615116+01:00",
+      "duration_s": 30,
+      "tests": 8,
+      "outcomes": {
+        "pass": 8
+      }
+    },
+    {
+      "file": "eicu_ext_patched_four.xml",
+      "lane": "eicu",
+      "suite": "ext",
+      "variant": "patched",
+      "tag": "four_concepts_2026-12-17",
+      "sources": [
+        "eicu"
+      ],
+      "in_parity_matrix": true,
+      "in_added_matrix": true,
+      "started": "2026-12-17T23:01:46.907620+01:00",
+      "duration_s": 884,
+      "tests": 4,
+      "outcomes": {
+        "fail": 2,
+        "pass": 2
+      }
+    },
+    {
+      "file": "hirid_ext_patched_four.xml",
+      "lane": "hirid",
+      "suite": "ext",
+      "variant": "patched",
+      "tag": "four_concepts_2026-12-17",
+      "sources": [
+        "hirid"
+      ],
+      "in_parity_matrix": true,
+      "in_added_matrix": true,
+      "started": "2026-12-17T22:51:50.701481+01:00",
+      "duration_s": 251,
+      "tests": 4,
+      "outcomes": {
+        "pass": 4
+      }
+    },
+    {
+      "file": "miiv_ext_patched_four.xml",
+      "lane": "miiv",
+      "suite": "ext",
+      "variant": "patched",
+      "tag": "four_concepts_2026-12-17",
+      "sources": [
+        "miiv"
+      ],
+      "in_parity_matrix": true,
+      "in_added_matrix": true,
+      "started": "2026-12-17T22:40:46.500160+01:00",
+      "duration_s": 281,
+      "tests": 4,
+      "outcomes": {
+        "pass": 4
+      }
+    },
+    {
+      "file": "miiv31_ext_patched_four.xml",
+      "lane": "miiv31",
+      "suite": "ext",
+      "variant": "patched",
+      "tag": "four_concepts_2026-12-17",
+      "sources": [
+        "miiv@3.1"
+      ],
+      "in_parity_matrix": true,
+      "in_added_matrix": true,
+      "started": "2026-12-17T22:45:28.267309+01:00",
+      "duration_s": 382,
+      "tests": 4,
+      "outcomes": {
+        "pass": 4
+      }
+    },
+    {
+      "file": "miivdemo_ext_patched_four.xml",
+      "lane": "miivdemo",
+      "suite": "ext",
+      "variant": "patched",
+      "tag": "four_concepts_2026-12-17",
+      "sources": [
+        "miiv_demo"
+      ],
+      "in_parity_matrix": true,
+      "in_added_matrix": true,
+      "started": "2026-12-17T21:34:34.930698+00:00",
+      "duration_s": 12,
+      "tests": 4,
+      "outcomes": {
+        "pass": 4
+      }
+    },
+    {
+      "file": "mimic_ext_patched_four.xml",
+      "lane": "mimic",
+      "suite": "ext",
+      "variant": "patched",
+      "tag": "four_concepts_2026-12-17",
+      "sources": [
+        "mimic"
+      ],
+      "in_parity_matrix": true,
+      "in_added_matrix": true,
+      "started": "2026-12-17T22:35:18.502486+01:00",
+      "duration_s": 327,
+      "tests": 4,
+      "outcomes": {
+        "pass": 4
+      }
+    },
+    {
+      "file": "sic_ext_patched_four.xml",
+      "lane": "sic",
+      "suite": "ext",
+      "variant": "patched",
+      "tag": "four_concepts_2026-12-17",
+      "sources": [
+        "sic"
+      ],
+      "in_parity_matrix": true,
+      "in_added_matrix": true,
+      "started": "2026-12-17T23:00:00.815935+01:00",
+      "duration_s": 106,
+      "tests": 4,
+      "outcomes": {
+        "pass": 4
       }
     }
   ]

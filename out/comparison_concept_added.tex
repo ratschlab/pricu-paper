@@ -2,25 +2,25 @@
 \providecommand{\PENDING}[1]{[PENDING: #1]}
 \begin{table*}[!t]
 \centering
-\caption{Concept test of the concepts added beyond \texttt{ricu}, against the corrected reference with their R definitions added. ``Compared'' is the number of concepts for which both tools return data. ``Identical rows'' is the number of concepts for which both tables contain exactly the same keys. \texttt{pf\_ratio} and \texttt{sofa4} are compared in the per-stay test only (Section~\ref{sec:protocol}).}
+\caption{Concept test of the concepts added beyond \texttt{ricu}, against the corrected reference with their R definitions added. ``Compared'' is the number of concepts for which both tools return data. ``Identical rows'' is the number of concepts for which both tables contain exactly the same keys.}
 \label{tab:concept-added}
 \begin{tabular}{lrrrp{6.2cm}}
 \hline
 Source & Compared & Passed & Identical rows & Not compared \\
 \hline
-\texttt{mimic} & 81 & 81 & 80 & 4 not defined \\
-\texttt{miiv} & 80 & 80 & 79 & 5 not defined \\
-\texttt{miiv@3.1} & 80 & 80 & 79 & 5 not defined \\
-\texttt{hirid} & 69 & 69 & 68 & 16 not defined \\
-\texttt{aumc} & 72 & 72 & 71 & 13 not defined \\
-\texttt{sic} & 67 & 67 & 66 & 18 not defined \\
-\texttt{eicu} & 78 & 78 & 74 & 7 not defined \\
-\texttt{mimic\_demo} & 77 & 77 & 76 & 4 not defined; 4 no data available (\texttt{cout}, \texttt{teophyllin}, \texttt{teophyllin\_ind}, \texttt{ufilt}) \\
-\texttt{eicu\_demo} & 72 & 72 & 71 & 7 not defined; 6 no data available (\texttt{ffp\_ind}, \texttt{plat\_ind}, \texttt{teophyllin}, \texttt{ufilt}, \texttt{ufilt\_amount}, \texttt{ufilt\_ind}) \\
+\texttt{mimic} & 83 & 83 & 82 & 4 not defined \\
+\texttt{miiv} & 82 & 82 & 80 & 5 not defined \\
+\texttt{miiv@3.1} & 82 & 82 & 80 & 5 not defined \\
+\texttt{hirid} & 71 & 71 & 70 & 16 not defined \\
+\texttt{aumc} & 74 & 73 & 72 & 13 not defined \\
+\texttt{sic} & 69 & 69 & 68 & 18 not defined \\
+\texttt{eicu} & 80 & 79 & 75 & 7 not defined \\
+\texttt{mimic\_demo} & 79 & 79 & 78 & 4 not defined; 4 no data available (\texttt{cout}, \texttt{teophyllin}, \texttt{teophyllin\_ind}, \texttt{ufilt}) \\
+\texttt{eicu\_demo} & 74 & 74 & 73 & 7 not defined; 6 no data available (\texttt{ffp\_ind}, \texttt{plat\_ind}, \texttt{teophyllin}, \texttt{ufilt}, \texttt{ufilt\_amount}, \texttt{ufilt\_ind}) \\
 \hline
-Sum & 676 & 676 & 664 & \\
+Sum & 694 & 692 & 678 & \\
 \hline
-\texttt{miiv\_demo} (generated reference configuration) & 77 & 77 & 76 & 5 not defined; 3 no data available (\texttt{teophyllin}, \texttt{teophyllin\_ind}, \texttt{ygt}) \\
+\texttt{miiv\_demo} (generated reference configuration) & 79 & 79 & 78 & 5 not defined; 3 no data available (\texttt{teophyllin}, \texttt{teophyllin\_ind}, \texttt{ygt}) \\
 \hline
 \end{tabular}
 
