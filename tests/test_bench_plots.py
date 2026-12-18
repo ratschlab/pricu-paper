@@ -6,8 +6,8 @@ import json
 import pytest
 
 from figures import bench_results as br
-from figures import make_parity, plot_bench, plot_parity
-from tables import make_tables
+from figures import make_parity, plot_bench, plot_parity, style
+from tables import make_tables, supplement
 from tests.bench_fixtures import MACHINE, make_run
 
 SOURCES = ["mimic", "eicu", "aumc"]
@@ -132,6 +132,52 @@ def test_kernel_update_is_the_same_machine(tmp_path):
     assert rows["pricu"] == "0.1.0 (b11e45e)"  # the release commit, whatever builds the runs recorded
 
 
+def _rerun(root, sources, workloads=("load_sofa", "grid"), machine_id=None):
+    """A later run of *workloads* only, with other row counts and a finishing date."""
+    d = make_run(root, sources)
+    for f in d.glob("*.json"):
+        res = json.loads(f.read_text())
+        res["runs"] = [{**r, "rows": 2000, "finished": "2026-02-01T00:00:00Z"}
+                       for r in res["runs"] if r["workload"] in workloads]
+        if machine_id:
+            res["machine"] = {**res["machine"], "id": machine_id}
+        f.write_text(json.dumps(res))
+    return d
+
+
+def test_rerun_replaces_the_cells_it_measured(tmp_path):
+    base = make_run(tmp_path / "m" / "final", ["mimic", "eicu"])
+    alone = br.load_run(base)
+    run = br.load_run(base, rerun=_rerun(tmp_path / "m" / "nolimit", ["mimic"]))
+    assert set(run.cells) == set(alone.cells) and run.sources == ["mimic", "eicu"]
+    for key, cell in run.cells.items():
+        replaced = key[0] == "mimic" and key[2] in ("load_sofa", "grid")
+        assert (key in run.replaced) == replaced
+        assert cell.n == alone.cells[key].n
+        assert cell.rows == (2000 if replaced else 1000)
+    assert run.n_measured == alone.n_measured  # a replaced record counts once
+    assert dict(make_tables.machine_rows(run))["Rerun"] == "Load SOFA and per-stay grid, 2026-02-01"
+    assert "Rerun" not in dict(make_tables.machine_rows(alone))
+
+
+def test_rerun_of_pooled_runs(tmp_path):
+    base = [make_run(tmp_path / "m" / f"final-r{i}", ["mimic"]) for i in (1, 2, 3)]
+    reruns = [_rerun(tmp_path / "m" / f"nolimit-r{i}", ["mimic"], ("grid",)) for i in (1, 2, 3)]
+    run = br.load_run(base, rerun=reruns)
+    cell = run.cell("mimic", "pricu", "grid", "default")
+    assert run.first_repeat_per_run and cell.n == 3 and cell.rows == 2000
+    assert {r["repeat"] for r in cell.runs} == {0}
+    assert run.cell("mimic", "pricu", "load_sofa", "default").rows == 1000
+    with pytest.raises(SystemExit, match="must match"):
+        br.load_run(base, rerun=reruns[:1])
+
+
+def test_rerun_on_another_machine_is_rejected(tmp_path):
+    base = make_run(tmp_path / "m" / "final", ["mimic"])
+    with pytest.raises(SystemExit, match="different machines"):
+        br.load_run(base, rerun=_rerun(tmp_path / "o" / "nolimit", ["mimic"], machine_id="other"))
+
+
 def test_first_repeat_is_the_lowest_repeat_index(tmp_path):
     runs = []
     for d in ("r1", "r2", "r3"):
@@ -171,13 +217,15 @@ def test_first_repeats_checks_the_repeat_index():
 
 def test_tables_name_the_first_repeat_selection(tmp_path):
     run = br.load_run([make_run(tmp_path / "m" / d, ["mimic"]) for d in ("r1", "r2", "r3")])
-    assert "$n = 3$ runs unless marked: the first repeat on each of 3 identical machines" in (
-        make_tables.bench_table(run, "wall_s"))
+    t = make_tables.bench_table(run, "wall_s")
+    assert ("Mean $\\pm$ SD of $n = 3$ runs, one on each of three virtual machines of the same "
+            "type.}") in t
+    assert "unless marked" not in t and "identical" not in t
     for c in run.cells.values():
         for r in c.runs:
             r["finished"] = "2026-01-01T00:00:00Z"
     rows = dict(make_tables.machine_rows(run))
-    assert rows["Machines"].endswith("the first repeat of each job is used")
+    assert rows["Machines"] == "3 virtual machines of the same type, one run each"
     used = sum(c.n for c in run.cells.values())
     assert rows["Runs"] == f"{used} of {run.n_measured}, 2026-01-01 to 2026-01-01"
     assert used < run.n_measured
@@ -219,7 +267,7 @@ def test_bench_table(run):
     t = make_tables.bench_table(run, "wall_s")
     lines = {ln.split(" & ")[0] + "|" + ln.split(" & ")[1]: ln.removesuffix(r" \\").split(" & ")
              for ln in t.splitlines() if ln.count(" & ") >= 8}
-    aumc = lines["AmsterdamUMCdb|Import"]
+    aumc = lines["AUMCdb|Import"]
     assert aumc[2] == "$>$ 12 h (1/3)" and aumc[4].startswith("$>$ ")  # limit and ratio bound
     assert "n=" not in lines["MIMIC-III|Import"][2]  # ricu import uses the table's default n.
     assert "stock" not in t.split(r"\midrule")[0]  # no stock-ricu column
@@ -447,7 +495,62 @@ def test_limit_legend_only_when_a_job_hit_a_limit(run, tmp_path):
     assert "hit its limit" in make_tables.bench_table(run, "wall_s")
     clean = br.load_run(make_run(tmp_path / "c" / "r", ["mimic"]))
     t = make_tables.bench_table(clean, "wall_s")
-    assert "$>$" not in t and "hit its limit" not in t and "row counts differ" in t
+    assert "$>$" not in t and "hit its limit" not in t
+
+
+def test_row_count_note_only_when_a_cell_carries_the_mark(tmp_path):
+    d = make_run(tmp_path / "m" / "r", ["mimic"])
+    t = make_tables.bench_table(br.load_run(d), "wall_s")
+    assert r"$^\ddagger$" not in t and "row counts differ" not in t
+    res = json.loads((d / "pricu_mimic.json").read_text())
+    for r in res["runs"]:
+        if r["workload"] == "grid":
+            r["rows"] = 999
+    (d / "pricu_mimic.json").write_text(json.dumps(res))
+    t = make_tables.bench_table(br.load_run(d), "wall_s")
+    grid = next(ln for ln in t.splitlines() if "Per-stay grid" in ln)
+    assert r"$^\ddagger$" in grid and r"$^\ddagger$: ricu and pricu row counts differ." in t
+
+
+def test_unless_marked_only_when_a_cell_has_another_run_count(run, tmp_path):
+    assert "$n = 3$ runs unless marked.}" in make_tables.bench_table(run, "wall_s")  # a partial cell
+    clean = br.load_run(make_run(tmp_path / "c" / "r", ["mimic"]))
+    t = make_tables.bench_table(clean, "wall_s")
+    assert "Mean $\\pm$ SD of $n = 3$ runs.}" in t and "unless marked" not in t
+    short = br.load_run(make_run(tmp_path / "s" / "r", ["mimic"],
+                                 drop={("mimic", "pricu", "grid", "default", None, 2)}))
+    t = make_tables.bench_table(short, "wall_s")
+    assert "$^{n=2}$" in t and "$n = 3$ runs unless marked.}" in t
+    special = {("mimic", "pricu", "load_hr", "default", None, 0): "error"}
+    pooled = br.load_run([make_run(tmp_path / "p" / "r1", ["mimic"], special)]
+                         + [make_run(tmp_path / "p" / d, ["mimic"]) for d in ("r2", "r3")])
+    assert ("$n = 3$ runs unless marked, one on each of three virtual machines of the same type.}"
+            in make_tables.bench_table(pooled, "wall_s"))
+
+
+def test_memory_unit_only_in_memory_tables(run):
+    assert "Memory in GB" not in make_tables.bench_table(run, "wall_s")
+    assert r"Memory in GB ($10^9$ bytes).}" in make_tables.bench_table(run, "peak_rss_bytes")
+
+
+def test_four_worker_column_is_headed_pricu(run):
+    head = make_tables.bench_table(run, "wall_s").split(r"\midrule")[0].splitlines()
+    assert head[-4:] == [
+        r" & & & & & & & & 8 threads, \\",
+        r" & & \multicolumn{3}{c}{8 threads} & \multicolumn{3}{c}{1 thread} & 4 workers \\",
+        r"\cmidrule(lr){3-5}\cmidrule(lr){6-8}\cmidrule(l){9-9}",
+        r"Dataset & Workload & ricu & pricu & ratio & ricu & pricu & ratio & pricu \\",
+    ]
+    assert r"\begin{tabular}{llllrllrl}" in head  # nine columns, as in each header row above
+
+
+def test_short_database_names():
+    for labels in (make_tables.SOURCE_LABELS, style.LABELS, supplement.SOURCE_LABELS,
+                   plot_bench.SHORT, plot_parity.SHORT):
+        assert labels["eicu"] == "eICU" and labels["aumc"] == "AUMCdb"
+    for labels in (make_tables.SOURCE_LABELS, style.LABELS, supplement.SOURCE_LABELS,
+                   plot_parity.SHORT):
+        assert labels["eicu_demo"] == "eICU demo"
 
 
 def test_caption_title_names_the_setting():

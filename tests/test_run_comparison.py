@@ -265,11 +265,24 @@ FAKE_CHECKS = """\
         assert os.environ.get("POLARS_MAX_THREADS") == "8"
         assert os.environ.get("FAKE_FAIL") != source
 """
+# The layout of pricu's test_extensive_comparison.py: sofa is left to the per-stay test,
+# and the add-on harness/paper_concept_test.py adds it back.
 FAKE_EXT = FAKE_CHECKS + """
+    _GRID_TESTED_CONCEPTS = {"sofa"}
+    _AVAILABLE = SOURCES
+    _SKIP_SOURCES = set()
+
+
+    def _concepts_for_source(source):
+        return [c for c in ("hr", "sofa") if c not in _GRID_TESTED_CONCEPTS]
+
+
+    _PARAMS = [(s, c) for s in _AVAILABLE for c in _concepts_for_source(s)]
+    _IDS = [f"{s}-{c}" for s, c in _PARAMS]
+
 
     @pytest.mark.extensive
-    @pytest.mark.parametrize("source,concept", [pytest.param(s, c, id=f"{s}-{c}")
-                                                for s in SOURCES for c in ("hr", "sofa")])
+    @pytest.mark.parametrize("source,concept", _PARAMS, ids=_IDS)
     def test_concept_comparison(source, concept):
         check_env(source)
         if concept == "sofa":

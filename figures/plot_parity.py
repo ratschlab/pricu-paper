@@ -153,7 +153,7 @@ def plot(rows: list[dict], path: Path, parts: int = 2) -> None:
     if any(r.get("load_rows") == "differ" for r in rows):
         handles.append(Line2D([], [], marker="o", markersize=2.5, linestyle="none",
                               markerfacecolor=INK, markeredgewidth=0,
-                              label="rows differ within the tolerance (L)"))
+                              label="rows not identical (L)"))
     fig.legend(handles=handles, loc="lower center", ncol=3, frameon=False, fontsize=5,
                bbox_to_anchor=(0.5, -0.01))
     n_concepts = len({r["concept"] for r in rows})

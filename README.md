@@ -92,6 +92,8 @@ The published benchmark ran on the full databases. On the demo datasets the benc
 
 **Released parity matrix.** `make parity JUNIT=<cycle dir> ADDED=<list>` builds the matrix from the full release validation *cycle*. Its grid column covers all time-dependent concepts, and MIMIC-IV 3.1 appears as `miiv@3.1`. The outcomes for concepts added in ICareFM use R definitions added to ricu and go in `parity_matrix_added.csv`. The cycle ran on pricu commit `ccac893`, as `results/parity/provenance.json` records. The code it runs differs from v0.1.0 (`b11e45e`) only in the description text of `death_hosp` and the harness checksums that follow from it.
 
+**Four concepts in the concept test.** pricu's suite compares `sofa`, `urine24`, `sofa4` and `pf_ratio` in the per-stay test only. The add-on `harness/paper_concept_test.py` adds them to the concept test, with pricu's default settings like every other concept there. `make comparison` loads it for the concept-test lanes, and pricu stays unchanged. Without a stay window, the SOFA scores are a known failure case: pricu limits their gap filling to one year by default, so eICU and AUMCdb have fewer rows. Their outcomes come from a separate run of the four concepts on every source, which `make parity MERGE=<dir> MERGE_TAG=four` adds to the cycle's concept-test cells. `results/parity/provenance.json` records both runs.
+
 ## Citation
 
 If you use these materials, please cite the paper:

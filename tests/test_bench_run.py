@@ -293,3 +293,23 @@ def test_pricu_count_reads_the_version_folder(tmp_path, monkeypatch):
     rc.BenchRun.count_import(stub, ricu_job, tmp_path / "imp")
     assert seen[0][-1] == str(tmp_path / "imp" / "miiv" / "v2_2")
     assert seen[1][-2:] == [str(tmp_path / "imp" / "miiv"), "miiv"]
+
+
+# sha256 of benchmarks/stages.py in pricu v0.1.0
+PRICU_STAGES_V010 = "47a98fa14e4200c79e15bb306f923e6b55c17efd86db2c0f54ac74483738f873"
+
+
+def test_pricu_stages_differs_from_v010_only_in_grid_limits():
+    import hashlib
+
+    text = rc.PRICU_STAGES.read_text()
+    head, sep, rest = text.partition("Run one benchmark stage per process")
+    assert sep and head.startswith('"""pricu\'s benchmarks/stages.py (v0.1.0)')
+    undone = ('"""' + sep + rest).replace(
+        """            tbl = pricu.load_concepts(
+                wl["concepts"], env, interval=interval, n_workers=n_workers, max_grid_span=None
+            )""",
+        """            tbl = pricu.load_concepts(wl["concepts"], env, interval=interval, n_workers=n_workers)""",
+    ).replace("                max_grid_span=None,\n", "")
+    assert hashlib.sha256(undone.encode()).hexdigest() == PRICU_STAGES_V010
+    assert text.count("max_grid_span=None") == 3  # the docstring and both calls

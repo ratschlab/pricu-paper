@@ -29,8 +29,17 @@ requires a pass, equal row counts and matching keys, using the status, row count
 ``parity_tests.csv`` counts cases by source, suite, test function and outcome. It includes
 other grid intervals, stay windows and tests that cover several concepts.
 
+``--merge <dir> --merge-tag <tag>`` adds a second run to a cycle: its concept-test lanes
+``<lane>_ext_patched_<tag>.xml`` and their logs, read like the cycle's. They fill ``load`` and
+``load_rows`` of cells the cycle left ``not_tested``. The main matrix and
+``parity_matrix_added.csv`` take them. ``parity_matrix_ext_ricu.csv`` keeps the cycle's ext
+lanes only. A merged lane holds the concept test only. A test the cycle also ran is refused,
+and so is a concept or source the cycle's matrix lacks. The test counts include the merged cases.
+
     python -m figures.make_parity <junit-dir> --tag fullnocap
     python -m figures.make_parity <cycle-dir> --added <concept-dict.json>
+    python -m figures.make_parity <cycle-dir> --added <concept-dict.json> \\
+        --merge <run-dir> --merge-tag four
 """
 
 from __future__ import annotations
@@ -60,6 +69,9 @@ CYCLE_SUBSET = {"patched": "grid_patched"}
 # Further matrices written for a cycle, next to the main one: (file name, variant, concepts).
 CYCLE_EXTRA = [("parity_matrix_added.csv", "ext", "added"),
                ("parity_matrix_ext_ricu.csv", "ext", "ricu")]
+# The further matrices that also take merged concept-test lanes (--merge).
+MERGE_INTO = {"parity_matrix_added.csv"}
+CONCEPT_TEST = "test_concept_comparison"
 
 
 def classify(tc: ET.Element) -> str:
@@ -262,9 +274,35 @@ def categories(concepts: set[str]) -> dict[str, str]:
     return {c: (getattr(cd[c], "category", None) or "") for c in concepts if c in cd}
 
 
-def build(files: list[Path], keep=keep_all) -> list[dict]:
+def merge_lanes(files: list[Path], merge: list[Path], tests: dict, report: dict,
+                keep=keep_all) -> None:
+    """Add the concept tests of *merge* to the cycle's *tests* and *report*, in place.
+
+    Refuse a (concept, source) whose concept test the cycle ran, whatever *keep* accepts, and a
+    kept concept or source that is not in the cycle's matrix.
+    """
+    cycle = read_junit(files)
+    extra = read_junit(merge)
+    both = sorted(f"{s}/{c}" for c, s, t in extra if (c, s, t) in cycle)
+    if both:
+        raise SystemExit(f"merged lanes run the concept test of {', '.join(both)}, which the "
+                         "cycle ran too; merge only tests the cycle left out")
+    extra = {k: v for k, v in extra.items() if keep(k[0])}
+    concepts, sources = {c for c, _, _ in tests}, {s for _, s, _ in tests}
+    outside = sorted(f"{s}/{c}" for c, s, _ in extra if c not in concepts or s not in sources)
+    if outside:
+        raise SystemExit(f"merged lanes test {', '.join(outside)}, a concept or source the "
+                         "cycle's matrix does not have")
+    tests.update(extra)
+    report.update(load_rows(merge, keep))
+
+
+def build(files: list[Path], keep=keep_all, merge: list[Path] = ()) -> list[dict]:
+    """Matrix rows from *files*, with the concept tests of *merge* in cells the files leave out."""
     tests = read_junit(files, keep)
     report = load_rows(files, keep)
+    if merge:
+        merge_lanes(files, merge, tests, report, keep)
     sources = sorted({s for _, s, _ in tests})
     concepts = {c for c, _, _ in tests}
     unknown = sorted(f"{s}/{c}" for c, s in report if (c, s, "load") not in tests)
@@ -318,6 +356,21 @@ def cycle_files(cycle_dir: Path, variant: str = "patched") -> list[Path]:
     return files
 
 
+def merge_files(merge_dir: Path, tag: str) -> list[Path]:
+    """The concept-test lanes of a run to merge into a cycle: ``<lane>_ext_patched_<tag>.xml``."""
+    files = junit_files(merge_dir, tag)
+    for path in files:
+        if suite_of(path) != "load":
+            raise SystemExit(f"{path.name}: only concept-test lanes (<lane>_ext_patched_{tag}.xml) "
+                             "can be merged")
+        names = [tc.get("name", "") for tc in ET.parse(path).iter("testcase")]
+        other = [n for n in names if not re.fullmatch(rf"{CONCEPT_TEST}\[.+\]", n)]
+        if other:
+            raise SystemExit(f"{path.name}: {other[0]} is not a concept test; a merged lane holds "
+                             "the concept test only")
+    return files
+
+
 def outcomes_by_id(path: Path) -> dict[str, str]:
     return {tc.get("name", ""): classify(tc) for tc in ET.parse(path).iter("testcase")}
 
@@ -368,12 +421,23 @@ def write(rows: list[dict], path: Path, fields: list[str] = FIELDS) -> None:
         w.writerows(rows)
 
 
-def write_all(files: list[Path], path: Path, keep=keep_all) -> list[dict]:
+def write_all(files: list[Path], path: Path, keep=keep_all, merge: list[Path] = ()) -> list[dict]:
     """The matrix at *path* and the test counts next to it. Returns the matrix rows."""
-    rows = build(files, keep)
+    rows = build(files, keep, merge)
     write(rows, path)
-    write(count_tests(files, keep), tests_path(path), TEST_FIELDS)
+    write(count_tests(list(files) + list(merge), keep), tests_path(path), TEST_FIELDS)
     return rows
+
+
+def merge_args(merge_dir: Path | None, merge_tag: str | None, tag: str | None) -> list[Path]:
+    """The merged lane files named on the command line, or none."""
+    if merge_dir is None and merge_tag is None:
+        return []
+    if merge_dir is None or merge_tag is None:
+        raise SystemExit("--merge and --merge-tag go together")
+    if tag:
+        raise SystemExit("--merge adds to a cycle: omit --tag")
+    return merge_files(merge_dir, merge_tag)
 
 
 def main() -> None:
@@ -385,19 +449,27 @@ def main() -> None:
                         help="concepts added beyond ricu (JSON concept dictionary or a list). "
                              "The matrix holds the others. For a cycle, also writes the "
                              "matrices of the extension lanes")
+    parser.add_argument("--merge", type=Path, metavar="DIR",
+                        help="directory of a second run whose concept-test lanes fill load cells "
+                             "the cycle left out (cycle layout only; needs --merge-tag)")
+    parser.add_argument("--merge-tag", metavar="TAG",
+                        help="run tag of the merged lanes: <lane>_ext_patched_<TAG>.xml")
     parser.add_argument("--out", type=Path, default=OUT)
     args = parser.parse_args()
+    merge = merge_args(args.merge, args.merge_tag, args.tag)
     added = read_added(args.added) if args.added else None
     files = (junit_files(args.junit_dir, args.tag) if args.tag
              else cycle_files(args.junit_dir, "patched"))
-    jobs = [(args.out, files, selector(added, "ricu"))]
+    jobs = [(args.out, files, selector(added, "ricu"), merge)]
     if added is not None and not args.tag:
         jobs += [(args.out.with_name(name), cycle_files(args.junit_dir, variant),
-                  selector(added, concepts)) for name, variant, concepts in CYCLE_EXTRA]
-    for out, job_files, keep in jobs:
-        rows = write_all(job_files, out, keep)
+                  selector(added, concepts), merge if name in MERGE_INTO else [])
+                 for name, variant, concepts in CYCLE_EXTRA]
+    for out, job_files, keep, job_merge in jobs:
+        rows = write_all(job_files, out, keep, job_merge)
+        merged = f" and {len(job_merge)} merged" if job_merge else ""
         print(f"wrote {out} ({len(rows)} rows, {len({r['concept'] for r in rows})} concepts, "
-              f"from {len(job_files)} files) and {tests_path(out).name}")
+              f"from {len(job_files)} files{merged}) and {tests_path(out).name}")
 
 
 if __name__ == "__main__":

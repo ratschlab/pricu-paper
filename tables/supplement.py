@@ -23,7 +23,7 @@ DATASETS = ROOT / "tables" / "datasets.csv"
 FULL_SOURCES = ["mimic", "miiv", "eicu", "hirid", "aumc", "sic"]
 DEMO_SOURCES = ["mimic_demo", "miiv_demo", "eicu_demo"]
 SOURCE_LABELS = {"mimic": "MIMIC-III", "miiv": "MIMIC-IV", "eicu": "eICU", "hirid": "HiRID",
-                 "aumc": "AmsterdamUMCdb", "sic": "SICdb", "mimic_demo": "MIMIC-III demo",
+                 "aumc": "AUMCdb", "sic": "SICdb", "mimic_demo": "MIMIC-III demo",
                  "miiv_demo": "MIMIC-IV demo", "eicu_demo": "eICU demo"}
 SHORT_LABELS = {"mimic": "III", "miiv": "IV", "eicu": "eICU", "hirid": "HiRID", "aumc": "AUMC",
                 "sic": "SIC"}
@@ -112,7 +112,7 @@ def coverage_table(rows: list[dict]) -> str:
         r"concept with at least one input mapped in the dataset. "
         r"Rec.: recursive concept, computed from other concepts. Unit: the first of the "
         r"accepted spellings. OMOP: standard concept id; $^b$ broader, $^r$ related concept, "
-        r"-- none. III, IV: MIMIC-III, MIMIC-IV; AUMC: AmsterdamUMCdb; SIC: SICdb. " + demo_note,
+        r"-- none. III, IV: MIMIC-III, MIMIC-IV; AUMC: AUMCdb; SIC: SICdb. " + demo_note,
         r"\endgroup",
         "",
     ]

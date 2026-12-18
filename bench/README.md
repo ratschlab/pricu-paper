@@ -16,7 +16,8 @@ The runner uses psutil for the memory cap and checks for ricu 0.6.3. Settings ar
 
 ## Code from pricu
 
-- `pricu_benchmarks` points to `benchmarks/`, which supplies `measure.py`, `machine.py`, `stages.py` and `workloads.json`.
+- `pricu_benchmarks` points to `benchmarks/`, which supplies `measure.py`, `machine.py` and `workloads.json`.
+- The stages run from `bench/pricu_stages.py`, a copy of pricu's `stages.py` with pricu's grid limits off (`max_grid_span=None`). pricu limits the time grid of a stay to 365 days for concepts that fill gaps, such as SOFA, and to 183 days in `extract_ts`. ricu has no such limit, so with the limits on, pricu returns fewer rows for very long stays. A test checks that this is the only change from v0.1.0. The SOFA and grid cells of the published results come from reruns with this copy (`nolimit` on the Mac, `nolimit-r1` to `-r3` on Linux). `make figures tables` puts them in place of those cells of the `final` runs (`RERUN`, `RERUN_LINUX`).
 - `ricu_r_scripts` points to the harness patches in `tests/comparison/r_scripts/`.
 
 `make bench` fetches pricu v0.1.0 into `external/pricu`, where the example paths point.
@@ -53,8 +54,8 @@ The same calls as the comparison harness, for the workloads of `workloads.json`:
 | workload | pricu (`stages.py`) | ricu (`bench/r/`) |
 |---|---|---|
 | `import` | `import_src` | `import_src(force = TRUE)` |
-| `load_*` | `load_concepts(concepts, interval)` | `load_concepts(concepts, interval, merge_data = TRUE)` |
-| `grid` | `extract_ts(concepts, clip=True, static=...)` | `stay_windows` -> `expand` -> `merge(grid, load_concepts(..., merge_data = TRUE), all.x = TRUE)`, static concepts restricted to the stays (as `mv_dyn`/`mv_sta` in `generate_grid_reference.R`) |
+| `load_*` | `load_concepts(concepts, interval, max_grid_span=None)` | `load_concepts(concepts, interval, merge_data = TRUE)` |
+| `grid` | `extract_ts(concepts, clip=True, static=..., max_grid_span=None)` | `stay_windows` -> `expand` -> `merge(grid, load_concepts(..., merge_data = TRUE), all.x = TRUE)`, static concepts restricted to the stays (as `mv_dyn`/`mv_sta` in `generate_grid_reference.R`) |
 
 pricu loads dynamic concepts for the cohort stays. ricu loads them for all stays, then joins them onto the grid. The benchmark times the full `grid` stage. The comparison checks the values.
 
