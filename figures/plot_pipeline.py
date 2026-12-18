@@ -74,7 +74,7 @@ def draw(ax) -> None:
     # Group demos with their dataset families.
     _title(ax, x_raw, w_raw, "Raw data")
     rows = [("mimic", "MIMIC-III (+ demo)"), ("miiv", "MIMIC-IV (+ demo)"),
-            ("eicu", "eICU (+ demo)"), ("hirid", "HiRID"), ("aumc", "AmsterdamUMCdb")]
+            ("eicu", "eICU (+ demo)"), ("hirid", "HiRID"), ("aumc", "AUMCdb")]
     for i, (fam, label) in enumerate(rows):
         y = Y0 + H - 15 - i * 7.2
         ax.add_patch(FancyBboxPatch((x_raw + 1.6, y - 2.4), 1.6, 3.6,

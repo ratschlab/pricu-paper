@@ -11,6 +11,10 @@ Bars show median ratios on a log axis from 1. Dots show datasets and whiskers sh
 The labels give pricu's median time or peak memory across datasets.
 
     python -m figures.plot_bench_compact [--mac <run dir>...] [--linux <run dir>...]
+        [--mac-rerun <run dir>...] [--linux-rerun <run dir>...]
+
+Without --mac or --linux, the paper's runs are used, with the SOFA and grid cells from their
+reruns without pricu's grid limits.
 """
 
 from __future__ import annotations
@@ -167,13 +171,22 @@ def _plot(runs: dict[str, br.Run], path: Path, column: bool) -> None:
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--mac", nargs="+", type=Path, default=[ROOT / "results/bench/m3ultra-256g/final"])
-    p.add_argument("--linux", nargs="+", type=Path,
-                   default=sorted((ROOT / "results/bench/epycmilan-62v-1t").glob("final-r*")))
+    p.add_argument("--mac", nargs="+", type=Path)
+    p.add_argument("--linux", nargs="+", type=Path)
+    p.add_argument("--mac-rerun", nargs="+", type=Path,
+                   help="a later Mac run whose cells replace those of --mac")
+    p.add_argument("--linux-rerun", nargs="+", type=Path,
+                   help="a later Linux run whose cells replace those of --linux")
     p.add_argument("--out-dir", type=Path, default=ROOT / "out")
     a = p.parse_args()
+    mac, linux = ROOT / "results/bench/m3ultra-256g", ROOT / "results/bench/epycmilan-62v-1t"
+    if a.mac is None:
+        a.mac, a.mac_rerun = [mac / "final"], a.mac_rerun or sorted(mac.glob("nolimit"))
+    if a.linux is None:
+        a.linux, a.linux_rerun = sorted(linux.glob("final-r*")), a.linux_rerun or sorted(linux.glob("nolimit-r*"))
     style.apply()
-    runs = {"mac": br.load_run(a.mac), "linux": br.load_run(a.linux)}
+    runs = {"mac": br.load_run(a.mac, rerun=a.mac_rerun),
+            "linux": br.load_run(a.linux, rerun=a.linux_rerun)}
     plot(runs, a.out_dir / "bench_compact.pdf", column=False)
     plot(runs, a.out_dir / "bench_compact_column.pdf", column=True)
 

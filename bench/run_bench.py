@@ -7,7 +7,8 @@
 Read jobs from config/bench.json and paths from config/bench_paths.local.json.
 Use config/bench_paths.example.json as the template.
 
-pricu's benchmarks/measure.py times benchmarks/stages.py and bench/r/bench_<stage>.R.
+pricu's benchmarks/measure.py times bench/pricu_stages.py (pricu's stages.py with the grid
+limits off) and bench/r/bench_<stage>.R.
 Both read workloads.json. Results extend the schema of pricu's benchmarks/run.py and
 are saved after each job to results/bench/<id>/<run-name>/<tool>_<source>.json.
 Reuse the run name to resume. The shared ``lane_lock`` covers cache warming and the job.
@@ -37,6 +38,8 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 BENCH_R = ROOT / "bench" / "r"
+# pricu's stages.py with the grid limits off. The other benchmark modules come from pricu.
+PRICU_STAGES = ROOT / "bench" / "pricu_stages.py"
 CONFIG = ROOT / "config" / "bench.json"
 PATHS = ROOT / "config" / "bench_paths.local.json"
 SCHEMA = 1
@@ -421,6 +424,7 @@ class BenchRun:
                 "paper": git_state(ROOT),
                 "bench_r": file_hashes(sorted(BENCH_R.glob("*.R"))),
                 "runner": file_hashes([Path(__file__)]),
+                "pricu_stages": file_hashes([PRICU_STAGES]),
                 "pricu_benchmarks": {
                     **git_state(self.workloads_file.parent),
                     "files": file_hashes(
@@ -460,6 +464,7 @@ class BenchRun:
                 "bench_r": old.get("bench_r") == new["bench_r"],
                 "measure code": (old.get("pricu_benchmarks") or {}).get("files")
                 == new["pricu_benchmarks"]["files"],
+                "pricu stages": old.get("pricu_stages") == new["pricu_stages"],
                 "limits or page cache": all(
                     res["settings"].get(k) == v for k, v in self.policy().items()
                 ),
@@ -546,7 +551,7 @@ class BenchRun:
             (job_dir / "tmp").mkdir()
         if job.tool == "pricu":
             env["POLARS_MAX_THREADS"] = str(job.threads)
-            stages = str(self.workloads_file.parent / "stages.py")
+            stages = str(PRICU_STAGES)
             cmd = [
                 self.python,
                 stages,
@@ -608,7 +613,7 @@ class BenchRun:
     def count_import(self, job: Job, import_dir: Path) -> dict[str, Any]:
         if job.tool == "pricu":
             d = self.version_dir(import_dir, job.source)
-            cmd = [self.python, str(self.workloads_file.parent / "stages.py"), "count", str(d)]
+            cmd = [self.python, str(PRICU_STAGES), "count", str(d)]
         else:
             d = import_dir / job.source
             cmd = [self.rscript, "--vanilla", str(BENCH_R / "probe.R"), "count", str(d), job.source]

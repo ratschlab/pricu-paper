@@ -25,6 +25,7 @@ from pathlib import Path
 from figures import bench_results as br
 from figures.plot_bench import fmt_gb, fmt_time
 from tables import supplement
+from tables.make_comparison_tables import word
 
 COLUMNS = [  # (tool, setting, variant), using br.headline_variant for "headline"
     ("ricu", "default", "headline"),
@@ -42,7 +43,7 @@ PARITY_LABELS = {"pass": "pass", "fail": "fail", "no_source_data": "no data avai
                  "skipped": "skipped", "not_defined": "not defined"}
 # miiv is MIMIC-IV 2.2 in the benchmark (source_versions in config/bench.json) and in the parity results.
 SOURCE_LABELS = {"mimic": "MIMIC-III", "miiv": "MIMIC-IV 2.2", "eicu": "eICU", "hirid": "HiRID",
-                 "aumc": "AmsterdamUMCdb", "sic": "SICdb", "mimic_demo": "MIMIC-III demo",
+                 "aumc": "AUMCdb", "sic": "SICdb", "mimic_demo": "MIMIC-III demo",
                  "miiv_demo": "MIMIC-IV demo", "eicu_demo": "eICU demo"}
 # The parity results also hold MIMIC-IV 3.1.
 PARITY_SOURCE_LABELS = SOURCE_LABELS | {"miiv@3.1": "MIMIC-IV 3.1"}
@@ -76,6 +77,12 @@ def num(x: float, d: int | None = None) -> str:
     return f"{x:.{decimals(x) if d is None else d}f}"
 
 
+def other_n(cell: br.Cell, metric: str, common_n: int) -> bool:
+    """Whether the cell shows a mean over a number of runs other than the table's *common_n*."""
+    v = cell.value(metric)
+    return v is not None and not v.lower_bound and len(cell.ok) != common_n
+
+
 def fmt_value(cell: br.Cell, metric: str, common_n: int) -> str:
     """Format a cell's mean and SD, lower bound or error. Add n and flags when needed."""
     v = cell.value(metric)
@@ -96,7 +103,7 @@ def fmt_value(cell: br.Cell, metric: str, common_n: int) -> str:
         text += f" {unit}"
         if cell.status == "partial":
             text += f" ({len(cell.ok)}/{cell.n} ok)"
-    if len(cell.ok) != common_n and not v.lower_bound and cell.status != "partial":
+    if other_n(cell, metric, common_n) and cell.status != "partial":
         text += f"$^{{n={len(cell.ok)}}}$"
     return text
 
@@ -131,29 +138,9 @@ def common_n(run: br.Run) -> int:
 
 def bench_table(run: br.Run, metric: str) -> str:
     n0 = common_n(run)
-    what = "Wall time" if metric == "wall_s" else "Peak memory (resident set size)"
-    if n0 == 1:
-        reps = "One run per cell unless marked."
-    elif run.first_repeat_per_run:
-        reps = (f"Mean $\\pm$ SD of $n = {n0}$ runs unless marked: the first repeat on each of "
-                f"{len(run.paths)} identical machines.")
-    else:
-        reps = f"Mean $\\pm$ SD of $n = {n0}$ runs unless marked."
-    head = [
-        r"\begin{table*}[p]",
-        r"\centering\footnotesize",
-        rf"\caption{{{br.caption_title(run.machine, what)} per stage, ricu vs pricu. "
-        rf"{tex(br.machine_short(run.machine))}. "
-        rf"{reps}}}",
-        rf"\label{{tab:bench-{'time' if metric == 'wall_s' else 'memory'}}}",
-        r"\begin{tabular}{llllrllrl}",
-        r"\toprule",
-        r" & & \multicolumn{3}{c}{8 threads} & \multicolumn{3}{c}{1 thread} & "
-        r"8 threads, \\",
-        r"\cmidrule(lr){3-5}\cmidrule(lr){6-8}",
-        r"Dataset & Workload & ricu & pricu & ratio & ricu & pricu & ratio & 4 workers \\",
-        r"\midrule",
-    ]
+    memory = metric == "peak_rss_bytes"
+    what = "Peak memory (resident set size)" if memory else "Wall time"
+    marked = False  # some cell shown averages a different number of runs
     body = []
     for si, src in enumerate(run.sources):
         if si:
@@ -170,10 +157,35 @@ def bench_table(run: br.Run, metric: str) -> str:
                     continue
                 cell = run.cell(src, tool, wl, setting, variant)
                 cells.append("not run" if cell is None else fmt_value(cell, metric, n0))
+                marked = marked or (cell is not None and other_n(cell, metric, n0))
             if not any(c for c in cells):
                 continue
             label = tex(SOURCE_LABELS.get(src, src)) if wl == "import" else ""
             body.append(f"{label} & {tex(br.WORKLOAD_LABELS[wl])} & " + " & ".join(cells) + r" \\")
+    unless = " unless marked" if marked else ""
+    if n0 == 1:
+        reps = f"One run per cell{unless}."
+    elif run.first_repeat_per_run:
+        reps = (f"Mean $\\pm$ SD of $n = {n0}$ runs{unless}, one on each of "
+                f"{word(len(run.paths))} virtual machines of the same type.")
+    else:
+        reps = f"Mean $\\pm$ SD of $n = {n0}$ runs{unless}."
+    head = [
+        r"\begin{table*}[p]",
+        r"\centering\footnotesize",
+        rf"\caption{{{br.caption_title(run.machine, what)} per stage, ricu vs pricu. "
+        rf"{tex(br.machine_short(run.machine))}. "
+        rf"{reps}}}",
+        rf"\label{{tab:bench-{'memory' if memory else 'time'}}}",
+        r"\begin{tabular}{llllrllrl}",
+        r"\toprule",
+        # The four-worker column is pricu only: its setting takes two lines above the tool.
+        r" & & & & & & & & 8 threads, \\",
+        r" & & \multicolumn{3}{c}{8 threads} & \multicolumn{3}{c}{1 thread} & 4 workers \\",
+        r"\cmidrule(lr){3-5}\cmidrule(lr){6-8}\cmidrule(l){9-9}",
+        r"Dataset & Workload & ricu & pricu & ratio & ricu & pricu & ratio & pricu \\",
+        r"\midrule",
+    ]
     notes = [
         r"\bottomrule",
         r"\end{tabular}",
@@ -183,12 +195,14 @@ def bench_table(run: br.Run, metric: str) -> str:
         r"ricu import is stock ricu (SICdb: patched, stock ricu cannot import it); "
         r"ricu load and grid are the patched ricu used in the validation. "
         r"Ratio: ricu / pricu mean. "
-        # Explain the limit marks only where a job hit one.
+        # Explain the limit and row-count marks only where a cell carries one.
         + (r"$>$: the job hit its limit (12\,h import, 4\,h load, 8\,h grid; 180\,GB), "
            r"the value is what it reached; (k/n): k of n runs hit it. "
            if any("$>$" in row for row in body) else "")
-        + r"$^\ddagger$: ricu and pricu row counts differ. "
-        r"Empty: not part of the benchmark. Memory in GB ($10^9$ bytes).}",
+        + (r"$^\ddagger$: ricu and pricu row counts differ. "
+           if any(r"$^\ddagger$" in row for row in body) else "")
+        + r"Empty: not part of the benchmark."
+        + (r" Memory in GB ($10^9$ bytes)." if memory else "") + "}",
         r"\end{table*}",
         "",
     ]
@@ -283,14 +297,28 @@ def machine_rows(run: br.Run) -> list[tuple[str, str]]:
     if s.get("cpus_allowed_list"):
         rows.append(("CPUs available to the jobs", str(_count_cpus(s["cpus_allowed_list"]))))
     if len(run.paths) > 1:
-        rows.append(("Machines", f"{len(run.paths)} identical machines"
-                     + (", the first repeat of each job is used" if run.first_repeat_per_run else "")))
+        rows.append(("Machines", f"{len(run.paths)} virtual machines of the same type"
+                     + (", one run each" if run.first_repeat_per_run else "")))
     runs = [x for c in run.cells.values() for x in c.runs]
     finished = sorted(x["finished"][:10] for x in runs if x.get("finished"))
     if finished:
         used = (f"{len(runs)} of {run.n_measured}" if run.n_measured > len(runs) else f"{len(runs)}")
         rows.append(("Runs", f"{used}, {finished[0]} to {finished[-1]}"))
+    if run.replaced:
+        rows.append(("Rerun", rerun_note(run)))
     return [(k, str(v)) for k, v in rows if v not in (None, "", "None")]
+
+
+def rerun_note(run: br.Run) -> str:
+    """The workloads and dates of the cells taken from a rerun, e.g. "Load SOFA and
+    per-stay grid, 2026-12-17"."""
+    order = list(br.WORKLOAD_LABELS)
+    workloads = sorted({k[2] for k in run.replaced}, key=lambda w: order.index(w) if w in order else len(order))
+    labels = [br.WORKLOAD_LABELS.get(w, w) for w in workloads]
+    labels = [labels[0]] + [x[0].lower() + x[1:] for x in labels[1:]]
+    days = sorted({r["finished"][:10] for k in run.replaced for r in run.cells[k].runs if r.get("finished")})
+    when = (days[0] if len(days) == 1 else f"{days[0]} to {days[-1]}") if days else None
+    return ", ".join(x for x in (" and ".join(labels), when) if x)
 
 
 def machine_table(run: br.Run) -> str:
@@ -394,9 +422,13 @@ def main() -> None:
     parser.add_argument("--suffix", default="",
                         help="appended to the benchmark output names and labels (e.g. _linux); "
                              "with a suffix only the benchmark tables are written")
+    parser.add_argument("--rerun", type=Path, nargs="+",
+                        help="a later run of the same machine whose cells replace those of --run")
     parser.add_argument("--linux", type=Path, nargs="+",
                         help="runs of the second machine: also write bench_machines.tex, both machine "
                              "tables side by side")
+    parser.add_argument("--linux-rerun", type=Path, nargs="+",
+                        help="a later run of the second machine whose cells replace those of --linux")
     parser.add_argument("--parity", type=Path, default=PARITY_FILE)
     parser.add_argument("--out-dir", type=Path, default=br.ROOT / "out")
     args = parser.parse_args()
@@ -406,7 +438,7 @@ def main() -> None:
     if path is None:
         print("make_tables: no results in results/bench/, no benchmark tables")
     else:
-        run = br.load_run(path)
+        run = br.load_run(path, rerun=args.rerun)
         sfx = args.suffix
         for name, text in (("bench_time", bench_table(run, "wall_s")),
                            ("bench_memory", bench_table(run, "peak_rss_bytes")),
@@ -418,7 +450,7 @@ def main() -> None:
         written.append(args.out_dir / f"bench_summary{sfx}.csv")
         summary_csv(run, written[-1])
         if args.linux and not sfx:
-            linux = br.load_run(br.find_run(args.linux))
+            linux = br.load_run(br.find_run(args.linux), rerun=args.linux_rerun)
             written.append(args.out_dir / "bench_machines.tex")
             written[-1].write_text(machine_pair_table(run, linux))
     if args.suffix:
