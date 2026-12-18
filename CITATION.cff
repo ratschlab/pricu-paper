@@ -1,0 +1,55 @@
+cff-version: 1.2.0
+message: >-
+  If you use these materials, please cite the paper below. Please also cite the pricu software
+  (https://github.com/ratschlab/pricu).
+type: software
+title: "pricu-paper: benchmark, comparison, figures and tables for the pricu paper"
+abstract: >-
+  Code and aggregate results behind the paper on pricu: the benchmark of pricu and ricu, the
+  comparison of pricu 0.1.0 with ricu 0.6.3, and the figures and tables of the manuscript.
+authors:
+  - family-names: Burger
+    given-names: Manuel
+    affiliation: "Department of Computer Science, ETH Zurich"
+    orcid: "https://orcid.org/0000-0002-2050-8309"
+  - family-names: Rätsch
+    given-names: Gunnar
+    affiliation: "Department of Computer Science, ETH Zurich"
+    orcid: "https://orcid.org/0000-0001-5486-8532"
+repository-code: "https://github.com/ratschlab/pricu-paper"
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.24970556
+    description: "Archived version of these materials (Zenodo)"
+keywords:
+  - intensive care
+  - clinical data harmonization
+  - benchmark
+  - ricu
+  - pricu
+license: GPL-3.0
+preferred-citation:
+  type: article
+  title: "pricu: a Python interface to harmonized intensive care data"
+  authors:
+    - family-names: Burger
+      given-names: Manuel
+      affiliation: "Department of Computer Science, ETH Zurich"
+      orcid: "https://orcid.org/0000-0002-2050-8309"
+    - family-names: Rätsch
+      given-names: Gunnar
+      affiliation: "Department of Computer Science, ETH Zurich"
+      orcid: "https://orcid.org/0000-0001-5486-8532"
+  status: in-preparation
+  year: 2026
+references:
+  - type: software
+    title: "pricu: harmonized intensive care unit data in Python"
+    authors:
+      - family-names: Burger
+        given-names: Manuel
+      - family-names: Rätsch
+        given-names: Gunnar
+    version: 0.1.0
+    doi: 10.5281/zenodo.24970393
+    repository-code: "https://github.com/ratschlab/pricu"
