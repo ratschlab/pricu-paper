@@ -162,8 +162,6 @@ class Run:
     machine: dict
     sources: list[str]  # with results, in config order
     planned_cells: set[tuple]  # cells the benchmark (config/bench.json) runs
-    first_repeat_per_run: bool = False  # cells hold only the first repeat of each run directory
-    n_measured: int = 0  # run records in the result files, before any selection
     import_patched: frozenset[str] = frozenset()  # sources whose ricu import runs patched
 
     def cell(self, source, tool, workload, setting, variant="headline") -> Cell | None:
@@ -215,45 +213,28 @@ def _hardware_key(machine: dict) -> tuple:
     )
 
 
-def first_repeats(runs: list[dict], name: str = "") -> list[dict]:
-    """Keep the lowest ``repeat`` index in each cell, regardless of status.
-
-    Each result file from bench/run_bench.py holds a single tool and source.
-    """
-    first: dict[tuple, dict] = {}
+def one_run_per_cell(runs: list[dict], name: str = "") -> None:
+    """Refuse a cell with more than one run; pooled directories each hold one run per cell."""
+    seen: set[tuple] = set()
     for r in runs:
-        if r.get("repeat") is None:
-            raise SystemExit(f"{name}: a run without a repeat index")
         key = (r["source"], r["workload"], r["setting"], r.get("variant"))
-        if key in first and first[key]["repeat"] == r["repeat"]:
-            raise SystemExit(f"{name}: repeat {r['repeat']} of {'/'.join(map(str, key))} twice")
-        if key not in first or r["repeat"] < first[key]["repeat"]:
-            first[key] = r
-    chosen = {id(r) for r in first.values()}
-    return [r for r in runs if id(r) in chosen]
+        if key in seen:
+            raise SystemExit(f"{name}: more than one run of {'/'.join(map(str, key))}")
+        seen.add(key)
 
 
-def load_run(
-    path: Path | list[Path],
-    cfg: dict[str, Any] | None = None,
-    first_repeat_per_run: bool | None = None,
-) -> Run:
+def load_run(path: Path | list[Path], cfg: dict[str, Any] | None = None) -> Run:
     """Combine run directories from the same machine into cells.
 
     A directory holds one result file per tool and source, or several when the stages of a
     source were measured in separate sessions. Each cell comes from one file of a directory.
-
-    *first_repeat_per_run* uses first_repeats on each directory. With None, select first
-    repeats only when pooling directories. False keeps all repeats.
+    Several directories (identical machines) are pooled and must hold one run per cell each.
     """
     cfg = cfg or bench_config()
     paths = path if isinstance(path, list) else [path]
-    if first_repeat_per_run is None:
-        first_repeat_per_run = len(paths) > 1
     files: dict[str, list[dict]] = {}
     results: list[tuple[str, str, dict, list[dict]]] = []
     machines = []
-    n_measured = 0
     measured_in: dict[tuple, Path] = {}  # (directory, cell) -> result file
     for p in sorted(q for d in paths for q in d.glob("*.json")):
         res = json.loads(p.read_text())
@@ -273,9 +254,9 @@ def load_run(
                 raise SystemExit(f"{p.name} and {measured_in[key].name}: both measure "
                                  f"{'/'.join(str(k) for k in key[1:])}")
         files.setdefault(res["tool"], []).append(res)
-        n_measured += len(res["runs"])
-        runs = first_repeats(res["runs"], str(p)) if first_repeat_per_run else res["runs"]
-        results.append((res["tool"], src, res, runs))
+        if len(paths) > 1:
+            one_run_per_cell(res["runs"], str(p))
+        results.append((res["tool"], src, res, res["runs"]))
         machines.append(res["machine"])
     names = ", ".join(str(d) for d in paths)
     if not machines:
@@ -296,7 +277,7 @@ def load_run(
         (j.source, j.tool, j.workload, j.setting, j.variant)
         for j in rc.plan_jobs(cfg, workloads, sources)
     }
-    return Run(paths, files, cells, machines[0], sources, planned, first_repeat_per_run, n_measured,
+    return Run(paths, files, cells, machines[0], sources, planned,
                frozenset(cfg.get("ricu_import_patched", [])))
 
 

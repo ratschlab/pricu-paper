@@ -167,9 +167,9 @@ def _plot(runs: dict[str, br.Run], path: Path, column: bool) -> None:
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--mac", nargs="+", type=Path, default=[ROOT / "results/bench/m3ultra-256g/final"])
+    p.add_argument("--mac", nargs="+", type=Path, default=[ROOT / "results/bench/m3ultra-256g/v0.1.0"])
     p.add_argument("--linux", nargs="+", type=Path,
-                   default=sorted((ROOT / "results/bench/epycmilan-62v-1t").glob("final-r*")))
+                   default=sorted((ROOT / "results/bench/epycmilan-62v-1t").glob("v0.1.0-vm*")))
     p.add_argument("--out-dir", type=Path, default=ROOT / "out")
     a = p.parse_args()
     style.apply()

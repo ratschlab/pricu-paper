@@ -165,7 +165,7 @@ def bench_table(run: br.Run, metric: str) -> str:
     unless = " unless marked" if marked else ""
     if n0 == 1:
         reps = f"One run per cell{unless}."
-    elif run.first_repeat_per_run:
+    elif len(run.paths) > 1:
         reps = (f"Mean $\\pm$ SD of $n = {n0}$ runs{unless}, one on each of "
                 f"{word(len(run.paths))} virtual machines of the same type.")
     else:
@@ -193,7 +193,7 @@ def bench_table(run: br.Run, metric: str) -> str:
         r"Threads: \texttt{POLARS\_MAX\_THREADS} (pricu); data.table, fst and readr threads (ricu). "
         r"pricu \texttt{n\_workers} = 1 except in the 4-workers column. "
         r"ricu import is stock ricu (SICdb: patched, stock ricu cannot import it); "
-        r"ricu load and grid are the patched ricu used in the validation. "
+        r"ricu load and grid are patched (corrections applied in memory). "
         r"Ratio: ricu / pricu mean. "
         # Explain the limit and row-count marks only where a cell carries one.
         + (r"$>$: the job hit its limit (12\,h import, 4\,h load, 8\,h grid; 180\,GB), "
@@ -298,12 +298,16 @@ def machine_rows(run: br.Run) -> list[tuple[str, str]]:
         rows.append(("CPUs available to the jobs", str(_count_cpus(s["cpus_allowed_list"]))))
     if len(run.paths) > 1:
         rows.append(("Machines", f"{len(run.paths)} virtual machines of the same type"
-                     + (", one run each" if run.first_repeat_per_run else "")))
+                     + ", one run each"))
     runs = [x for c in run.cells.values() for x in c.runs]
-    finished = sorted(x["finished"][:10] for x in runs if x.get("finished"))
-    if finished:
-        used = (f"{len(runs)} of {run.n_measured}" if run.n_measured > len(runs) else f"{len(runs)}")
-        rows.append(("Runs", f"{used}, {finished[0]} to {finished[-1]}"))
+    spans = []
+    for tool in br.TOOLS:
+        days = sorted(x["finished"][:10] for c in run.cells.values() if c.tool == tool
+                      for x in c.runs if x.get("finished"))
+        if days:
+            spans.append(f"{tool} {days[0]} to {days[-1]}")
+    if spans:
+        rows.append(("Runs", f"{len(runs)} ({'; '.join(spans)})"))
     return [(k, str(v)) for k, v in rows if v not in (None, "", "None")]
 
 
@@ -403,8 +407,8 @@ def parity_table(path: Path = PARITY_FILE) -> str | None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--run", type=Path, nargs="+",
-                        help="results/bench/<id>/<run> (default: the only one); with several runs of one "
-                             "machine, the first repeat of each run is used")
+                        help="results/bench/<id>/<run> (default: the only one); several runs of identical "
+                             "machines, one run per cell each, are pooled")
     parser.add_argument("--suffix", default="",
                         help="appended to the benchmark output names and labels (e.g. _linux); "
                              "with a suffix only the benchmark tables are written")

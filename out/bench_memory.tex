@@ -46,5 +46,5 @@ SICdb & Import & 16.3 $\pm$ 0.1 GB & 2.57 $\pm$ 0.02 GB & 6.3 & 16.1 $\pm$ 0.1 G
  & Per-stay grid & 8.55 $\pm$ 0.13 GB & 6.42 $\pm$ 0.03 GB & 1.3 & 7.96 $\pm$ 0.17 GB & 4.95 $\pm$ 0.01 GB & 1.6 & 6.70 $\pm$ 0.10 GB \\
 \bottomrule
 \end{tabular}
-\par\smallskip\parbox{\linewidth}{\scriptsize Threads: \texttt{POLARS\_MAX\_THREADS} (pricu); data.table, fst and readr threads (ricu). pricu \texttt{n\_workers} = 1 except in the 4-workers column. ricu import is stock ricu (SICdb: patched, stock ricu cannot import it); ricu load and grid are the patched ricu used in the validation. Ratio: ricu / pricu mean. Empty: not part of the benchmark. Memory in GB ($10^9$ bytes).}
+\par\smallskip\parbox{\linewidth}{\scriptsize Threads: \texttt{POLARS\_MAX\_THREADS} (pricu); data.table, fst and readr threads (ricu). pricu \texttt{n\_workers} = 1 except in the 4-workers column. ricu import is stock ricu (SICdb: patched, stock ricu cannot import it); ricu load and grid are patched (corrections applied in memory). Ratio: ricu / pricu mean. Empty: not part of the benchmark. Memory in GB ($10^9$ bytes).}
 \end{table*}

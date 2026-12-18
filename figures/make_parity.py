@@ -36,7 +36,7 @@ other grid intervals, stay windows and tests that cover several concepts.
 lanes only. A merged lane holds the concept test only. A test the cycle also ran is refused,
 and so is a concept or source the cycle's matrix lacks. The test counts include the merged cases.
 
-    python -m figures.make_parity <junit-dir> --tag fullnocap
+    python -m figures.make_parity <junit-dir> --tag <tag>
     python -m figures.make_parity <cycle-dir> --added <concept-dict.json>
     python -m figures.make_parity <cycle-dir> --added <concept-dict.json> \\
         --merge <run-dir> --merge-tag four
@@ -443,7 +443,7 @@ def merge_args(merge_dir: Path | None, merge_tag: str | None, tag: str | None) -
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("junit_dir", type=Path)
-    parser.add_argument("--tag", help="run tag in the file names, e.g. fullnocap. Without it the "
+    parser.add_argument("--tag", help="run tag in the file names, e.g. full. Without it the "
                         "directory is read as a full validation run (cycle layout)")
     parser.add_argument("--added", type=Path,
                         help="concepts added beyond ricu (JSON concept dictionary or a list). "

@@ -15,7 +15,7 @@ With --added, also record the concept file name, hash and count and the extensio
 With --merge and --merge-tag as for make_parity, also record the merged run's lanes. Their tag
 is the name of that run's directory, so ``run`` needs an entry for it as well.
 
-    python -m figures.parity_provenance <junit-set-dir> --tag final106 \\
+    python -m figures.parity_provenance <junit-set-dir> --tag <tag> \\
         [--extra <lane>_<suite>_patched_<tag>.xml ...] [--run run.json]
     python -m figures.parity_provenance <cycle-dir> --added <concept-dict.json> --run run.json \\
         [--merge <run-dir> --merge-tag four]
