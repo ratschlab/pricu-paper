@@ -104,9 +104,9 @@ make check PYTHON=$PY
 |---|---|---|
 | `mimic` | MIMIC-III | 1.4 |
 | `miiv` | MIMIC-IV | 2.2 |
-| `eicu` | eICU-CRD | 2.0 |
+| `eicu` | eICU | 2.0 |
 | `hirid` | HiRID | 1.1.1 |
-| `aumc` | AmsterdamUMCdb | 1.0.2 |
+| `aumc` | AUMCdb | 1.0.2 |
 | `sic` | SICdb | 1.0.6 |
 
 The benchmark uses these versions (`source_versions` in `config/bench.json`). Keep each source in its version folder `$RAW/<source>/v<version>/`, for example `$RAW/miiv/v2_2/`, with the distributed layout inside. MIMIC-IV uses `hosp/` and `icu/`, HiRID uses `observation_tables/` and `pharma_records/`, and SICdb uses flat `.csv.gz` files. To use a symlink, link the version folder itself. Page-cache warming skips linked folders inside it. The benchmark leaves `$RAW` untouched.

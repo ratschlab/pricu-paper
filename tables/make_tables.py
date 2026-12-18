@@ -5,14 +5,14 @@
     out/bench_machine.tex   machine and software record
     out/bench_summary.csv   benchmark cells in long form
     out/parity_summary.tex  parity outcomes by source from results/parity/parity_matrix.csv
-    out/concept_coverage*.tex, datasets.tex, residuals.tex
+    out/concept_coverage*.tex, datasets.tex
                            supplement outputs from tables/supplement.py
 
 Each cell shows mean ± SD over the repeats selected by bench_results.load_run. Mark n when it
 differs from the table default. Values shown as "> value" and their ratios are bounds.
 
     python -m tables.make_tables [--run results/bench/<id>/<run> ...] [--suffix _linux]
-    python -m tables.supplement           (only the concept, dataset and residual tables)
+    python -m tables.supplement           (only the concept and dataset tables)
 """
 
 from __future__ import annotations

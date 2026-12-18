@@ -32,7 +32,7 @@
 #                                 runs for *_linux outputs. RERUN and RERUN_LINUX name later runs whose
 #                                 cells replace those of RUN and RUN_LINUX (default: the SOFA and grid
 #                                 reruns without pricu's grid limits, unless RUN or RUN_LINUX is set).
-# make supplement                 Write the concept, dataset and residual tables.
+# make supplement                 Write the concept and dataset tables.
 # make check                      Run tests, including the small-cell scan of results/.
 PYTHON ?= .venv/bin/python
 # Default to the paper's benchmark runs when present. Linux output uses the first repeat from each run.

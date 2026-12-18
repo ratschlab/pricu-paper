@@ -37,6 +37,15 @@ def source_set(cfg: dict, source: str) -> str:
     raise KeyError(f"source {source!r} is in no set of config/distributions.json")
 
 
+def source_key(cfg: dict, source: str) -> str:
+    """pricu's key of the version the figures show, e.g. ``miiv@2.2`` (``source_versions``).
+
+    A source without a pinned version attaches its latest imported version.
+    """
+    version = cfg.get("source_versions", {}).get(source)
+    return f"{source}@{version}" if version else source
+
+
 def data_dir(source: str) -> Path | None:
     """Read pricu's ``data_dir`` for *source* from ``pricu_data`` in config/paths.local.json.
 

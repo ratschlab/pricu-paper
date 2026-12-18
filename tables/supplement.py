@@ -1,12 +1,11 @@
-"""Supplement tables on concepts, datasets and residuals (LaTeX), from committed files only.
+"""Supplement tables on concepts and datasets (LaTeX), from committed files only.
 
     out/concept_coverage.tex          long table: every concept, its unit, OMOP link and the
                                       datasets that map it (results/coverage/concept_coverage.csv)
     out/concept_coverage_summary.tex  concepts per category and per dataset
     out/datasets.tex                  dataset versions, DOIs and access (tables/datasets.csv)
-    out/residuals.tex                 long table of the public residuals (tables/residuals.csv)
 
-The coverage CSV comes from ``python -m tables.make_coverage``. The two other CSVs are
+The coverage CSV comes from ``python -m tables.make_coverage``. The dataset CSV is
 curated by hand. The tables need ``booktabs`` and ``longtable``.
 
     python -m tables.supplement [--out-dir out]
@@ -15,14 +14,12 @@ curated by hand. The tables need ``booktabs`` and ``longtable``.
 from __future__ import annotations
 
 import csv
-import re
 from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 COVERAGE = ROOT / "results" / "coverage" / "concept_coverage.csv"
 DATASETS = ROOT / "tables" / "datasets.csv"
-RESIDUALS = ROOT / "tables" / "residuals.csv"
 FULL_SOURCES = ["mimic", "miiv", "eicu", "hirid", "aumc", "sic"]
 DEMO_SOURCES = ["mimic_demo", "miiv_demo", "eicu_demo"]
 SOURCE_LABELS = {"mimic": "MIMIC-III", "miiv": "MIMIC-IV", "eicu": "eICU", "hirid": "HiRID",
@@ -32,14 +29,6 @@ SHORT_LABELS = {"mimic": "III", "miiv": "IV", "eicu": "eICU", "hirid": "HiRID", 
                 "sic": "SIC"}
 MAP_MARK = {"items": r"$\bullet$", "derived": r"$\circ$", "": ""}
 MATCH_MARK = {"exact": "", "broader": "$^b$", "related": "$^r$"}
-CATEGORIES = {  # key -> label, in table order
-    "ricu_patched": "ricu bug, patched or worked around in the reference",
-    "numeric": "Accepted floating-point or ordering difference",
-    "design": "Deliberate design difference",
-    "no_reference": "No reference data",
-}
-RESIDUAL_FIELDS = ["id", "public", "category", "residual", "concepts", "sources", "size",
-                   "status", "evidence"]
 DATASET_FIELDS = ["source", "dataset", "version", "doi", "access", "licence", "landing_page",
                   "verified_on", "verified"]
 
@@ -53,19 +42,6 @@ def tex(s: str) -> str:
                     "^": r"\textasciicircum{}", "°": r"\textdegree{}", "µ": r"\textmu{}"}
                    .get(ch, ch))
     return "".join(out)
-
-
-def rich(s: str) -> str:
-    """Render `code` spans with \\texttt and a trailing "PENDING: ..." with \\PENDING."""
-    pending = ""
-    if "PENDING:" in s:
-        s, _, rest = s.partition("PENDING:")
-        s = s.rstrip().rstrip(";").rstrip()
-        pending = r"\PENDING{" + tex(rest.strip()) + "}"
-    parts = re.split(r"`([^`]*)`", s)
-    text = "".join(tex(p) if i % 2 == 0 else r"\texttt{" + tex(p) + "}"
-                   for i, p in enumerate(parts))
-    return f"{text}; {pending}" if text and pending else (text or pending)
 
 
 def read_csv(path: Path, fields: list[str]) -> list[dict]:
@@ -213,58 +189,7 @@ def datasets_table(rows: list[dict]) -> str:
     return "\n".join(lines)
 
 
-# --- residuals -------------------------------------------------------------------------
-
-
-def _sources(text: str) -> str:
-    if text.strip() == "all":
-        return "all"
-    return ", ".join(SOURCE_LABELS.get(s, s) for s in text.split())
-
-
-def residuals_table(rows: list[dict]) -> str:
-    unknown = sorted({r["category"] for r in rows} - set(CATEGORIES))
-    if unknown:
-        raise ValueError(f"unknown residual categories: {unknown}")
-    shown = [r for r in rows if r["public"].strip() == "1"]
-    head = r"Residual & Concepts & Datasets & Size & Status \\"
-    lines = preamble() + [
-        r"\begingroup\scriptsize\setlength{\tabcolsep}{3pt}",
-        r"\begin{longtable}{p{4.6cm}p{2.6cm}p{2.0cm}p{3.6cm}p{2.2cm}}",
-        r"\caption{Differences between pricu and the ricu reference that remain after validation, "
-        r"and how they were handled.}\label{tab:residuals}\\",
-        r"\toprule", head, r"\midrule", r"\endfirsthead",
-        r"\multicolumn{5}{l}{\emph{(continued)}}\\",
-        r"\toprule", head, r"\midrule", r"\endhead",
-        r"\bottomrule", r"\endfoot",
-    ]
-    first = True
-    for key, label in CATEGORIES.items():
-        group = [r for r in shown if r["category"] == key]
-        if not group:
-            continue
-        if not first:
-            lines.append(r"\addlinespace")
-        first = False
-        lines.append(rf"\multicolumn{{5}}{{l}}{{\textbf{{{tex(label)}}}}}\\")
-        for r in group:
-            lines.append(" & ".join([rich(r["residual"]), rich(r["concepts"]),
-                                     tex(_sources(r["sources"])), rich(r["size"]),
-                                     rich(r["status"])]) + r" \\")
-    lines += [
-        r"\end{longtable}",
-        r"\par\smallskip\noindent Reference: CRAN ricu 0.6.3 with the listed ricu bugs "
-        r"patched in memory or worked around. Tolerances: at most 0.2\,\% of the values of a "
-        r"simple concept or a per-step score may differ beyond the numeric tolerance, 5\,\% "
-        r"for other recursive concepts.",
-        r"\endgroup",
-        "",
-    ]
-    return "\n".join(lines)
-
-
-def write_all(out_dir: Path, coverage: Path = COVERAGE, datasets: Path = DATASETS,
-              residuals: Path = RESIDUALS) -> list[Path]:
+def write_all(out_dir: Path, coverage: Path = COVERAGE, datasets: Path = DATASETS) -> list[Path]:
     """Write every table whose input exists. Returns the files written."""
     from tables.make_coverage import FIELDS as COVERAGE_FIELDS
 
@@ -278,8 +203,6 @@ def write_all(out_dir: Path, coverage: Path = COVERAGE, datasets: Path = DATASET
         print(f"make_tables: no {coverage.name} (make coverage), no coverage tables")
     if datasets.exists():
         jobs.append(("datasets", datasets_table(read_csv(datasets, DATASET_FIELDS))))
-    if residuals.exists():
-        jobs.append(("residuals", residuals_table(read_csv(residuals, RESIDUAL_FIELDS))))
     for name, text in jobs:
         path = out_dir / f"{name}.tex"
         path.write_text(text)

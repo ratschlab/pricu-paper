@@ -48,7 +48,7 @@ def check_units(cfg: dict) -> None:
 
 def per_stay_values(source: str, cfg: dict) -> tuple[int, dict]:
     """Return (number of adult stays, {concept: values of the adult stays})."""
-    env = pricu.attach_src(source, data_dir=settings.data_dir(source))
+    env = pricu.attach_src(settings.source_key(cfg, source), data_dir=settings.data_dir(source))
     concepts = list(cfg["concepts"])
     window = timedelta(hours=cfg["window_hours"])
     dyn, sta = pricu.extract_ts(concepts, env, id_type="icustay", max_len=window,

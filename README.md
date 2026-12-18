@@ -44,14 +44,14 @@ and `make bench` fetch them from the v0.1.0 release into `external/pricu`.
 
 This repository contains no data. Where the data come from depends on the dataset.
 
-**Demo datasets.** `make demo` downloads the open demos of MIMIC-III, MIMIC-IV and eICU-CRD from PhysioNet and
+**Demo datasets.** `make demo` downloads the open demos of MIMIC-III, MIMIC-IV and eICU from PhysioNet and
 imports them with pricu. No account is needed. They are stored in pricu's data directory. That is
 `PRICU_DATA_PATH` if set, otherwise `~/.local/share/pricu` on Linux or `~/Library/Application Support/pricu` on
 macOS. To use another directory, set `pricu_data` in `config/paths.local.json` (copy
 `config/paths.example.json`). A second run skips what is already there.
 
-**Full databases.** This repository never downloads them. MIMIC-III, MIMIC-IV, eICU-CRD, HiRID and SICdb require
-credentialed access on PhysioNet. AmsterdamUMCdb requires a request to its provider. Once you have access, download
+**Full databases.** This repository never downloads them. MIMIC-III, MIMIC-IV, eICU, HiRID and SICdb require
+credentialed access on PhysioNet. AmsterdamUMCdb (AUMCdb) requires a request to its provider. Once you have access, download
 the raw files (`pricu download <source>`) and import them (`pricu.import_src("<source>")`), as described in the
 [pricu data guide](https://github.com/ratschlab/pricu/blob/main/docs/data.md). pricu keeps each source in
 `<data dir>/<source>/v<version>/`, with the raw files and the imported tables side by side.
@@ -82,7 +82,7 @@ make figures tables                      # figures and tables from results/
 make check                               # tests and the privacy check
 ```
 
-The published benchmark ran on the full databases. On the demo datasets the benchmark runs only as a smoke test (`--smoke`), which checks the setup and writes nothing to `results/`. The full comparison needs about 70 GB of memory on eICU-CRD.
+The published benchmark ran on the full databases. On the demo datasets the benchmark runs only as a smoke test (`--smoke`), which checks the setup and writes nothing to `results/`. The full comparison needs about 80 GB of memory. Its per-stay test on eICU peaked at 77 GB.
 
 ## How the numbers are made
 

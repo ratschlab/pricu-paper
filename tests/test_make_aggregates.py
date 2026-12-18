@@ -24,7 +24,8 @@ def test_per_stay_values(monkeypatch):
         "crea": [1.0] * 23 + [2.0, 7.0] + [1.0, 1.0, None],
     })
     sta = pl.DataFrame({"id": [1, 2, 4], "age": [40.0, 10.0, 18.0]})
-    monkeypatch.setattr(pricu, "attach_src", lambda *a, **k: None)
+    attached = []
+    monkeypatch.setattr(pricu, "attach_src", lambda src, **k: attached.append(src))
     monkeypatch.setattr(pricu, "extract_ts", lambda *a, **k: (
         pricu.TsTable(dyn, id_vars=["id"], index_var="time", interval=H),
         pricu.IdTable(sta, id_vars=["id"])))
@@ -33,6 +34,9 @@ def test_per_stay_values(monkeypatch):
     assert sorted(values["sofa"]) == [2, 5]          # Exclude the window endpoint.
     assert sorted(values["hr"]) == [70.0, 80.0]      # Use the median heart rate.
     assert values["crea"].tolist() == [2.0]          # Skip stays without crea.
+    assert attached == ["mimic_demo"]
+    make_aggregates.per_stay_values("miiv", settings.load())
+    assert attached[-1] == "miiv@2.2"                # The figures label MIMIC-IV 2.2.
 
 
 def test_bars_and_curve():
