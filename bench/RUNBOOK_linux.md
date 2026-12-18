@@ -2,7 +2,7 @@
 
 For the benchmark protocol, see [bench/README.md](README.md).
 
-Keep raw and imported clinical data on the machine under each dataset's data use agreement. Check file names and sizes only. Do not open, print or copy the data.
+Keep raw and imported clinical data on the machine under each dataset's data use agreement.
 
 ## Requirements
 
@@ -11,12 +11,10 @@ Keep raw and imported clinical data on the machine under each dataset's data use
 | CPU | at least 8 logical CPUs |
 | RAM | about 150 GB |
 | Memory cap | 180 GB (`limits.mem_limit_gb` in `config/bench.json`) |
-| Disk space | about 450 GB |
+| Disk space | about 450 GB, on local disk |
 | Time | several days |
 
-Keep data, scratch and software on local disk.
-
-Below about 200 GB of RAM, set `limits.mem_limit_gb` to RAM minus about 16 GB before the run. Keep the same cap when resuming.
+Below about 200 GB of RAM, set `limits.mem_limit_gb` to RAM minus about 16 GB.
 
 ## Setup
 
@@ -25,53 +23,31 @@ Below about 200 GB of RAM, set `limits.mem_limit_gb` to RAM minus about 16 GB be
 Put these in `~/pricu-bench.env` and `source` it in every shell:
 
 ```bash
-export WORK=$HOME/pricu-benchmark               # code: pricu-paper
+export WORK=$HOME/pricu-benchmark
 export PAPER=$WORK/pricu-paper
 export PRICU_TREE=$PAPER/external/pricu        # pricu v0.1.0 source, fetched below
 export RENV=$HOME/miniconda3/envs/pricu-cran063 # R environment
 export RAW=/path/to/raw                         # raw files in <source>/v<version>/, e.g. miiv/v2_2/
 export DATA=/path/to/bench-data                 # $DATA/pricu/<source>/v<version>/, $DATA/ricu/<source>/
-export SCRATCH=/path/to/bench-scratch           # benchmark scratch: import jobs, logs, locks
+export SCRATCH=/path/to/bench-scratch           # import jobs, logs, locks
 export PY=$PAPER/.venv/bin/python
-export BENCH_ID=your-machine-name               # machine label, directory under results/bench/
-export BENCH_RUN=v0.1.0                         # run name, a directory under results/bench/<id>/
+export BENCH_ID=your-machine-name               # directory under results/bench/
+export BENCH_RUN=v0.1.0                         # directory under results/bench/<id>/
 unset POLARS_MAX_THREADS                        # the benchmark sets it per job
 ```
 
-Check each location with `findmnt -T <dir> -o TARGET,FSTYPE,SOURCE`. Avoid `nfs*`, `tmpfs` and `cifs` in FSTYPE.
-
-### Code
+### Code and environments
 
 ```bash
 git clone https://github.com/ratschlab/pricu-paper.git $PAPER
 python3 $PAPER/env/fetch_pricu.py $PRICU_TREE    # pricu v0.1.0 source archive, checksum checked
-```
 
-Verify the fetched source with the commands below.
-
-```bash
-grep -m1 __version__ $PRICU_TREE/src/pricu/__init__.py      # 0.1.0
-ls $PRICU_TREE/benchmarks                                    # compare.py machine.py measure.py run.py stages.py workloads.json
-ls $PRICU_TREE/tests/comparison/r_scripts/source_overrides   # aumc.R eicu.R hirid.R miiv.R mimic.R sic.R (+ demos)
-```
-
-Do not change the code while a run is in progress.
-
-### Python environment
-
-Python 3.11, here with [uv](https://docs.astral.sh/uv/):
-
-```bash
 cd $PAPER
 uv venv .venv --python 3.11
 uv pip install --python .venv/bin/python -r env/requirements.txt
 ```
 
-`python3.11 -m venv .venv` and `pip install` also work.
-
-### R environment and ricu 0.6.3
-
-Create a new R 4.3.3 environment from conda-forge using `env/r-environment.yml`. Install CRAN ricu 0.6.3 in it.
+Create the R 4.3.3 environment from conda-forge and install CRAN ricu 0.6.3 in it:
 
 ```bash
 CONDA=$HOME/miniconda3/bin/conda            # or Miniforge, mamba works the same way
@@ -109,23 +85,11 @@ make check PYTHON=$PY
 | `aumc` | AUMCdb | 1.0.2 |
 | `sic` | SICdb | 1.0.6 |
 
-The benchmark uses these versions (`source_versions` in `config/bench.json`). Keep each source in its version folder `$RAW/<source>/v<version>/`, for example `$RAW/miiv/v2_2/`, with the distributed layout inside. MIMIC-IV uses `hosp/` and `icu/`, HiRID uses `observation_tables/` and `pharma_records/`, and SICdb uses flat `.csv.gz` files. To use a symlink, link the version folder itself. Page-cache warming skips linked folders inside it. The benchmark leaves `$RAW` untouched.
-
-Download PhysioNet sources into their version folders with `pricu download <source>@<version> --data-dir $RAW`, for example `miiv@2.2`. Set `PHYSIONET_USER` and `PHYSIONET_PASSWORD` in the environment only. Request AmsterdamUMCdb from its provider and place it in `$RAW/aumc/v1_0_2/` by hand.
-
-Compare file names with pricu's source configuration using the commands below.
-
-```bash
-for s in mimic@1.4 miiv@2.2 eicu@2.0 hirid@1.1.1 aumc@1.0.2 sic@1.0.6; do
-  d=$RAW/${s%@*}/v$(echo ${s#*@} | tr . _)      # e.g. $RAW/miiv/v2_2
-  $PY -c "import sys; from pathlib import Path; from pricu.config.loader import load_src_cfg; from pricu.data.importer import _format_expected_layout; print(_format_expected_layout(load_src_cfg(sys.argv[1]), Path(sys.argv[2])))" $s $d | head -15
-  ls $d | head -15
-done
-```
+Keep each source in its version folder `$RAW/<source>/v<version>/`, for example `$RAW/miiv/v2_2/`, with the distributed layout inside. Download PhysioNet sources with `pricu download <source>@<version> --data-dir $RAW`, with `PHYSIONET_USER` and `PHYSIONET_PASSWORD` set in the environment. Request AmsterdamUMCdb from its provider and place it in `$RAW/aumc/v1_0_2/`.
 
 ### Imports
 
-Prepare imports for `load_*` and `grid` using the benchmark's pricu and ricu versions. Import one source at a time in tmux.
+`load_*` and `grid` read prepared imports of both tools. Import one source at a time.
 
 **pricu (Parquet)**
 
@@ -139,11 +103,7 @@ for s in mimic@1.4 eicu@2.0 miiv@2.2 hirid@1.1.1 aumc@1.0.2 sic@1.0.6; do
 done
 ```
 
-`link-raw` fails if `$DATA/pricu/<source>/v<version>/` already exists. Remove an unfinished one first.
-
-**ricu (fst)**
-
-Use stock ricu for the sources below. The mirrored directories and file links keep import output in `$DATA/ricu`.
+**ricu (fst)**, stock ricu except SICdb:
 
 ```bash
 cd $PAPER
@@ -156,7 +116,7 @@ for s in mimic@1.4 eicu@2.0 miiv@2.2 hirid@1.1.1 aumc@1.0.2; do
 done
 ```
 
-For SICdb, run the import stage under the patched wrapper described in [bench/README.md](README.md#jobs).
+SICdb imports under the patched wrapper:
 
 ```bash
 cd $PAPER
@@ -170,11 +130,9 @@ $RENV/bin/Rscript --vanilla bench/r/probe.R count $DATA/ricu/sic sic     # table
 rm -rf $SCRATCH/tmp/sic_out
 ```
 
-Check that the SICdb import JSON lists active `"patches"` and has no `"error"`. For each source, check pricu `tables` > 0 and ricu `tables == expected_tables`.
-
 ## Paths file
 
-Write absolute paths to the git-ignored `config/bench_paths.local.json`. The template is `config/bench_paths.example.json`.
+Write absolute paths to the git-ignored `config/bench_paths.local.json` (template: `config/bench_paths.example.json`):
 
 ```bash
 cd $PAPER
@@ -191,103 +149,39 @@ open("config/bench_paths.local.json", "w").write(json.dumps(cfg, indent=2) + "\n
 EOF
 ```
 
-Use the parents of `<source>/` for `raw`, `pricu` and `ricu`. Give `rscript` as an absolute path. The runner calls it directly and skips `conda run`. Set `lane_lock` only to a directory shared with other pricu jobs on the machine.
-
 ## Machine settings
 
-Check these settings before each source.
-
-- **CPU governor.** Use `performance` if possible. `cpupower frequency-set -g performance` needs root.
-- **Load.** Check `uptime` and `free -g`. Wait if the machine is busy. Avoid running heavy jobs or imports in parallel.
-- **NUMA.** On multi-socket machines, bind the run to one node with `numactl --cpunodebind=0 --preferred=0 <command>`. Keep the same binding when resuming.
-- **Page cache.** Keep the `warm` policy. Avoid `--no-warm` and leave caches in place.
-- **Shell.** Run inside `tmux` or `screen`. SIGHUP and SIGTERM stop the benchmark.
-- **Environment.** Check that `env | grep -E 'POLARS|OMP|THREAD'` prints nothing.
+- Use the `performance` CPU governor if possible, and keep the machine otherwise idle.
+- On multi-socket machines, bind the run to one node with `numactl --cpunodebind=0 --preferred=0`.
+- Run inside `tmux` or `screen`. Check that `env | grep -E 'POLARS|OMP|THREAD'` prints nothing.
 
 ## Run
 
-`make bench BENCH_ID=... RUN_NAME=... SOURCES=...` is equivalent to calling the script directly.
-
-A dry run checks the config, the paths file and the raw directories:
-
-```bash
-cd $PAPER
-$PY bench/run_bench.py --id $BENCH_ID --run-name $BENCH_RUN --dry-run | tail -3
-# expect every job to be still to run, written to .../results/bench/<id>/<run>
-```
-
-Smoke-test MIMIC-III `load_hr` and the patched SICdb import. Results go to `$SCRATCH/smoke/`.
-
-```bash
-numactl --cpunodebind=0 --preferred=0 \
-  $PY bench/run_bench.py --id $BENCH_ID --run-name smoke --smoke --sources mimic \
-    --workloads load_hr --settings default --max-repeats 1
-numactl --cpunodebind=0 --preferred=0 \
-  $PY bench/run_bench.py --id $BENCH_ID --run-name smoke --smoke --sources sic \
-    --workloads import load_hr --settings default --max-repeats 1
-```
-
-Check stderr for `ok` on each job and exit status 0.
-
-Run `mimic`, `eicu`, `miiv`, `hirid`, `aumc` and `sic` in that order, one source at a time under the same `$BENCH_RUN`.
-
 ```bash
 source ~/pricu-bench.env && cd $PAPER
+$PY bench/run_bench.py --id $BENCH_ID --run-name $BENCH_RUN --dry-run | tail -3   # every job still to run
 numactl --cpunodebind=0 --preferred=0 \
   $PY bench/run_bench.py --id $BENCH_ID --run-name $BENCH_RUN --sources mimic 2>&1 | tee -a $SCRATCH/bench_$BENCH_RUN.log
-echo "benchmark exit ${PIPESTATUS[0]}"
 ```
 
-Job stderr goes to `$SCRATCH/logs/$BENCH_ID/$BENCH_RUN/`. Each job updates `results/bench/$BENCH_ID/$BENCH_RUN/<tool>_<source>.json`.
+Run `mimic`, `eicu`, `miiv`, `hirid`, `aumc` and `sic` in turn under the same `$BENCH_RUN`. Each job updates `results/bench/$BENCH_ID/$BENCH_RUN/<tool>_<source>.json`. Repeat a command to resume it.
 
-**Repeats.** To share work across identical machines, use `--max-repeats 1` and a separate run name on each machine. The figures and tables pool the runs. The published Linux results use `v0.1.0-vm1` to `-vm3` of `epycmilan-62v-1t`.
-
-**Adding a source later.** Use `--sources <source>` with the same `$BENCH_ID`, `$BENCH_RUN` and `--max-repeats`. Match the binding recorded under `settings`. Each result file records the pricu version and the hashes of the benchmark code.
-
-### Resume and exit status
-
-Repeat the same command to resume. Keep the software, hardware, limits and page-cache policy the same. Check the recorded NUMA binding yourself.
+**Identical machines.** The published Linux results are one run on each of three identical virtual machines (`v0.1.0-vm1` to `-vm3` of `epycmilan-62v-1t`). For this, use `--max-repeats 1` and a separate run name on each machine. The figures and tables pool the runs.
 
 | exit | meaning |
 |---|---|
-| 0 | All scheduled jobs processed. The last stdout line gives the result directory. |
+| 0 | All scheduled jobs processed. |
 | 1 | A path, version or lock check failed. |
 | 3 | Insufficient scratch space. Free space and resume. |
 | 129, 143 | SIGHUP or SIGTERM. Resume. |
 
-| job status | meaning |
-|---|---|
-| `ok` | Finished and checked. |
-| `timeout`, `killed_memory` | Hit a time or memory limit. Final, shown as `> limit`. |
-| `killed` | Stopped externally. The runner retries automatically. |
-| `error` | Nonzero exit or failed output check. See `detail.check_failed` for `threads`, `variant`, `count` or `tables`. |
-
-Fix the cause of `error`, then resume with `--retry-errors`.
-
-## The ricu comparison
-
-Run the ricu comparison after the benchmark, one source at a time. See "How the numbers are made" in the main README.
-
-The harness reads one version folder per source and stops if `$RAW/<source>/` holds two. Keep other versions, such as MIMIC-IV 3.1, under a separate raw folder.
-
-```bash
-cd $PAPER
-make comparison SET=full SOURCES=mimic PYTHON=$PY COMPARISON_ARGS=--dry-run   # checks R 4.3.3 + ricu 0.6.3, counts the tests
-make comparison SET=full SOURCES=mimic PYTHON=$PY 2>&1 | tee -a $SCRATCH/comparison_full.log
-```
-
-Find JUnit XML and logs in `$SCRATCH/comparison/runs/full/` and the harness cache in `$SCRATCH/comparison/cache/`. `PARITY=1` rewrites `results/parity/parity_matrix.csv`.
+A job ends as `ok`, `timeout` or `killed_memory` (shown as `> limit`), or `error` (see `detail.check_failed`, then resume with `--retry-errors`).
 
 ## Checks
 
 ```bash
 cd $PAPER
 $PY bench/run_bench.py --id $BENCH_ID --run-name $BENCH_RUN --dry-run | tail -1   # expect "0 of ... to run"
-ls results/bench/$BENCH_ID/$BENCH_RUN/        # {pricu,ricu}_{mimic,miiv,eicu,hirid,aumc,sic}.json
 make check PYTHON=$PY                         # includes the scan of every file under results/
 $PY -m tables.make_tables --run results/bench/$BENCH_ID/$BENCH_RUN --out-dir $SCRATCH/report
 ```
-
-Use `--out-dir` to keep `make_tables` output out of the tracked `out/` directory.
-
-Commit only the run's result files. Use a branch per machine.

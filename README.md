@@ -31,7 +31,7 @@ To run the benchmark or the comparison yourself, see Setup, Data and Running it 
 ## Setup
 
 For the comparison and the benchmark, also create the R environment and install CRAN ricu 0.6.3 in it, as in the
-[runbook](bench/RUNBOOK_linux.md#r-environment-and-ricu-063):
+[runbook](bench/RUNBOOK_linux.md#code-and-environments):
 
 ```bash
 conda env create -f env/r-environment.yml
