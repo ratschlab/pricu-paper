@@ -2,7 +2,7 @@
 
     python bench/run_bench.py --id m3ultra-256g --dry-run
     python bench/run_bench.py --id m3ultra-256g --sources mimic
-    python bench/run_bench.py --id m3ultra-256g --run-name <name>         # resume that run
+    python bench/run_bench.py --id m3ultra-256g --run-name 2026-11-26     # resume that run
 
 Read jobs from config/bench.json and paths from config/bench_paths.local.json.
 Use config/bench_paths.example.json as the template.
