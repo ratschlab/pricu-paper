@@ -148,7 +148,6 @@ def concept_table(matrix: list[dict], note_rows: list[dict],
                          r"per-stay test only (Section~\ref{sec:protocol}).")
     lines = [
         HEADER,
-        r"\providecommand{\PENDING}[1]{[PENDING: #1]}",
         r"\begin{table*}[!t]",
         r"\centering",
         r"\caption{" + VARIANTS[variant][0] + r" ``Compared'' is the number of "

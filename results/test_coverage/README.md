@@ -1,6 +1,6 @@
 # Test coverage
 
-Line coverage of `src/pricu`, measured with pytest-cov (coverage.py 7.15) during the release-day validation run
+Line coverage of `src/pricu`, measured with pytest-cov (coverage.py 7.15) during the validation run
 on 2026-12-14. The measured code is [ratschlab/pricu `ccac893`](https://github.com/ratschlab/pricu/commit/ccac893c50739328dfba16a8c25c5fa18d097974).
 It matches v0.1.0 except three statements in `src/pricu/data/download.py`, which moved earlier, and the
 description text of one concept.

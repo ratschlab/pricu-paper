@@ -14,10 +14,10 @@
 #                                 collects tests.
 # make parity JUNIT=<dir> TAG=<t> Read JUnit XML and ext lane logs for load_rows. Write
 #                                 results/parity/parity_matrix.csv and parity_tests.csv.
-#                                 Omit TAG for a validation cycle. ADDED=<concept dict or list> filters the
-#                                 main matrix and writes parity_matrix_added.csv for a cycle.
+#                                 Omit TAG for a validation run. ADDED=<concept dict or list> filters the
+#                                 main matrix and writes parity_matrix_added.csv for a validation run.
 #                                 MERGE=<dir> MERGE_TAG=<t> adds the concept-test lanes
-#                                 <lane>_ext_patched_<t>.xml of a second run to a cycle's load cells.
+#                                 <lane>_ext_patched_<t>.xml of a second run to a validation run's load cells.
 # make provenance JUNIT=<dir> TAG=<t> [EXTRA=<files>] [ADDED=<file>] [RUN_JSON=<run.json>]
 #                                 Write results/parity/provenance.json. EXTRA adds lane files. RUN_JSON
 #                                 replaces the curated run description. MERGE and MERGE_TAG as for parity.
