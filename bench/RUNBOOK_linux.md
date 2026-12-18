@@ -240,7 +240,7 @@ echo "benchmark exit ${PIPESTATUS[0]}"
 
 Job stderr goes to `$SCRATCH/logs/$BENCH_ID/$BENCH_RUN/`. Each job updates `results/bench/$BENCH_ID/$BENCH_RUN/<tool>_<source>.json`.
 
-**Repeats.** To share work across identical machines, use `--max-repeats 1` and a separate run name on each machine. The figures and tables pool the runs. The published Linux results use `final-r1` to `-r3` of `epycmilan-62v-1t`, with the SOFA and grid cells from `nolimit-r1` to `-r3`.
+**Repeats.** To share work across identical machines, use `--max-repeats 1` and a separate run name on each machine. The figures and tables pool the runs. The published Linux results use `final-r1` to `-r3` of `epycmilan-62v-1t`.
 
 **Adding a source later.** Use `--sources <source>` with the same `$BENCH_ID`, `$BENCH_RUN` and `--max-repeats`. Match the binding recorded under `settings`. Each result file records the pricu version and the hashes of the benchmark code.
 

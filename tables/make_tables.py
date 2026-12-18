@@ -304,21 +304,7 @@ def machine_rows(run: br.Run) -> list[tuple[str, str]]:
     if finished:
         used = (f"{len(runs)} of {run.n_measured}" if run.n_measured > len(runs) else f"{len(runs)}")
         rows.append(("Runs", f"{used}, {finished[0]} to {finished[-1]}"))
-    if run.replaced:
-        rows.append(("Rerun", rerun_note(run)))
     return [(k, str(v)) for k, v in rows if v not in (None, "", "None")]
-
-
-def rerun_note(run: br.Run) -> str:
-    """The workloads and dates of the cells taken from a rerun, e.g. "Load SOFA and
-    per-stay grid, 2026-12-17"."""
-    order = list(br.WORKLOAD_LABELS)
-    workloads = sorted({k[2] for k in run.replaced}, key=lambda w: order.index(w) if w in order else len(order))
-    labels = [br.WORKLOAD_LABELS.get(w, w) for w in workloads]
-    labels = [labels[0]] + [x[0].lower() + x[1:] for x in labels[1:]]
-    days = sorted({r["finished"][:10] for k in run.replaced for r in run.cells[k].runs if r.get("finished")})
-    when = (days[0] if len(days) == 1 else f"{days[0]} to {days[-1]}") if days else None
-    return ", ".join(x for x in (" and ".join(labels), when) if x)
 
 
 def machine_table(run: br.Run) -> str:
@@ -422,13 +408,9 @@ def main() -> None:
     parser.add_argument("--suffix", default="",
                         help="appended to the benchmark output names and labels (e.g. _linux); "
                              "with a suffix only the benchmark tables are written")
-    parser.add_argument("--rerun", type=Path, nargs="+",
-                        help="a later run of the same machine whose cells replace those of --run")
     parser.add_argument("--linux", type=Path, nargs="+",
                         help="runs of the second machine: also write bench_machines.tex, both machine "
                              "tables side by side")
-    parser.add_argument("--linux-rerun", type=Path, nargs="+",
-                        help="a later run of the second machine whose cells replace those of --linux")
     parser.add_argument("--parity", type=Path, default=PARITY_FILE)
     parser.add_argument("--out-dir", type=Path, default=br.ROOT / "out")
     args = parser.parse_args()
@@ -438,7 +420,7 @@ def main() -> None:
     if path is None:
         print("make_tables: no results in results/bench/, no benchmark tables")
     else:
-        run = br.load_run(path, rerun=args.rerun)
+        run = br.load_run(path)
         sfx = args.suffix
         for name, text in (("bench_time", bench_table(run, "wall_s")),
                            ("bench_memory", bench_table(run, "peak_rss_bytes")),
@@ -450,7 +432,7 @@ def main() -> None:
         written.append(args.out_dir / f"bench_summary{sfx}.csv")
         summary_csv(run, written[-1])
         if args.linux and not sfx:
-            linux = br.load_run(br.find_run(args.linux), rerun=args.linux_rerun)
+            linux = br.load_run(br.find_run(args.linux))
             written.append(args.out_dir / "bench_machines.tex")
             written[-1].write_text(machine_pair_table(run, linux))
     if args.suffix:

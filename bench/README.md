@@ -17,7 +17,7 @@ The runner uses psutil for the memory cap and checks for ricu 0.6.3. Settings ar
 ## Code from pricu
 
 - `pricu_benchmarks` points to `benchmarks/`, which supplies `measure.py`, `machine.py` and `workloads.json`.
-- The stages run from `bench/pricu_stages.py`, a copy of pricu's `stages.py` with pricu's grid limits off (`max_grid_span=None`). pricu limits the time grid of a stay to 365 days for concepts that fill gaps, such as SOFA, and to 183 days in `extract_ts`. ricu has no such limit, so with the limits on, pricu returns fewer rows for very long stays. A test checks that this is the only change from v0.1.0. The SOFA and grid cells of the published results come from reruns with this copy (`nolimit` on the Mac, `nolimit-r1` to `-r3` on Linux). `make figures tables` puts them in place of those cells of the `final` runs (`RERUN`, `RERUN_LINUX`).
+- The stages run from `bench/pricu_stages.py`, a copy of pricu's `stages.py` with pricu's grid limits off (`max_grid_span=None`). pricu limits the time grid of a stay to 365 days for concepts that fill gaps, such as SOFA, and to 183 days in `extract_ts`. ricu has no such limit, so with the limits on, pricu returns fewer rows for very long stays. A test checks that this is the only change from v0.1.0.
 - `ricu_r_scripts` points to the harness patches in `tests/comparison/r_scripts/`.
 
 `make bench` fetches pricu v0.1.0 into `external/pricu`, where the example paths point.
@@ -87,5 +87,6 @@ pricu loads dynamic concepts for the cohort stays. ricu loads them for all stays
 - `code` records this repository's git state and hashes the runner, R stages and pricu benchmark files.
 - For ricu, `deps` records R and package versions and BLAS. `r` also records OpenMP support and default data.table, fst and readr threads. `harness` hashes the patches and wrappers.
 - `summary` uses pricu's `compare.summarize` per variant.
+- A run directory can hold a second file per tool and source, such as `<tool>_<source>_sofa_grid.json` for the SOFA and grid stages measured in a separate session. Each file records its own `code` and `sessions`, and each cell is in one file.
 
 Job stderr goes to `<scratch>/logs/<id>/<run-name>/`. Use `--smoke` for demos. Smoke results go to `<scratch>/smoke/` outside `results/`. ricu 0.6.3 has no MIMIC-IV demo, so its side of a smoke test runs on `mimic_demo` and `eicu_demo`.
