@@ -3,6 +3,7 @@
   "round_to": 10,
   "adult_age": 18,
   "window_hours": 24,
+  "source_versions": {"miiv": "2.2"},
   "sets": {
     "full": ["mimic", "miiv", "eicu", "hirid", "aumc", "sic"],
     "demo": ["mimic_demo", "miiv_demo", "eicu_demo"]
