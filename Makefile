@@ -29,13 +29,18 @@
 # make tables                     Write out/bench_*.tex, bench_summary.csv, parity_summary.tex,
 #                                 comparison_*.tex and supplement tables from results/ and tables/*.csv.
 #                                 RUN=<run dir(s)> selects the main runs. RUN_LINUX=<run dirs> selects Linux
-#                                 runs for *_linux outputs.
+#                                 runs for *_linux outputs. RERUN and RERUN_LINUX name later runs whose
+#                                 cells replace those of RUN and RUN_LINUX (default: the SOFA and grid
+#                                 reruns without pricu's grid limits, unless RUN or RUN_LINUX is set).
 # make supplement                 Write the concept, dataset and residual tables.
 # make check                      Run tests, including the small-cell scan of results/.
 PYTHON ?= .venv/bin/python
 # Default to the paper's benchmark runs when present. Linux output uses the first repeat from each run.
 RUN ?= $(wildcard results/bench/m3ultra-256g/final)
 RUN_LINUX ?= $(wildcard results/bench/epycmilan-62v-1t/final-r*)
+# The SOFA and grid cells come from a rerun without pricu's grid limits (bench/pricu_stages.py).
+RERUN ?= $(if $(filter file,$(origin RUN)),$(wildcard results/bench/m3ultra-256g/nolimit))
+RERUN_LINUX ?= $(if $(filter file,$(origin RUN_LINUX)),$(wildcard results/bench/epycmilan-62v-1t/nolimit-r*))
 SET ?= demo
 export POLARS_MAX_THREADS ?= 8
 
@@ -64,9 +69,10 @@ provenance:
 figures:
 	$(PYTHON) -m figures.plot_pipeline
 	$(PYTHON) -m figures.plot_distributions
-	$(PYTHON) -m figures.plot_bench $(if $(RUN),--run $(RUN))
-	$(if $(RUN_LINUX),$(PYTHON) -m figures.plot_bench --run $(RUN_LINUX) --suffix _linux)
-	$(PYTHON) -m figures.plot_bench_compact $(if $(RUN),--mac $(RUN)) $(if $(RUN_LINUX),--linux $(RUN_LINUX))
+	$(PYTHON) -m figures.plot_bench $(if $(RUN),--run $(RUN)) $(if $(RERUN),--rerun $(RERUN))
+	$(if $(RUN_LINUX),$(PYTHON) -m figures.plot_bench --run $(RUN_LINUX) $(if $(RERUN_LINUX),--rerun $(RERUN_LINUX)) --suffix _linux)
+	$(PYTHON) -m figures.plot_bench_compact $(if $(RUN),--mac $(RUN)) $(if $(RERUN),--mac-rerun $(RERUN)) \
+		$(if $(RUN_LINUX),--linux $(RUN_LINUX)) $(if $(RERUN_LINUX),--linux-rerun $(RERUN_LINUX))
 	$(PYTHON) -m figures.plot_parity
 	$(PYTHON) -m figures.plot_parity --csv results/parity/parity_matrix_added.csv --name parity_matrix_added
 
@@ -74,8 +80,9 @@ coverage: $(if $(PRICU),,external/pricu)
 	$(PYTHON) -m tables.make_coverage $(if $(PRICU),--pricu $(PRICU)) $(if $(PRICU_COMMIT),--commit $(PRICU_COMMIT))
 
 tables:
-	$(PYTHON) -m tables.make_tables $(if $(RUN),--run $(RUN)) $(if $(RUN_LINUX),--linux $(RUN_LINUX))
-	$(if $(RUN_LINUX),$(PYTHON) -m tables.make_tables --run $(RUN_LINUX) --suffix _linux)
+	$(PYTHON) -m tables.make_tables $(if $(RUN),--run $(RUN)) $(if $(RERUN),--rerun $(RERUN)) \
+		$(if $(RUN_LINUX),--linux $(RUN_LINUX)) $(if $(RERUN_LINUX),--linux-rerun $(RERUN_LINUX))
+	$(if $(RUN_LINUX),$(PYTHON) -m tables.make_tables --run $(RUN_LINUX) $(if $(RERUN_LINUX),--rerun $(RERUN_LINUX)) --suffix _linux)
 	$(PYTHON) -m tables.make_comparison_tables
 
 supplement:
