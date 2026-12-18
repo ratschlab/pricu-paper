@@ -16,6 +16,8 @@ authors:
     given-names: Gunnar
     affiliation: "Department of Computer Science, ETH Zurich"
     orcid: "https://orcid.org/0000-0001-5486-8532"
+version: 0.1.0
+date-released: 2026-12-18
 repository-code: "https://github.com/ratschlab/pricu-paper"
 identifiers:
   - type: doi
