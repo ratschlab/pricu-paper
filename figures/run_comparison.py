@@ -8,7 +8,9 @@
 Run ``tests/comparison/`` from the pricu tree with the harness's in-memory ricu patches.
 Each source and suite gets its own pytest process, called a lane.
 
-- ``ext`` loads concepts in ``test_extensive_comparison.py``.
+- ``ext`` loads concepts in ``test_extensive_comparison.py``. The add-on
+  ``harness/paper_concept_test.py`` also adds ``sofa``, ``urine24``, ``sofa4`` and ``pf_ratio``,
+  which pricu's suite tests on the per-stay grid only.
 - ``grid`` tests per-stay grids for time-dependent concepts in ``test_grid_comparison.py``.
 - ``--suites ext grid other`` adds the core and id-table tests outside the parity matrix.
 
@@ -69,6 +71,9 @@ SUITES = {
               f"{HARNESS}/test_id_tables_comparison.py"],
 }
 DEFAULT_SUITES = ["ext", "grid"]
+# pytest add-ons of this repository per suite, imported from harness/ (on PYTHONPATH in every lane).
+ADDON_DIR = ROOT / "harness"
+ADDONS = {"ext": ["-p", "paper_concept_test"]}
 
 # Keep row values out of reports: plain assertions (rewriting prints the compared frames),
 # short tracebacks and hidden capture.
@@ -252,7 +257,9 @@ def harness_env(environ: Mapping[str, str], tree: Path, renv: REnv) -> dict[str,
     env.pop("PRICU_GRID_CONCEPTS", None)
     env.update({
         "PATH": renv.path,
-        "PYTHONPATH": os.pathsep.join(filter(None, [str(tree / "src"), environ.get("PYTHONPATH")])),
+        "PYTHONPATH": os.pathsep.join(
+            filter(None, [str(tree / "src"), str(ADDON_DIR), environ.get("PYTHONPATH")])
+        ),
         "PRICU_RICU_ENV": renv.name,
         "PRICU_RICU_PATCHES": "1",
         # Use UTC for ricu time origins regardless of the machine's time zone.
@@ -283,7 +290,7 @@ def lane_stem(source: str, suite: str, tag: str) -> str:
 
 def pytest_command(python: str, suite: str, junit: Path | None, extra: list[str]) -> list[str]:
     out = [f"--junitxml={junit}"] if junit is not None else ["--collect-only"]
-    return [python, "-m", "pytest", *PYTEST_FLAGS, *out, *SUITES[suite], *extra]
+    return [python, "-m", "pytest", *PYTEST_FLAGS, *out, *ADDONS.get(suite, []), *SUITES[suite], *extra]
 
 
 def lane_env(base: Mapping[str, str], data: Path, cache: Path, grid: list[str] | None,

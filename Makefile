@@ -16,9 +16,11 @@
 #                                 results/parity/parity_matrix.csv and parity_tests.csv.
 #                                 Omit TAG for a validation cycle. ADDED=<concept dict or list> filters the
 #                                 main matrix and writes parity_matrix_added.csv for a cycle.
+#                                 MERGE=<dir> MERGE_TAG=<t> adds the concept-test lanes
+#                                 <lane>_ext_patched_<t>.xml of a second run to a cycle's load cells.
 # make provenance JUNIT=<dir> TAG=<t> [EXTRA=<files>] [ADDED=<file>] [RUN_JSON=<run.json>]
 #                                 Write results/parity/provenance.json. EXTRA adds lane files. RUN_JSON
-#                                 replaces the curated run description.
+#                                 replaces the curated run description. MERGE and MERGE_TAG as for parity.
 # make figures                    Write out/pipeline.pdf, distributions_*.pdf, bench_*.pdf and
 #                                 parity_matrix*.pdf from results/.
 # make coverage PRICU=<tree>      Write results/coverage/ from pricu's dictionary. Check tables/datasets.csv
@@ -56,11 +58,13 @@ comparison: $(if $(PRICU),,external/pricu)
 		$(if $(SUITES),--suites $(SUITES)) $(if $(filter 1,$(PARITY)),--parity) $(COMPARISON_ARGS)
 
 parity:
-	$(PYTHON) -m figures.make_parity $(JUNIT) $(if $(TAG),--tag $(TAG)) $(if $(ADDED),--added $(ADDED))
+	$(PYTHON) -m figures.make_parity $(JUNIT) $(if $(TAG),--tag $(TAG)) $(if $(ADDED),--added $(ADDED)) \
+		$(if $(MERGE),--merge $(MERGE)) $(if $(MERGE_TAG),--merge-tag $(MERGE_TAG))
 
 provenance:
 	$(PYTHON) -m figures.parity_provenance $(JUNIT) $(if $(TAG),--tag $(TAG)) $(if $(EXTRA),--extra $(EXTRA)) \
-		$(if $(ADDED),--added $(ADDED)) $(if $(RUN_JSON),--run $(RUN_JSON))
+		$(if $(ADDED),--added $(ADDED)) $(if $(RUN_JSON),--run $(RUN_JSON)) \
+		$(if $(MERGE),--merge $(MERGE)) $(if $(MERGE_TAG),--merge-tag $(MERGE_TAG))
 
 figures:
 	$(PYTHON) -m figures.plot_pipeline

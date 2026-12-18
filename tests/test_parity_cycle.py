@@ -1,7 +1,8 @@
 """Test make_parity and parity_provenance on a synthetic validation cycle.
 
 The ``miiv`` and ``miiv31`` lanes share test ids. ``hr`` and ``sofa`` represent ricu concepts.
-``newc`` is added, and extension lanes also cover ``sofa``.
+``newc`` is added, and extension lanes also cover ``sofa``. A second run ``four_x`` adds the
+concept test of ``sofa`` and of ``newg``, an added concept the cycle compares per stay only.
 """
 
 import csv
@@ -196,6 +197,137 @@ def test_added_tables(cycle, tmp_path):
     tests = [{k: str(v) for k, v in r.items()} for r in make_parity.count_tests(files, keep)]
     stay = mct.stay_table(tests, rows, "added")
     assert r"\label{tab:stay-added}" in stay and "additional" not in stay
+
+
+def write_merged(d, lane, source, lines, tag="four"):
+    """A concept-test lane of a second run, from (status, concept, r_rows, py_rows)."""
+    cases = [case(f"test_concept_comparison[{source}-{c}]", "pass" if s == "PASS" else "fail")
+             for s, c, *_ in lines]
+    (d / f"{lane}_ext_patched_{tag}.xml").write_text(junit(cases))
+    (d / f"{lane}_ext_patched_{tag}.log").write_text(report(source, lines))
+
+
+@pytest.fixture
+def merged(cycle, tmp_path):
+    d, _ = cycle
+    for lane in ("miiv", "miiv31"):  # newg: added, compared per stay only in the cycle
+        (d / f"{lane}_grid_ext.xml").write_text(junit(
+            [case(f"test_clipped_grid_matches_r[miiv-{c}-1h]") for c in ("newc", "sofa", "newg")]))
+    added = tmp_path / "added_g.json"
+    added.write_text(json.dumps({"newc": {}, "newg": {}}))
+    m = tmp_path / "four_x"
+    m.mkdir()
+    write_merged(m, "miiv", "miiv", [("PASS", "sofa", 5, 5), ("PASS", "newg", 5, 5)])
+    write_merged(m, "miiv31", "miiv", [("FAIL", "sofa", 5, 9), ("PASS", "newg", 5, 6)])
+    return d, added, m
+
+
+def test_merge_fills_the_load_cells_the_cycle_left_out(merged, tmp_path, monkeypatch):
+    d, added, m = merged
+    out = tmp_path / "parity" / "parity_matrix.csv"
+    monkeypatch.setattr("sys.argv", ["p", str(d), "--added", str(added), "--merge", str(m),
+                                     "--merge-tag", "four", "--out", str(out)])
+    make_parity.main()
+    main = rows_of(out)
+    assert {c for c, _ in main} == {"hr", "sofa", "map"}
+    assert (main[("sofa", "miiv")]["load"], main[("sofa", "miiv")]["load_rows"]) == (
+        "pass", "identical")
+    assert main[("sofa", "miiv")]["grid"] == "pass"  # the per-stay column stays the cycle's
+    assert (main[("sofa", "miiv@3.1")]["load"], main[("sofa", "miiv@3.1")]["outcome"],
+            main[("sofa", "miiv@3.1")]["load_rows"]) == ("fail", "fail", "differ")
+    assert main[("hr", "miiv")]["load_rows"] == "identical"
+    added_rows = rows_of(out.with_name("parity_matrix_added.csv"))
+    assert added_rows[("newg", "miiv")]["load_rows"] == "identical"
+    assert (added_rows[("newg", "miiv@3.1")]["load"],
+            added_rows[("newg", "miiv@3.1")]["load_rows"]) == ("pass", "differ")
+    assert added_rows[("newc", "miiv")]["load"] == "pass"  # from the cycle
+    # The extension lanes' ricu matrix keeps the cycle only.
+    ext_ricu = rows_of(out.with_name("parity_matrix_ext_ricu.csv"))
+    assert ext_ricu[("sofa", "miiv")]["load"] == "not_tested"
+
+    def load_counts(path):
+        with open(path, newline="") as f:
+            return {(r["source"], r["outcome"]): int(r["tests"])
+                    for r in csv.DictReader(f) if r["suite"] == "load"}
+
+    assert load_counts(make_parity.tests_path(out)) == {
+        ("miiv", "pass"): 2, ("miiv@3.1", "pass"): 1, ("miiv@3.1", "fail"): 1}
+    assert load_counts(make_parity.tests_path(out.with_name("parity_matrix_added.csv"))) == {
+        ("miiv", "pass"): 2, ("miiv@3.1", "pass"): 2}
+    assert load_counts(make_parity.tests_path(out.with_name("parity_matrix_ext_ricu.csv"))) == {}
+
+
+@pytest.mark.parametrize("concept, matrix", [("hr", "ricu"), ("newc", "added")])
+def test_merge_refuses_a_test_the_cycle_ran(merged, concept, matrix):
+    d, added, m = merged
+    write_merged(m, "miiv31", "miiv", [("PASS", "sofa", 5, 5), ("PASS", concept, 5, 5)])
+    variant = "patched" if matrix == "ricu" else "ext"
+    keep = make_parity.selector(make_parity.read_added(added), matrix)
+    with pytest.raises(SystemExit, match=rf"miiv@3\.1/{concept}, which the cycle ran too"):
+        make_parity.build(make_parity.cycle_files(d, variant), keep,
+                          make_parity.merge_files(m, "four"))
+
+
+def test_merge_refuses_what_the_cycle_lacks(merged):
+    d, added, m = merged
+    files = make_parity.cycle_files(d, "patched")
+    keep = make_parity.selector(make_parity.read_added(added), "ricu")
+    write_merged(m, "hirid", "hirid", [("PASS", "sofa", 5, 5)])
+    with pytest.raises(SystemExit, match="test hirid/sofa, a concept or source"):
+        make_parity.build(files, keep, make_parity.merge_files(m, "four"))
+    (m / "hirid_ext_patched_four.xml").unlink()
+    write_merged(m, "miiv", "miiv", [("PASS", "sofa", 5, 5), ("PASS", "other", 5, 5)])
+    with pytest.raises(SystemExit, match="test miiv/other, a concept or source"):
+        make_parity.build(files, keep, make_parity.merge_files(m, "four"))
+
+
+def test_merged_lanes_hold_the_concept_test_only(merged):
+    _, _, m = merged
+    (m / "miiv_grid_patched_four.xml").write_text(junit(
+        [case("test_clipped_grid_matches_r[miiv-sofa-1h]")]))
+    with pytest.raises(SystemExit, match="only concept-test lanes"):
+        make_parity.merge_files(m, "four")
+    (m / "miiv_grid_patched_four.xml").unlink()
+    (m / "miiv_ext_patched_four.xml").write_text(junit(
+        [case("test_concept_comparison[miiv-sofa]"), case("test_id_windows_matches_r[miiv]")]))
+    with pytest.raises(SystemExit, match="not a concept test"):
+        make_parity.merge_files(m, "four")
+
+
+def test_merge_options(merged):
+    _, _, m = merged
+    with pytest.raises(SystemExit, match="go together"):
+        make_parity.merge_args(m, None, None)
+    with pytest.raises(SystemExit, match="omit --tag"):
+        make_parity.merge_args(m, "four", "t1")
+    assert make_parity.merge_args(None, None, None) == []
+
+
+def test_merged_provenance(merged, tmp_path):
+    d, added, m = merged
+    out = tmp_path / "parity" / "parity_matrix.csv"
+    merge = make_parity.merge_files(m, "four")
+    concepts = make_parity.read_added(added)
+    make_parity.write_all(make_parity.cycle_files(d, "patched"), out,
+                          make_parity.selector(concepts, "ricu"), merge)
+    for name, variant, kind in make_parity.CYCLE_EXTRA:
+        make_parity.write_all(make_parity.cycle_files(d, variant), out.with_name(name),
+                              make_parity.selector(concepts, kind),
+                              merge if name in make_parity.MERGE_INTO else [])
+    run = {"tags": {"cycle_x": {}, "four_x": {}}}
+    rec = parity_provenance.build_cycle(d, run, out, added, m, "four")
+    assert (rec["junit_set"], rec["merged_set"], rec["merged_tag"]) == ("cycle_x", "four_x", "four")
+    lanes = {r["file"]: r for r in rec["lanes"]}
+    four = lanes["miiv31_ext_patched_four.xml"]
+    assert (four["tag"], four["variant"], four["sources"]) == ("four_x", "patched", ["miiv@3.1"])
+    assert four["in_parity_matrix"] and four["in_added_matrix"]
+    assert four["outcomes"] == {"fail": 1, "pass": 1}
+    assert rec["tags"]["four_x"]["lanes"] == ["miiv_ext_patched", "miiv31_ext_patched"]
+    assert rec["tags"]["four_x"]["failed"] == 1
+    assert rec["parity_matrix_sha256"] == parity_provenance.sha256(out)
+    assert str(tmp_path) not in json.dumps(rec)
+    with pytest.raises(SystemExit, match=r"no entry for tag\(s\) \['four_x'\]"):
+        parity_provenance.build_cycle(d, {"tags": {"cycle_x": {}}}, out, added, m, "four")
 
 
 def test_undefined_concept_is_not_available_whatever_r_does():

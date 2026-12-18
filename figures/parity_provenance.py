@@ -12,10 +12,13 @@ to replace it. Omit the flag to keep the existing description.
 Omit --tag for a release validation cycle as in make_parity. The directory name supplies the
 tag. Record patched and extension lanes, and copy criteria and the verdict from gate.txt.
 With --added, also record the concept file name, hash and count and the extension output hashes.
+With --merge and --merge-tag as for make_parity, also record the merged run's lanes. Their tag
+is the name of that run's directory, so ``run`` needs an entry for it as well.
 
     python -m figures.parity_provenance <junit-set-dir> --tag final106 \\
         [--extra <lane>_<suite>_patched_<tag>.xml ...] [--run run.json]
-    python -m figures.parity_provenance <cycle-dir> --added <concept-dict.json> --run run.json
+    python -m figures.parity_provenance <cycle-dir> --added <concept-dict.json> --run run.json \\
+        [--merge <run-dir> --merge-tag four]
 """
 
 from __future__ import annotations
@@ -42,12 +45,17 @@ def sha256(path: Path) -> str:
 
 def lane_record(path: Path, in_matrix: bool, cycle: str | None = None,
                 in_added: bool | None = None) -> dict:
-    """Record a lane's JUnit file. Use *cycle* as the tag for a validation run."""
+    """Record a lane's JUnit file. Use *cycle* as the tag for a validation run.
+
+    With *cycle*, a ``<lane>_<suite>_patched_<tag>.xml`` file (a merged run) is recorded as
+    variant ``patched`` under that tag too.
+    """
     name = path.resolve().name
-    m = (CYCLE_LANE_FILE if cycle else LANE_FILE).fullmatch(name)
+    m = ((CYCLE_LANE_FILE.fullmatch(name) or LANE_FILE.fullmatch(name)) if cycle
+         else LANE_FILE.fullmatch(name))
     if not m:
         raise SystemExit(f"{name}: not a <lane>_<suite>_"
-                         + ("<variant>.xml file" if cycle else "patched_<tag>.xml file"))
+                         + ("<variant>.xml or " if cycle else "") + "patched_<tag>.xml file")
     root = ET.parse(path).getroot()
     suite = root if root.tag == "testsuite" else root.find("testsuite")
     outcomes: Counter[str] = Counter()
@@ -65,7 +73,9 @@ def lane_record(path: Path, in_matrix: bool, cycle: str | None = None,
         raise SystemExit(f"{name}: suite counts {attr} disagree with its test cases")
     rec = {"file": name, "lane": m.group(1), "suite": m.group(2)}
     if cycle:
-        rec |= {"variant": "_".join(g for g in m.group(3, 4) if g), "tag": cycle}
+        variant = ("_".join(g for g in m.group(3, 4) if g) if m.re is CYCLE_LANE_FILE
+                   else "patched")
+        rec |= {"variant": variant, "tag": cycle}
     else:
         rec["tag"] = m.group(3)
     rec |= {"sources": sorted(sources), "in_parity_matrix": in_matrix}
@@ -126,8 +136,21 @@ def gate_lines(cycle_dir: Path) -> list[str]:
     return [x for x in lines if re.match(r"(PASS|FAIL|GATE) ", x)]
 
 
+def merged_records(merge: list[Path], tag: str, added: Path | None) -> list[dict]:
+    """Records of merged concept-test lanes, with the matrices their concepts go to."""
+    concepts = make_parity.read_added(added) if added else None
+    records = []
+    for path in merge:
+        tested = {c for c, _, _ in make_parity.read_junit([path])}
+        into = {kind: any(map(make_parity.selector(concepts, kind), tested))
+                for kind in ("ricu", "added")}
+        records.append(lane_record(path, into["ricu"], tag, into["added"] if added else None))
+    return records
+
+
 def build_cycle(cycle_dir: Path, run: dict, matrix: Path = make_parity.OUT,
-                added: Path | None = None) -> dict:
+                added: Path | None = None, merge_dir: Path | None = None,
+                merge_tag: str | None = None) -> dict:
     name = cycle_dir.name
     main = set(make_parity.cycle_files(cycle_dir, "patched"))
     ext = set(make_parity.cycle_files(cycle_dir, "ext")) if added else set()
@@ -137,12 +160,21 @@ def build_cycle(cycle_dir: Path, run: dict, matrix: Path = make_parity.OUT,
         if m and m.group(3) != "stock":
             records.append(lane_record(path, path in main, name,
                                        path in ext if added else None))
-    records.sort(key=lambda r: (r["lane"], r["suite"], r["variant"]))
-    if name not in run.get("tags", {}):
-        raise SystemExit(f"the run description has no entry for tag(s) {[name]}")
+    merge = make_parity.merge_args(merge_dir, merge_tag, None)
+    if merge:
+        records += merged_records(merge, merge_dir.name, added)
+    records.sort(key=lambda r: (r["tag"] != name, r["lane"], r["suite"], r["variant"]))
+    missing = [t for t in (name, merge_dir.name if merge else None)
+               if t and t not in run.get("tags", {})]
+    if missing:
+        raise SystemExit(f"the run description has no entry for tag(s) {missing}")
     out = {
         "run": run,
         "junit_set": name,
+    }
+    if merge:
+        out |= {"merged_set": merge_dir.name, "merged_tag": merge_tag}
+    out |= {
         "parity_matrix_sha256": sha256(matrix),
         "parity_tests_sha256": sha256(make_parity.tests_path(matrix)),
     }
@@ -167,6 +199,9 @@ def main() -> None:
     parser.add_argument("--run", type=Path, help="curated run description (JSON); default: kept")
     parser.add_argument("--matrix", type=Path, default=make_parity.OUT)
     parser.add_argument("--added", type=Path, help="the list of added concepts make parity used")
+    parser.add_argument("--merge", type=Path, metavar="DIR",
+                        help="the merged run's directory, as for make parity (cycle only)")
+    parser.add_argument("--merge-tag", metavar="TAG", help="the merged lanes' run tag")
     parser.add_argument("--out", type=Path, default=OUT)
     args = parser.parse_args()
     if args.run:
@@ -176,9 +211,11 @@ def main() -> None:
     else:
         raise SystemExit(f"no {args.out.name} yet: pass the run description with --run")
     if args.tag:
+        make_parity.merge_args(args.merge, args.merge_tag, args.tag)
         record = build(args.junit_dir, args.tag, args.extra, run, args.matrix)
     else:
-        record = build_cycle(args.junit_dir, run, args.matrix, args.added)
+        record = build_cycle(args.junit_dir, run, args.matrix, args.added, args.merge,
+                             args.merge_tag)
     args.out.write_text(json.dumps(record, indent=2) + "\n")
     print(f"wrote {args.out} ({len(record['lanes'])} lanes, tags {', '.join(record['tags'])})")
 
