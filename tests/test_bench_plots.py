@@ -132,50 +132,36 @@ def test_kernel_update_is_the_same_machine(tmp_path):
     assert rows["pricu"] == "0.1.0 (b11e45e)"  # the release commit, whatever builds the runs recorded
 
 
-def _rerun(root, sources, workloads=("load_sofa", "grid"), machine_id=None):
-    """A later run of *workloads* only, with other row counts and a finishing date."""
-    d = make_run(root, sources)
-    for f in d.glob("*.json"):
+def _split(d, workloads):
+    """Move the records of *workloads* of each result file into a second file."""
+    for f in sorted(d.glob("*.json")):
         res = json.loads(f.read_text())
-        res["runs"] = [{**r, "rows": 2000, "finished": "2026-02-01T00:00:00Z"}
-                       for r in res["runs"] if r["workload"] in workloads]
-        if machine_id:
-            res["machine"] = {**res["machine"], "id": machine_id}
+        moved = [r for r in res["runs"] if r["workload"] in workloads]
+        res["runs"] = [r for r in res["runs"] if r["workload"] not in workloads]
         f.write_text(json.dumps(res))
-    return d
+        res["runs"] = [{**r, "rows": 2000} for r in moved]
+        f.with_name(f.stem + "_sofa_grid.json").write_text(json.dumps(res))
 
 
-def test_rerun_replaces_the_cells_it_measured(tmp_path):
-    base = make_run(tmp_path / "m" / "final", ["mimic", "eicu"])
-    alone = br.load_run(base)
-    run = br.load_run(base, rerun=_rerun(tmp_path / "m" / "nolimit", ["mimic"]))
-    assert set(run.cells) == set(alone.cells) and run.sources == ["mimic", "eicu"]
-    for key, cell in run.cells.items():
-        replaced = key[0] == "mimic" and key[2] in ("load_sofa", "grid")
-        assert (key in run.replaced) == replaced
-        assert cell.n == alone.cells[key].n
-        assert cell.rows == (2000 if replaced else 1000)
-    assert run.n_measured == alone.n_measured  # a replaced record counts once
-    assert dict(make_tables.machine_rows(run))["Rerun"] == "Load SOFA and per-stay grid, 2026-02-01"
-    assert "Rerun" not in dict(make_tables.machine_rows(alone))
+def test_stages_in_separate_files(tmp_path):
+    whole = br.load_run(make_run(tmp_path / "a" / "r", ["mimic"]))
+    d = make_run(tmp_path / "b" / "r", ["mimic"])
+    _split(d, ("load_sofa", "grid"))
+    split = br.load_run(d)
+    assert set(split.cells) == set(whole.cells) and split.n_measured == whole.n_measured
+    assert split.cell("mimic", "pricu", "grid", "default").rows == 2000
+    assert split.cell("mimic", "pricu", "load_hr", "default").rows == 1000
+    assert len(split.files["pricu"]) == 2
 
 
-def test_rerun_of_pooled_runs(tmp_path):
-    base = [make_run(tmp_path / "m" / f"final-r{i}", ["mimic"]) for i in (1, 2, 3)]
-    reruns = [_rerun(tmp_path / "m" / f"nolimit-r{i}", ["mimic"], ("grid",)) for i in (1, 2, 3)]
-    run = br.load_run(base, rerun=reruns)
-    cell = run.cell("mimic", "pricu", "grid", "default")
-    assert run.first_repeat_per_run and cell.n == 3 and cell.rows == 2000
-    assert {r["repeat"] for r in cell.runs} == {0}
-    assert run.cell("mimic", "pricu", "load_sofa", "default").rows == 1000
-    with pytest.raises(SystemExit, match="must match"):
-        br.load_run(base, rerun=reruns[:1])
-
-
-def test_rerun_on_another_machine_is_rejected(tmp_path):
-    base = make_run(tmp_path / "m" / "final", ["mimic"])
-    with pytest.raises(SystemExit, match="different machines"):
-        br.load_run(base, rerun=_rerun(tmp_path / "o" / "nolimit", ["mimic"], machine_id="other"))
+def test_a_cell_in_two_files_is_rejected(tmp_path):
+    d = make_run(tmp_path / "m" / "r", ["mimic"])
+    _split(d, ("grid",))
+    res = json.loads((d / "pricu_mimic.json").read_text())
+    res["runs"] += json.loads((d / "pricu_mimic_sofa_grid.json").read_text())["runs"][:1]
+    (d / "pricu_mimic.json").write_text(json.dumps(res))
+    with pytest.raises(SystemExit, match="both measure mimic/pricu/grid"):
+        br.load_run(d)
 
 
 def test_first_repeat_is_the_lowest_repeat_index(tmp_path):

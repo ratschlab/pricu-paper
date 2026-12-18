@@ -269,8 +269,6 @@ def main() -> None:
     parser.add_argument("--run", type=Path, nargs="+",
                         help="results/bench/<id>/<run> (default: the only one); with several runs "
                              "of one machine, the first repeat of each run is used")
-    parser.add_argument("--rerun", type=Path, nargs="+",
-                        help="a later run of the same machine whose cells replace those of --run")
     parser.add_argument("--suffix", default="", help="appended to the output names, e.g. _linux")
     parser.add_argument("--out-dir", type=Path, default=br.ROOT / "out")
     parser.add_argument("--fmt", default="pdf")
@@ -280,7 +278,7 @@ def main() -> None:
     if path is None:
         print("plot_bench: no results in results/bench/, nothing to plot")
         return
-    run = br.load_run(path, rerun=args.rerun)
+    run = br.load_run(path)
     style.apply()
     args.out_dir.mkdir(parents=True, exist_ok=True)
     for name, fn in (("bench_main", plot_main), ("bench_detail", plot_detail)):
