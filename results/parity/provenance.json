@@ -8,10 +8,11 @@
       "r": "4.3.3 (conda-forge, env/r-environment.yml)",
       "corrections": [
         "trunc_time",
-        "AmsterdamUMCdb time origin",
+        "AUMCdb time origin",
         "merge_ranges",
         "fill_gaps",
         "vaso_ind (HiRID only)",
+        "magnesium conversion (eICU only)",
         "urine24",
         "SICdb: time frame, infusion durations, qSOFA with an empty component, import (SICdb only)"
       ],
