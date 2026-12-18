@@ -1,49 +1,50 @@
 \begin{table*}[p]
 \centering\footnotesize
-\caption{Mac workstation: peak memory (resident set size) per stage, ricu vs pricu. Mac Studio, Apple M3 Ultra, 256 GB, macOS 27.3. Mean $\pm$ SD of $n = 3$ runs unless marked.}
+\caption{Mac workstation: peak memory (resident set size) per stage, ricu vs pricu. Mac Studio, Apple M3 Ultra, 256 GB, macOS 27.3. Mean $\pm$ SD of $n = 3$ runs.}
 \label{tab:bench-memory}
 \begin{tabular}{llllrllrl}
 \toprule
- & & \multicolumn{3}{c}{8 threads} & \multicolumn{3}{c}{1 thread} & 8 threads, \\
-\cmidrule(lr){3-5}\cmidrule(lr){6-8}
-Dataset & Workload & ricu & pricu & ratio & ricu & pricu & ratio & 4 workers \\
+ & & & & & & & & 8 threads, \\
+ & & \multicolumn{3}{c}{8 threads} & \multicolumn{3}{c}{1 thread} & 4 workers \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}\cmidrule(l){9-9}
+Dataset & Workload & ricu & pricu & ratio & ricu & pricu & ratio & pricu \\
 \midrule
 MIMIC-III & Import & 40.1 $\pm$ 0.2 GB & 15.1 $\pm$ 0.2 GB & 2.7 & 40.0 $\pm$ 0.1 GB & 14.3 $\pm$ 0.1 GB & 2.8 &  \\
  & Load Heart Rate & 2.68 $\pm$ 0.01 GB & 2.45 $\pm$ 0.03 GB & 1.1 & 2.64 $\pm$ 0.04 GB & 1.66 $\pm$ 0.08 GB & 1.6 &  \\
  & Load 20 concepts & 10.9 $\pm$ 0.1 GB & 4.91 $\pm$ 0.25 GB & 2.2 & 11.1 $\pm$ 0.3 GB & 4.01 $\pm$ 0.08 GB & 2.8 & 5.95 $\pm$ 0.25 GB \\
- & Load SOFA & 11.2 $\pm$ 0.1 GB & 10.4 $\pm$ 0.0 GB & 1.1 & 11.3 $\pm$ 0.1 GB & 8.31 $\pm$ 0.10 GB & 1.4 &  \\
- & Per-stay grid & 14.8 $\pm$ 0.1 GB & 11.4 $\pm$ 0.1 GB & 1.3 & 14.6 $\pm$ 0.4 GB & 9.57 $\pm$ 0.15 GB & 1.5 & 15.5 $\pm$ 0.2 GB \\
+ & Load SOFA & 10.4 $\pm$ 0.1 GB & 10.4 $\pm$ 0.0 GB & 1.0 & 10.1 $\pm$ 0.3 GB & 8.27 $\pm$ 0.08 GB & 1.2 &  \\
+ & Per-stay grid & 14.4 $\pm$ 0.2 GB & 11.4 $\pm$ 0.0 GB & 1.3 & 14.5 $\pm$ 0.3 GB & 9.57 $\pm$ 0.18 GB & 1.5 & 15.6 $\pm$ 0.4 GB \\
 \addlinespace
 MIMIC-IV 2.2 & Import & 43.6 $\pm$ 0.1 GB & 13.9 $\pm$ 0.1 GB & 3.1 & 43.2 $\pm$ 0.1 GB & 12.4 $\pm$ 0.0 GB & 3.5 &  \\
  & Load Heart Rate & 1.62 $\pm$ 0.05 GB & 2.17 $\pm$ 0.02 GB & 0.7 & 1.58 $\pm$ 0.04 GB & 1.40 $\pm$ 0.02 GB & 1.1 &  \\
  & Load 20 concepts & 9.26 $\pm$ 0.11 GB & 5.08 $\pm$ 0.07 GB & 1.8 & 9.36 $\pm$ 0.12 GB & 4.37 $\pm$ 0.04 GB & 2.1 & 5.96 $\pm$ 0.26 GB \\
- & Load SOFA & 8.53 $\pm$ 0.13 GB & 10.0 $\pm$ 0.1 GB & 0.8$^\ddagger$ & 8.56 $\pm$ 0.14 GB & 7.23 $\pm$ 0.08 GB & 1.2$^\ddagger$ &  \\
- & Per-stay grid & 12.8 $\pm$ 0.0 GB & 11.3 $\pm$ 0.1 GB & 1.1 & 12.8 $\pm$ 0.5 GB & 9.57 $\pm$ 0.07 GB & 1.3 & 11.7 $\pm$ 0.1 GB \\
+ & Load SOFA & 8.66 $\pm$ 0.07 GB & 10.2 $\pm$ 0.1 GB & 0.8 & 8.45 $\pm$ 0.05 GB & 7.36 $\pm$ 0.07 GB & 1.1 &  \\
+ & Per-stay grid & 12.9 $\pm$ 0.1 GB & 11.3 $\pm$ 0.1 GB & 1.1 & 13.2 $\pm$ 0.3 GB & 8.44 $\pm$ 0.05 GB & 1.6 & 11.9 $\pm$ 0.2 GB \\
 \addlinespace
 eICU & Import & 17.1 $\pm$ 0.2 GB & 14.3 $\pm$ 0.1 GB & 1.2 & 17.1 $\pm$ 0.2 GB & 13.6 $\pm$ 0.0 GB & 1.3 &  \\
  & Load Heart Rate & 15.4 $\pm$ 0.1 GB & 22.4 $\pm$ 0.0 GB & 0.7 & 15.3 $\pm$ 0.0 GB & 19.8 $\pm$ 0.5 GB & 0.8 &  \\
  & Load 20 concepts & 33.8 $\pm$ 0.1 GB & 29.8 $\pm$ 0.4 GB & 1.1 & 33.8 $\pm$ 0.0 GB & 22.0 $\pm$ 0.6 GB & 1.5 & 58.1 $\pm$ 4.7 GB \\
- & Load SOFA & 27.8 $\pm$ 0.0 GB & 34.4 $\pm$ 0.3 GB & 0.8$^\ddagger$ & 27.9 $\pm$ 0.2 GB & 27.7 $\pm$ 0.0 GB & 1.0$^\ddagger$ &  \\
- & Per-stay grid & 34.2 $\pm$ 0.2 GB & 36.5 $\pm$ 0.0 GB & 0.9$^\ddagger$ & 34.0 $\pm$ 0.2 GB & 29.5 $\pm$ 0.1 GB & 1.2$^\ddagger$ &  \\
+ & Load SOFA & 27.9 $\pm$ 0.3 GB & 34.4 $\pm$ 0.0 GB & 0.8 & 27.7 $\pm$ 0.1 GB & 27.6 $\pm$ 0.2 GB & 1.0 &  \\
+ & Per-stay grid & 35.4 $\pm$ 0.1 GB & 36.3 $\pm$ 0.0 GB & 1.0 & 35.3 $\pm$ 0.1 GB & 29.5 $\pm$ 0.1 GB & 1.2 &  \\
 \addlinespace
 HiRID & Import & 22.4 $\pm$ 0.3 GB & 25.1 $\pm$ 0.2 GB & 0.9 & 17.5 $\pm$ 0.5 GB & 24.1 $\pm$ 0.2 GB & 0.7 &  \\
  & Load Heart Rate & 10.9 $\pm$ 0.0 GB & 7.12 $\pm$ 0.16 GB & 1.5 & 10.9 $\pm$ 0.0 GB & 7.99 $\pm$ 0.16 GB & 1.4 &  \\
  & Load 20 concepts & 17.3 $\pm$ 0.0 GB & 9.92 $\pm$ 0.03 GB & 1.7 & 17.3 $\pm$ 0.0 GB & 8.09 $\pm$ 0.32 GB & 2.1 & 24.7 $\pm$ 1.2 GB \\
- & Load SOFA & 14.0 $\pm$ 0.0 GB & 6.98 $\pm$ 0.15 GB & 2.0 & 14.3 $\pm$ 0.0 GB & 7.59 $\pm$ 0.18 GB & 1.9 &  \\
- & Per-stay grid & 17.1 $\pm$ 0.1 GB & 10.1 $\pm$ 0.2 GB & 1.7 & 17.6 $\pm$ 0.1 GB & 8.31 $\pm$ 0.20 GB & 2.1 & 21.5 $\pm$ 2.0 GB \\
+ & Load SOFA & 13.1 $\pm$ 0.0 GB & 7.03 $\pm$ 0.06 GB & 1.9 & 13.1 $\pm$ 0.1 GB & 7.48 $\pm$ 0.43 GB & 1.7 &  \\
+ & Per-stay grid & 17.6 $\pm$ 0.1 GB & 10.3 $\pm$ 0.2 GB & 1.7 & 17.5 $\pm$ 0.0 GB & 8.40 $\pm$ 0.36 GB & 2.1 & 21.4 $\pm$ 1.4 GB \\
 \addlinespace
-AmsterdamUMCdb & Import & 87.6 $\pm$ 0.1 GB & 39.4 $\pm$ 0.5 GB & 2.2 & 87.4 $\pm$ 0.4 GB & 38.0 $\pm$ 0.1 GB & 2.3 &  \\
+AUMCdb & Import & 87.6 $\pm$ 0.1 GB & 39.4 $\pm$ 0.5 GB & 2.2 & 87.4 $\pm$ 0.4 GB & 38.0 $\pm$ 0.1 GB & 2.3 &  \\
  & Load Heart Rate & 9.16 $\pm$ 0.00 GB & 7.46 $\pm$ 0.40 GB & 1.2 & 9.16 $\pm$ 0.00 GB & 7.84 $\pm$ 0.05 GB & 1.2 &  \\
  & Load 20 concepts & 13.7 $\pm$ 0.0 GB & 9.62 $\pm$ 0.30 GB & 1.4 & 13.7 $\pm$ 0.0 GB & 9.10 $\pm$ 0.21 GB & 1.5 & 25.6 $\pm$ 0.6 GB \\
- & Load SOFA & 11.0 $\pm$ 0.1 GB & 11.1 $\pm$ 0.2 GB & 1.0$^\ddagger$ & 10.5 $\pm$ 0.1 GB & 7.60 $\pm$ 0.05 GB & 1.4$^\ddagger$ &  \\
- & Per-stay grid & 14.1 $\pm$ 0.0 GB & 11.5 $\pm$ 0.3 GB & 1.2$^\ddagger$ & 14.1 $\pm$ 0.0 GB & 9.05 $\pm$ 0.13 GB & 1.6$^\ddagger$ & 24.3 $\pm$ 1.4 GB \\
+ & Load SOFA & 10.6 $\pm$ 0.2 GB & 11.5 $\pm$ 0.2 GB & 0.9 & 11.2 $\pm$ 0.0 GB & 7.78 $\pm$ 0.05 GB & 1.4 &  \\
+ & Per-stay grid & 14.8 $\pm$ 0.0 GB & 12.5 $\pm$ 0.3 GB & 1.2 & 14.7 $\pm$ 0.0 GB & 9.35 $\pm$ 0.12 GB & 1.6 & 23.6 $\pm$ 1.5 GB \\
 \addlinespace
 SICdb & Import & 16.3 $\pm$ 0.1 GB & 2.61 $\pm$ 0.10 GB & 6.2 & 16.1 $\pm$ 0.1 GB & 2.06 $\pm$ 0.06 GB & 7.8 &  \\
  & Load Heart Rate & 0.82 $\pm$ 0.02 GB & 0.85 $\pm$ 0.01 GB & 1.0 & 0.59 $\pm$ 0.00 GB & 0.50 $\pm$ 0.00 GB & 1.2 &  \\
  & Load 20 concepts & 4.57 $\pm$ 0.03 GB & 2.64 $\pm$ 0.09 GB & 1.7 & 3.89 $\pm$ 0.10 GB & 2.11 $\pm$ 0.01 GB & 1.8 & 2.86 $\pm$ 0.01 GB \\
- & Load SOFA & 7.17 $\pm$ 0.14 GB & 5.95 $\pm$ 0.02 GB & 1.2 & 6.52 $\pm$ 0.29 GB & 4.41 $\pm$ 0.04 GB & 1.5 &  \\
- & Per-stay grid & 8.11 $\pm$ 0.20 GB & 6.42 $\pm$ 0.04 GB & 1.3$^\ddagger$ & 7.01 $\pm$ 0.26 GB & 4.95 $\pm$ 0.03 GB & 1.4$^\ddagger$ & 6.60 $\pm$ 0.03 GB \\
+ & Load SOFA & 7.42 $\pm$ 0.05 GB & 5.93 $\pm$ 0.03 GB & 1.3 & 6.98 $\pm$ 0.23 GB & 4.41 $\pm$ 0.02 GB & 1.6 &  \\
+ & Per-stay grid & 8.55 $\pm$ 0.13 GB & 6.42 $\pm$ 0.03 GB & 1.3 & 7.96 $\pm$ 0.17 GB & 4.95 $\pm$ 0.01 GB & 1.6 & 6.70 $\pm$ 0.10 GB \\
 \bottomrule
 \end{tabular}
-\par\smallskip\parbox{\linewidth}{\scriptsize Threads: \texttt{POLARS\_MAX\_THREADS} (pricu); data.table, fst and readr threads (ricu). pricu \texttt{n\_workers} = 1 except in the 4-workers column. ricu import is stock ricu (SICdb: patched, stock ricu cannot import it); ricu load and grid are the patched ricu used in the validation. Ratio: ricu / pricu mean. $^\ddagger$: ricu and pricu row counts differ. Empty: not part of the benchmark. Memory in GB ($10^9$ bytes).}
+\par\smallskip\parbox{\linewidth}{\scriptsize Threads: \texttt{POLARS\_MAX\_THREADS} (pricu); data.table, fst and readr threads (ricu). pricu \texttt{n\_workers} = 1 except in the 4-workers column. ricu import is stock ricu (SICdb: patched, stock ricu cannot import it); ricu load and grid are the patched ricu used in the validation. Ratio: ricu / pricu mean. Empty: not part of the benchmark. Memory in GB ($10^9$ bytes).}
 \end{table*}

@@ -157,7 +157,7 @@ class Cell:
 @dataclass
 class Run:
     paths: list[Path]  # one or more run directories of the same machine
-    files: dict[str, dict]  # tool -> {source -> result json}
+    files: dict[str, list[dict]]  # tool -> result files (one source each), the rerun's last
     cells: dict[tuple, Cell]
     machine: dict
     sources: list[str]  # with results, in config order
@@ -165,6 +165,8 @@ class Run:
     first_repeat_per_run: bool = False  # cells hold only the first repeat of each run directory
     n_measured: int = 0  # run records in the result files, before any selection
     import_patched: frozenset[str] = frozenset()  # sources whose ricu import runs patched
+    reruns: list[Path] = field(default_factory=list)  # run directories whose cells replace those of paths
+    replaced: set[tuple] = field(default_factory=set)  # cells taken from the rerun
 
     def cell(self, source, tool, workload, setting, variant="headline") -> Cell | None:
         if variant == "headline":
@@ -179,14 +181,13 @@ class Run:
 
     def result(self, tool: str) -> dict | None:
         """Any result file of *tool* (for the version and software records)."""
-        by_src = self.files.get(tool, {})
-        return next(iter(by_src.values()), None)
+        return next(iter(self.files.get(tool, [])), None)
 
     def distinct(self, get) -> list:
         """The distinct values of *get(result file)* over all result files, in first-seen order."""
         seen: list = []
-        for by_src in self.files.values():
-            for res in by_src.values():
+        for results in self.files.values():
+            for res in results:
                 v = get(res)
                 if v is not None and v not in seen:
                     seen.append(v)
@@ -234,24 +235,9 @@ def first_repeats(runs: list[dict], name: str = "") -> list[dict]:
     return [r for r in runs if id(r) in chosen]
 
 
-def load_run(
-    path: Path | list[Path],
-    cfg: dict[str, Any] | None = None,
-    first_repeat_per_run: bool | None = None,
-) -> Run:
-    """Combine run directories from the same machine into cells.
-
-    *first_repeat_per_run* uses first_repeats on each directory. With None, select first
-    repeats only when pooling directories. False keeps all repeats.
-    """
-    cfg = cfg or bench_config()
-    paths = path if isinstance(path, list) else [path]
-    if first_repeat_per_run is None:
-        first_repeat_per_run = len(paths) > 1
-    files: dict[str, dict] = {}
-    results: list[tuple[str, str, dict, list[dict]]] = []
-    machines = []
-    n_measured = 0
+def _read_results(paths: list[Path], cfg: dict[str, Any]) -> list[tuple[Path, str, dict]]:
+    """The result files of *paths* as (path, source, result), skipping files without runs."""
+    out = []
     for p in sorted(q for d in paths for q in d.glob("*.json")):
         res = json.loads(p.read_text())
         if res.get("schema") != 1 or res.get("tool") not in TOOLS:
@@ -264,15 +250,52 @@ def load_run(
         src = srcs.pop()
         if src not in cfg["sources"]:
             raise SystemExit(f"{p.name}: source {src} is not a benchmark source (demos are not reported)")
-        files.setdefault(res["tool"], {})[src] = res
-        n_measured += len(res["runs"])
-        runs = first_repeats(res["runs"], str(p)) if first_repeat_per_run else res["runs"]
-        results.append((res["tool"], src, res, runs))
-        machines.append(res["machine"])
-    names = ", ".join(str(d) for d in paths)
-    if not machines:
+        out.append((p, src, res))
+    return out
+
+
+def _cell_key(src: str, tool: str, r: dict) -> tuple:
+    return (src, tool, r["workload"], r["setting"], r.get("variant"))
+
+
+def load_run(
+    path: Path | list[Path],
+    cfg: dict[str, Any] | None = None,
+    first_repeat_per_run: bool | None = None,
+    rerun: Path | list[Path] | None = None,
+) -> Run:
+    """Combine run directories from the same machine into cells.
+
+    *first_repeat_per_run* uses first_repeats on each directory. With None, select first
+    repeats only when pooling directories. False keeps all repeats.
+
+    *rerun* holds the directories of a later run on the same machine. Each cell it measured
+    replaces that cell of *path*, and the other cells stay. It needs as many directories as
+    *path*, so a replaced cell has the same number of runs.
+    """
+    cfg = cfg or bench_config()
+    paths = path if isinstance(path, list) else [path]
+    reruns = [] if rerun is None else (rerun if isinstance(rerun, list) else [rerun])
+    if reruns and len(reruns) != len(paths):
+        raise SystemExit(f"the run has {len(paths)} directories and its rerun {len(reruns)}; they must match")
+    if first_repeat_per_run is None:
+        first_repeat_per_run = len(paths) > 1
+    base, later = _read_results(paths, cfg), _read_results(reruns, cfg)
+    replaced = {_cell_key(src, res["tool"], r) for _, src, res in later for r in res["runs"]}
+    files: dict[str, list[dict]] = {}
+    results: list[tuple[str, str, dict, list[dict]]] = []
+    n_measured = 0
+    for group, keep in ((base, lambda key: key not in replaced), (later, lambda key: True)):
+        for p, src, res in group:
+            runs = [r for r in res["runs"] if keep(_cell_key(src, res["tool"], r))]
+            files.setdefault(res["tool"], []).append(res)
+            n_measured += len(runs)
+            runs = first_repeats(runs, str(p)) if first_repeat_per_run else runs
+            results.append((res["tool"], src, res, runs))
+    names = ", ".join(str(d) for d in paths + reruns)
+    if not results:
         raise SystemExit(f"no result files in {names}")
-    if len({_hardware_key(m) for m in machines}) > 1:
+    if len({_hardware_key(res["machine"]) for _, _, res, _ in results}) > 1:
         raise SystemExit(f"{names}: result files from different machines")
 
     cells: dict[tuple, Cell] = {}
@@ -280,15 +303,16 @@ def load_run(
     for tool, src, res, runs in results:
         workloads.update(res["workloads"])
         for r in runs:
-            key = (src, tool, r["workload"], r["setting"], r.get("variant"))
+            key = _cell_key(src, tool, r)
             cells.setdefault(key, Cell(*key)).runs.append(r)
-    sources = [s for s in cfg["sources"] if any(s in by for by in files.values())]
+    found = {src for _, src, _, _ in results}
+    sources = [s for s in cfg["sources"] if s in found]
     planned = {
         (j.source, j.tool, j.workload, j.setting, j.variant)
         for j in rc.plan_jobs(cfg, workloads, sources)
     }
-    return Run(paths, files, cells, machines[0], sources, planned, first_repeat_per_run, n_measured,
-               frozenset(cfg.get("ricu_import_patched", [])))
+    return Run(paths, files, cells, results[0][2]["machine"], sources, planned, first_repeat_per_run,
+               n_measured, frozenset(cfg.get("ricu_import_patched", [])), reruns, replaced)
 
 
 # Machine record -----------------------------------------------------------------
