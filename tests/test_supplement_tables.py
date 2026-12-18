@@ -150,7 +150,7 @@ def test_coverage_latex(pricu_tree):
     concepts = mc.load_dict(pricu_tree / "src/pricu/config/concept_dict")
     rows = [{k: str(v) for k, v in r.items()} for r in mc.coverage_rows(concepts)]
     text = sp.coverage_table(rows)
-    assert text.startswith(r"\providecommand{\PENDING}")
+    assert "PENDING" not in text
     assert r"\begin{longtable}" in text and r"\end{longtable}" in text
     hr = next(line for line in text.splitlines() if line.startswith(r"\texttt{hr}"))
     assert hr.count("&") == 10 and "bpm" in hr and "/min" not in hr  # first spelling only
@@ -214,4 +214,4 @@ def test_write_all(tmp_path):
     names = {p.name for p in written}
     assert "datasets.tex" in names and "residuals.tex" not in names
     for p in written:
-        assert p.read_text().startswith(r"\providecommand{\PENDING}")
+        assert "PENDING" not in p.read_text()

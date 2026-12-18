@@ -1,6 +1,6 @@
 # Reproducing the pricu paper
 
-Benchmark, comparison, figures and tables for the pricu paper. The package is in [ratschlab/pricu](https://github.com/ratschlab/pricu).
+Benchmark, comparison, figures and tables for the paper on pricu. pricu is a Python package for harmonized intensive care unit (ICU) data, ported from the R package ricu. The package itself is in [ratschlab/pricu](https://github.com/ratschlab/pricu).
 
 ## Quick start
 
@@ -13,8 +13,7 @@ make figures tables   # rebuilds out/ from results/
 make check            # tests
 ```
 
-The rebuilt files in `out/` are identical to the committed ones. To run the benchmark or the comparison
-yourself, see Setup, Data and Running it below.
+To run the benchmark or the comparison yourself, see Setup, Data and Running it below.
 
 ## Contents
 
@@ -44,11 +43,14 @@ and `make bench` fetch them from the v0.1.0 release into `external/pricu`.
 
 This repository contains no data. Where the data come from depends on the dataset.
 
-**Demo datasets.** `make demo` downloads the open demos of MIMIC-III, MIMIC-IV and eICU from PhysioNet and
+**Demo datasets.** `make demo` downloads the open demos of MIMIC-III, MIMIC-IV and the eICU Collaborative Research Database (eICU) from PhysioNet and
 imports them with pricu. No account is needed. They are stored in pricu's data directory. That is
 `PRICU_DATA_PATH` if set, otherwise `~/.local/share/pricu` on Linux or `~/Library/Application Support/pricu` on
 macOS. To use another directory, set `pricu_data` in `config/paths.local.json` (copy
 `config/paths.example.json`). A second run skips what is already there.
+The demos are available under the Open Data Commons Open Database License v1.0. The demo aggregates in
+`results/aggregates/demo/` and `out/distributions_demo.pdf` contain information from them and are shared under that
+licence. Versions and DOIs of all datasets are in `tables/datasets.csv`.
 
 **Full databases.** This repository never downloads them. MIMIC-III, MIMIC-IV, eICU, HiRID and SICdb require
 credentialed access on PhysioNet. AmsterdamUMCdb (AUMCdb) requires a request to its provider. Once you have access, download
@@ -88,11 +90,11 @@ The published benchmark ran on the full databases. On the demo datasets the benc
 
 **Benchmark.** Both tools use the same machine and raw files, with separate imports. The benchmark measures wall time and peak memory for import, concept loading and per-stay grids. See [bench/README.md](bench/README.md) for settings and ricu variants.
 
-**Comparison.** `make comparison` runs `tests/comparison/` from the pricu tree against ricu 0.6.3. Each source and suite gets its own pytest process, called a *lane*. `make parity` writes outcomes by concept, source and test to `results/parity/parity_matrix.csv`. `make provenance` records the source run. Logs and JUnit reports stay out of `results/`.
+**Comparison.** `make comparison` runs `tests/comparison/` from the pricu tree against ricu 0.6.3, with the corrections of ricu's defects that the harness applies in memory. It has two tests. The *concept test* loads each concept on its own at a one-hour time step and compares the complete tables. The *per-stay test* compares each stay's grid from `extract_ts`. Each source and suite gets its own pytest process, called a *lane*. `make parity` writes outcomes by concept, source and test to `results/parity/parity_matrix.csv`. `make provenance` records the source run. Logs and JUnit reports stay out of `results/`.
 
-**Released parity matrix.** `make parity JUNIT=<cycle dir> ADDED=<list>` builds the matrix from the full release validation *cycle*. Its grid column covers all time-dependent concepts, and MIMIC-IV 3.1 appears as `miiv@3.1`. The outcomes for concepts added in ICareFM use R definitions added to ricu and go in `parity_matrix_added.csv`. The cycle ran on pricu commit `ccac893`, as `results/parity/provenance.json` records. The code it runs differs from v0.1.0 (`b11e45e`) only in the description text of `death_hosp` and the harness checksums that follow from it.
+**Published parity matrix.** `make parity JUNIT=<run dir> ADDED=<dict>` builds the matrix from the full validation run. `<dict>` is the R concept dictionary of the concepts added for the ICU foundation model ICareFM ([preprint](https://doi.org/10.1101/2025.07.25.25331635)). The per-stay column covers all time-dependent concepts, and MIMIC-IV 3.1 appears as `miiv@3.1`. The outcomes of the added concepts go in `parity_matrix_added.csv`. The validation run used pricu commit `ccac893`, as `results/parity/provenance.json` records. Its code differs from v0.1.0 (`b11e45e`) only in the description text of `death_hosp` and the harness checksums that follow from it.
 
-**Four concepts in the concept test.** pricu's suite compares `sofa`, `urine24`, `sofa4` and `pf_ratio` in the per-stay test only. The add-on `harness/paper_concept_test.py` adds them to the concept test, with pricu's default settings like every other concept there. `make comparison` loads it for the concept-test lanes, and pricu stays unchanged. Without a stay window, the SOFA scores are a known failure case: pricu limits their gap filling to one year by default, so eICU and AUMCdb have fewer rows. Their outcomes come from a separate run of the four concepts on every source, which `make parity MERGE=<dir> MERGE_TAG=four` adds to the cycle's concept-test cells. `results/parity/provenance.json` records both runs.
+**Four concepts in the concept test.** pricu's suite compares `sofa`, `urine24`, `sofa4` and `pf_ratio` in the per-stay test only. The add-on `harness/paper_concept_test.py` adds them to the concept test, with pricu's default settings like every other concept there. `make comparison` loads it for the concept-test lanes, and pricu stays unchanged. Without a stay window, the SOFA scores are a known failure case: pricu limits their gap filling to one year by default, so eICU and AUMCdb have fewer rows. Their outcomes come from a separate run of the four concepts on every source. `make parity MERGE=<dir> MERGE_TAG=four` adds its concept-test results to the validation run. `results/parity/provenance.json` records both runs.
 
 ## Citation
 

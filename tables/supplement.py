@@ -53,10 +53,6 @@ def read_csv(path: Path, fields: list[str]) -> list[dict]:
     return rows
 
 
-def preamble() -> list[str]:
-    return [r"\providecommand{\PENDING}[1]{[PENDING: #1]}"]
-
-
 # --- concept coverage ------------------------------------------------------------------
 
 
@@ -82,7 +78,7 @@ def coverage_table(rows: list[dict]) -> str:
     cols = ["Concept", "Description", "Unit", "Rec.", "OMOP"] + [SHORT_LABELS[s] for s in FULL_SOURCES]
     n = len(cols)
     head = " & ".join(cols) + r" \\"
-    lines = preamble() + [
+    lines = [
         r"\begingroup\scriptsize\setlength{\tabcolsep}{3pt}",
         r"\begin{longtable}{lp{3.6cm}p{1.6cm}cl" + "c" * len(FULL_SOURCES) + "}",
         r"\caption{Concepts of the pricu concept dictionary and the datasets that map them.}"
@@ -133,7 +129,7 @@ def coverage_summary_table(rows: list[dict]) -> str:
     order = list(dict.fromkeys(r["category"] for r in rows))
     rec = Counter(r["category"] for r in rows if r["recursive"] == "1")
     sources = FULL_SOURCES + [s for s in DEMO_SOURCES if s in rows[0]]
-    lines = preamble() + [
+    lines = [
         r"\begin{table*}[!tp]",
         r"\centering\footnotesize",
         rf"\caption{{pricu concept dictionary: {len(rows)} concepts in {len(cats)} categories, "
@@ -170,7 +166,7 @@ def coverage_summary_table(rows: list[dict]) -> str:
 def datasets_table(rows: list[dict]) -> str:
     order = {s: i for i, s in enumerate(FULL_SOURCES + DEMO_SOURCES)}
     rows = sorted(rows, key=lambda r: order.get(r["source"], len(order)))
-    lines = preamble() + [
+    lines = [
         r"\begin{table*}[!tp]",
         r"\centering\footnotesize",
         r"\caption{Datasets supported by pricu, with the versions used for the validation.}",

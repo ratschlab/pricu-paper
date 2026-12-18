@@ -187,7 +187,7 @@ def runs(tmp_path):
 
 def test_provenance_record(runs, monkeypatch):
     tmp_path, extra, matrix = runs
-    run = {"tags": {"r1": {"pricu_trunk_commit": "a"}, "r2": {"pricu_trunk_commit": "b"}}}
+    run = {"tags": {"r1": {"pricu_commit": "a"}, "r2": {"pricu_commit": "b"}}}
     rec = parity_provenance.build(tmp_path / "set", "s", extra, run, matrix)
     lanes = {(r["tag"], r["suite"]): r for r in rec["lanes"]}
     assert set(lanes) == {("r1", "ext"), ("r1", "grid"), ("r1", "other"), ("r2", "ext")}

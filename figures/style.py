@@ -38,7 +38,7 @@ LABELS = {
     "miiv_demo": "MIMIC-IV demo", "eicu_demo": "eICU demo",
 }
 
-DOUBLE_COLUMN_IN = 7.0  # OUP double column, about 17.8 cm
+DOUBLE_COLUMN_IN = 7.0  # double column, about 17.8 cm
 
 
 def line_style(source: str) -> dict:
