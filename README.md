@@ -82,7 +82,7 @@ make figures tables                      # figures and tables from results/
 make check                               # tests and the privacy check
 ```
 
-The published benchmark ran on the full databases. On the demo datasets the benchmark runs only as a smoke test (`--smoke`), which checks the setup and writes nothing to `results/`. The full comparison needs about 70 GB of memory on eICU-CRD.
+The published benchmark ran on the full databases. On the demo datasets the benchmark runs only as a smoke test (`--smoke`), which checks the setup and writes nothing to `results/`. The full comparison needs about 80 GB of memory. Its per-stay test on eICU peaked at 77 GB.
 
 ## How the numbers are made
 
