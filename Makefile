@@ -28,7 +28,7 @@
 #                                 comparison_*.tex and supplement tables from results/ and tables/*.csv.
 #                                 RUN=<run dir(s)> selects the main runs. RUN_LINUX=<run dirs> selects Linux
 #                                 runs for *_linux outputs.
-# make supplement                 Write the concept, dataset and residual tables.
+# make supplement                 Write the concept and dataset tables.
 # make check                      Run tests, including the small-cell scan of results/.
 PYTHON ?= .venv/bin/python
 # Default to the paper's benchmark runs when present. Linux output uses the first repeat from each run.

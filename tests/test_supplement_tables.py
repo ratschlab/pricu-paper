@@ -1,4 +1,4 @@
-"""Test concept coverage, dataset and residual tables with synthetic fixtures."""
+"""Test concept coverage and dataset tables with synthetic fixtures."""
 
 import csv
 import json
@@ -169,25 +169,6 @@ def test_coverage_latex(pricu_tree):
     assert "MIMIC-III & 1 & 1" in summary
 
 
-def test_residuals_latex():
-    rows = [
-        {"id": "a", "public": "1", "category": "numeric", "residual": "x_y in `fn_a`.",
-         "concepts": "`mews`", "sources": "mimic miiv", "size": "2 values; PENDING: stock run",
-         "status": "accepted", "evidence": ""},
-        {"id": "b", "public": "1", "category": "ricu_patched", "residual": "100% sure",
-         "concepts": "all", "sources": "all", "size": "", "status": "patched", "evidence": ""},
-        {"id": "c", "public": "0", "category": "design", "residual": "hidden row",
-         "concepts": "", "sources": "hirid", "size": "", "status": "fixed", "evidence": ""},
-    ]
-    text = sp.residuals_table(rows)
-    assert r"x\_y in \texttt{fn\_a}." in text and r"100\% sure" in text
-    assert r"2 values; \PENDING{stock run}" in text and r"\providecommand{\PENDING}" in text
-    assert "MIMIC-III, MIMIC-IV" in text and "hidden row" not in text
-    assert text.index("ricu bug, patched") < text.index("Accepted floating-point")
-    with pytest.raises(ValueError, match="unknown residual categories"):
-        sp.residuals_table([rows[0] | {"category": "other"}])
-
-
 def test_datasets_latex():
     rows = [{k: "" for k in sp.DATASET_FIELDS} | {"source": s, "dataset": s, "version": v,
                                                    "doi": "10.13026/a_b"}
@@ -197,9 +178,7 @@ def test_datasets_latex():
     assert r"\texttt{10.13026/a\_b}" in text
 
 
-def test_rich_and_comments(tmp_path):
-    assert sp.rich("PENDING: n") == r"\PENDING{n}"
-    assert sp.rich("a `b` c") == r"a \texttt{b} c"
+def test_read_csv_comments(tmp_path):
     path = tmp_path / "r.csv"
     path.write_text("# comment line\nid,public\nx,1\n")
     assert sp.read_csv(path, ["id", "public"]) == [{"id": "x", "public": "1"}]
@@ -218,18 +197,6 @@ def test_committed_datasets_csv():
         assert r["version"] and r["access"] and r["licence"] and r["verified_on"]
 
 
-def test_committed_residuals_csv():
-    rows = sp.read_csv(sp.RESIDUALS, sp.RESIDUAL_FIELDS)
-    assert len({r["id"] for r in rows}) == len(rows)
-    assert {r["category"] for r in rows} <= set(sp.CATEGORIES)
-    assert {r["public"] for r in rows} <= {"0", "1"}
-    for r in rows:
-        for s in r["sources"].split():
-            assert s == "all" or s in sp.SOURCE_LABELS, (r["id"], s)
-        assert r["residual"] and r["status"]
-    sp.residuals_table(rows)
-
-
 @pytest.mark.skipif(not sp.COVERAGE.exists(), reason="no committed coverage results")
 def test_committed_coverage_matches_summary():
     rows = sp.read_csv(sp.COVERAGE, mc.FIELDS)
@@ -245,6 +212,6 @@ def test_committed_coverage_matches_summary():
 def test_write_all(tmp_path):
     written = sp.write_all(tmp_path)
     names = {p.name for p in written}
-    assert {"datasets.tex", "residuals.tex"} <= names
+    assert "datasets.tex" in names and "residuals.tex" not in names
     for p in written:
         assert p.read_text().startswith(r"\providecommand{\PENDING}")
