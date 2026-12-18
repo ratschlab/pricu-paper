@@ -92,34 +92,30 @@ def test_find_run(tmp_path):
 
 def test_combines_runs_of_one_machine(tmp_path):
     one = br.load_run(make_run(tmp_path / "m" / "r1", ["mimic"]))
-    assert not one.first_repeat_per_run  # one directory: every repeat
-    assert max(c.n for c in one.cells.values()) == 3
-    r2 = make_run(tmp_path / "m" / "r2", ["mimic"])
+    assert max(c.n for c in one.cells.values()) == 3  # one directory: every repeat
+    r1 = make_run(tmp_path / "v" / "r1", ["mimic"], repeats=1)
+    r2 = make_run(tmp_path / "v" / "r2", ["mimic"], repeats=1)
     res = json.loads((r2 / "pricu_mimic.json").read_text())
     res["machine"]["hardware"]["ram_bytes"] += 8192  # Allow small RAM differences between matching VMs.
     (r2 / "pricu_mimic.json").write_text(json.dumps(res))
-    both = br.load_run([tmp_path / "m" / "r1", r2])  # several directories: first repeat of each
-    assert both.first_repeat_per_run
+    both = br.load_run([r1, r2])  # several directories: one run per cell each, pooled
     assert set(both.cells) == set(one.cells)
     assert all(c.n == 2 and [r["repeat"] for r in c.runs] == [0, 0] for c in both.cells.values())
-    assert both.n_measured == 2 * one.n_measured
-    assert both.paths == [tmp_path / "m" / "r1", r2]
-    pooled = br.load_run([tmp_path / "m" / "r1", r2], first_repeat_per_run=False)
-    assert all(c.n == 2 * one.cells[k].n for k, c in pooled.cells.items())
-    first = br.load_run(tmp_path / "m" / "r1", first_repeat_per_run=True)
-    assert all(c.n == 1 for c in first.cells.values())
+    assert both.paths == [r1, r2]
+    with pytest.raises(SystemExit, match="more than one run"):
+        br.load_run([tmp_path / "m" / "r1", r2])
 
-    other = make_run(tmp_path / "o" / "r1", ["mimic"])
+    other = make_run(tmp_path / "o" / "r1", ["mimic"], repeats=1)
     res = json.loads((other / "ricu_mimic.json").read_text())
     res["machine"] = {**res["machine"], "id": "other"}
     (other / "ricu_mimic.json").write_text(json.dumps(res))
     with pytest.raises(SystemExit, match="different machines"):
-        br.load_run([tmp_path / "m" / "r1", other])
+        br.load_run([r1, other])
 
 
 def test_kernel_update_is_the_same_machine(tmp_path):
-    r1 = make_run(tmp_path / "m" / "r1", ["mimic"])
-    r2 = make_run(tmp_path / "m" / "r2", ["eicu"])
+    r1 = make_run(tmp_path / "m" / "r1", ["mimic"], repeats=1)
+    r2 = make_run(tmp_path / "m" / "r2", ["eicu"], repeats=1)
     for d, kernel in ((r1, "6.8.0-149-generic"), (r2, "6.8.0-155-generic")):
         for f in d.glob("*.json"):
             res = json.loads(f.read_text())
@@ -148,7 +144,8 @@ def test_stages_in_separate_files(tmp_path):
     d = make_run(tmp_path / "b" / "r", ["mimic"])
     _split(d, ("load_sofa", "grid"))
     split = br.load_run(d)
-    assert set(split.cells) == set(whole.cells) and split.n_measured == whole.n_measured
+    assert set(split.cells) == set(whole.cells)
+    assert all(split.cells[k].n == c.n for k, c in whole.cells.items())
     assert split.cell("mimic", "pricu", "grid", "default").rows == 2000
     assert split.cell("mimic", "pricu", "load_hr", "default").rows == 1000
     assert len(split.files["pricu"]) == 2
@@ -164,45 +161,22 @@ def test_a_cell_in_two_files_is_rejected(tmp_path):
         br.load_run(d)
 
 
-def test_first_repeat_is_the_lowest_repeat_index(tmp_path):
-    runs = []
-    for d in ("r1", "r2", "r3"):
-        root = make_run(tmp_path / "m" / d, ["mimic"])
-        res = json.loads((root / "pricu_mimic.json").read_text())
-        res["runs"].reverse()  # Select by repeat index regardless of record order.
-        (root / "pricu_mimic.json").write_text(json.dumps(res))
-        runs.append(root)
-    run = br.load_run(runs)
-    cell = run.cell("mimic", "pricu", "grid", "default")
-    assert cell.n == 3 and {r["repeat"] for r in cell.runs} == {0}
-    v = cell.value("wall_s")  # First repeats share the fixture's base time.
-    assert v.mean == v.median == 40.0 and v.sd == 0.0
-
-
-def test_first_repeat_is_never_replaced(tmp_path):
+def test_pooled_runs_keep_limits_and_failures(tmp_path):
     special = {
         ("mimic", "ricu", "import", "default", "stock", 0): "timeout",
         ("mimic", "pricu", "load_hr", "default", None, 0): "error",
     }
-    dirs = [make_run(tmp_path / "m" / "r1", ["mimic"], special), make_run(tmp_path / "m" / "r2", ["mimic"])]
+    dirs = [make_run(tmp_path / "m" / "r1", ["mimic"], special, repeats=1),
+            make_run(tmp_path / "m" / "r2", ["mimic"], repeats=1)]
     run = br.load_run(dirs)
     limit = run.cell("mimic", "ricu", "import", "default")  # a limit stays a lower bound
     assert limit.status == "limit" and limit.n == 2 and limit.value("wall_s").lower_bound
-    failed = run.cell("mimic", "pricu", "load_hr", "default")  # Keep the failed first repeat of r1.
+    failed = run.cell("mimic", "pricu", "load_hr", "default")  # the failed run of r1 stays
     assert failed.status == "partial" and len(failed.ok) == 1 and failed.n == 2
 
 
-def test_first_repeats_checks_the_repeat_index():
-    rec = {"source": "mimic", "workload": "grid", "setting": "default", "variant": None}
-    assert br.first_repeats([{**rec, "repeat": 2}, {**rec, "repeat": 1}]) == [{**rec, "repeat": 1}]
-    with pytest.raises(SystemExit, match="without a repeat"):
-        br.first_repeats([rec])
-    with pytest.raises(SystemExit, match="twice"):
-        br.first_repeats([{**rec, "repeat": 0}, {**rec, "repeat": 0}])
-
-
-def test_tables_name_the_first_repeat_selection(tmp_path):
-    run = br.load_run([make_run(tmp_path / "m" / d, ["mimic"]) for d in ("r1", "r2", "r3")])
+def test_tables_describe_pooled_machines(tmp_path):
+    run = br.load_run([make_run(tmp_path / "m" / d, ["mimic"], repeats=1) for d in ("r1", "r2", "r3")])
     t = make_tables.bench_table(run, "wall_s")
     assert ("Mean $\\pm$ SD of $n = 3$ runs, one on each of three virtual machines of the same "
             "type.}") in t
@@ -213,8 +187,7 @@ def test_tables_name_the_first_repeat_selection(tmp_path):
     rows = dict(make_tables.machine_rows(run))
     assert rows["Machines"] == "3 virtual machines of the same type, one run each"
     used = sum(c.n for c in run.cells.values())
-    assert rows["Runs"] == f"{used} of {run.n_measured}, 2026-01-01 to 2026-01-01"
-    assert used < run.n_measured
+    assert rows["Runs"] == f"{used} (ricu 2026-01-01 to 2026-01-01; pricu 2026-01-01 to 2026-01-01)"
 
 
 def test_os_label():
@@ -508,8 +481,8 @@ def test_unless_marked_only_when_a_cell_has_another_run_count(run, tmp_path):
     t = make_tables.bench_table(short, "wall_s")
     assert "$^{n=2}$" in t and "$n = 3$ runs unless marked.}" in t
     special = {("mimic", "pricu", "load_hr", "default", None, 0): "error"}
-    pooled = br.load_run([make_run(tmp_path / "p" / "r1", ["mimic"], special)]
-                         + [make_run(tmp_path / "p" / d, ["mimic"]) for d in ("r2", "r3")])
+    pooled = br.load_run([make_run(tmp_path / "p" / "r1", ["mimic"], special, repeats=1)]
+                         + [make_run(tmp_path / "p" / d, ["mimic"], repeats=1) for d in ("r2", "r3")])
     assert ("$n = 3$ runs unless marked, one on each of three virtual machines of the same type.}"
             in make_tables.bench_table(pooled, "wall_s"))
 

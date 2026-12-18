@@ -38,11 +38,11 @@ LIMITS = {"timeout_s": {"import": 43200, "load": 14400, "grid": 28800}, "mem_byt
 
 
 def make_run(root: Path, sources: list[str], special: dict | None = None,
-             drop: set | None = None) -> Path:
+             drop: set | None = None, repeats: int | None = None) -> Path:
     """Write <tool>_<source>.json under *root* for the requested *sources*.
 
     *special* assigns statuses by (source, tool, workload, setting, variant, repeat).
-    *drop* omits records with those job keys.
+    *drop* omits records with those job keys. *repeats* caps the repeats (one VM of a pooled run: 1).
     """
     special, drop = special or {}, drop or set()
     cfg = br.bench_config()
@@ -52,7 +52,7 @@ def make_run(root: Path, sources: list[str], special: dict | None = None,
             runs = []
             for j in rc.plan_jobs(cfg, WORKLOADS, [src], tools=[tool]):
                 key = (j.source, j.tool, j.workload, j.setting, j.variant, j.repeat)
-                if key in drop:
+                if key in drop or (repeats is not None and j.repeat >= repeats):
                     continue
                 factor = (8.0 if tool == "ricu" else 1.0) * (2.0 if j.threads == 1 else 1.0)
                 wall = BASE_S[j.workload] * factor * (1 + 0.05 * j.repeat)

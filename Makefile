@@ -33,9 +33,9 @@
 # make supplement                 Write the concept and dataset tables.
 # make check                      Run tests, including the small-cell scan of results/.
 PYTHON ?= .venv/bin/python
-# Default to the paper's benchmark runs when present. Linux output uses the first repeat from each run.
-RUN ?= $(wildcard results/bench/m3ultra-256g/final)
-RUN_LINUX ?= $(wildcard results/bench/epycmilan-62v-1t/final-r*)
+# Default to the paper's benchmark runs when present. Linux pools one run on each of three VMs.
+RUN ?= $(wildcard results/bench/m3ultra-256g/v0.1.0)
+RUN_LINUX ?= $(wildcard results/bench/epycmilan-62v-1t/v0.1.0-vm*)
 SET ?= demo
 export POLARS_MAX_THREADS ?= 8
 

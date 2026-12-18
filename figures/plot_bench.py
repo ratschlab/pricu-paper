@@ -267,8 +267,8 @@ def plot_detail(run: br.Run, path: Path) -> bool:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--run", type=Path, nargs="+",
-                        help="results/bench/<id>/<run> (default: the only one); with several runs "
-                             "of one machine, the first repeat of each run is used")
+                        help="results/bench/<id>/<run> (default: the only one); several runs of "
+                             "identical machines, one run per cell each, are pooled")
     parser.add_argument("--suffix", default="", help="appended to the output names, e.g. _linux")
     parser.add_argument("--out-dir", type=Path, default=br.ROOT / "out")
     parser.add_argument("--fmt", default="pdf")

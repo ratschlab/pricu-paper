@@ -5,7 +5,7 @@ ricu vs pricu: wall time and peak memory per stage on the full datasets.
 ```bash
 .venv/bin/python bench/run_bench.py --id m3ultra-256g --dry-run             # job list and what is done
 .venv/bin/python bench/run_bench.py --id m3ultra-256g --sources mimic       # one source
-.venv/bin/python bench/run_bench.py --id m3ultra-256g --run-name 2026-11-26 # resume that run
+.venv/bin/python bench/run_bench.py --id m3ultra-256g --run-name <name>       # resume that run
 ```
 
 The runner imports pricu, so use the Python environment of `env/requirements.txt`.
@@ -67,7 +67,7 @@ pricu loads dynamic concepts for the cohort stays. ricu loads them for all stays
 - Wall time and peak memory include interpreter startup, package loading, source attachment and the patched ricu wrapper. The stages also report `import_pkg_s`, `attach_s` and `work_s`. `RICU_SRC_LOAD=""` limits ricu attachment to the benchmarked source during `attach_s`.
 - The benchmark and its jobs use `TZ=UTC`, recorded as `settings.tz`.
 - Each invocation warms the page cache before the first use of each input. Raw files are warmed per source and prepared imports per source and tool. `--no-warm` skips this.
-- A *cell* groups a source, workload, setting and variant. The tools swap order on each repeat.
+- A *cell* groups a source, workload, setting and variant. Within a session, the tools swap order on each repeat.
 - Imports use file links and `TMPDIR` under `<scratch>/jobs/<job>/`. ricu uses real directories with file links. The runner deletes the job directory afterwards. `load`/`grid` use the prepared imports.
 
 ## Limits and resuming
@@ -90,3 +90,15 @@ pricu loads dynamic concepts for the cohort stays. ricu loads them for all stays
 - A run directory can hold a second file per tool and source, such as `<tool>_<source>_sofa_grid.json` for the SOFA and grid stages measured in a separate session. Each file records its own `code` and `sessions`, and each cell is in one file.
 
 Job stderr goes to `<scratch>/logs/<id>/<run-name>/`. Use `--smoke` for demos. Smoke results go to `<scratch>/smoke/` outside `results/`. ricu 0.6.3 has no MIMIC-IV demo, so its side of a smoke test runs on `mimic_demo` and `eicu_demo`.
+
+## Published runs
+
+The paper uses `results/bench/m3ultra-256g/v0.1.0/` (three repeats) and `results/bench/epycmilan-62v-1t/v0.1.0-vm1` to `-vm3` (one run on each of three identical virtual machines). Each folder holds three sessions.
+
+| Files | Stages | Measured |
+|---|---|---|
+| `ricu_<source>.json` | `import`, `load_hr`, `load_leaf20`, `stock` runs of `load_sofa` and `grid` | 2026-12-02 to 2026-12-10 |
+| `<tool>_<source>_sofa_grid.json` | `load_sofa` and `grid`, both tools | 2026-12-17 |
+| `pricu_<source>.json` | `import`, `load_hr`, `load_leaf20` | 2026-12-18 |
+
+ricu 0.6.3 and its R environment are the same in all sessions. SOFA and grids ran in a session of their own, with pricu's grid limits off and ricu with all corrections. The first ricu session ran this runner under its earlier name, `run_campaign.py`. In ricu files, `pricu.commit` is the commit of the harness tree, not of a measured tool.
