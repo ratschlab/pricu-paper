@@ -44,14 +44,14 @@ and `make bench` fetch them from the v0.1.0 release into `external/pricu`.
 
 This repository contains no data. Where the data come from depends on the dataset.
 
-**Demo datasets.** `make demo` downloads the open demos of MIMIC-III, MIMIC-IV and eICU-CRD from PhysioNet and
+**Demo datasets.** `make demo` downloads the open demos of MIMIC-III, MIMIC-IV and eICU from PhysioNet and
 imports them with pricu. No account is needed. They are stored in pricu's data directory. That is
 `PRICU_DATA_PATH` if set, otherwise `~/.local/share/pricu` on Linux or `~/Library/Application Support/pricu` on
 macOS. To use another directory, set `pricu_data` in `config/paths.local.json` (copy
 `config/paths.example.json`). A second run skips what is already there.
 
-**Full databases.** This repository never downloads them. MIMIC-III, MIMIC-IV, eICU-CRD, HiRID and SICdb require
-credentialed access on PhysioNet. AmsterdamUMCdb requires a request to its provider. Once you have access, download
+**Full databases.** This repository never downloads them. MIMIC-III, MIMIC-IV, eICU, HiRID and SICdb require
+credentialed access on PhysioNet. AmsterdamUMCdb (AUMCdb) requires a request to its provider. Once you have access, download
 the raw files (`pricu download <source>`) and import them (`pricu.import_src("<source>")`), as described in the
 [pricu data guide](https://github.com/ratschlab/pricu/blob/main/docs/data.md). pricu keeps each source in
 `<data dir>/<source>/v<version>/`, with the raw files and the imported tables side by side.
