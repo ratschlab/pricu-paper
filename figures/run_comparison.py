@@ -14,6 +14,10 @@ Each source and suite gets its own pytest process, called a lane.
 - ``grid`` tests per-stay grids for time-dependent concepts in ``test_grid_comparison.py``.
 - ``--suites ext grid other`` adds the core and id-table tests outside the parity matrix.
 
+The source ``miiv`` is MIMIC-IV 2.2 and ``miiv31`` is MIMIC-IV 3.1 (``make_parity.LANE_LABELS``).
+``--set full`` runs both. Below ``raw``, each lane reads the folder of its version
+(``<source>/v<version>/``, versions of config/bench.json).
+
 Each lane writes ``<work>/runs/<run-name>/<source>_<suite>_patched_<run-name>.xml`` and a log
 beside it. ``make parity`` selects reports by run name. Run sources separately under the same
 name to build up the report set.
@@ -24,13 +28,15 @@ Path defaults, in order:
   config/bench_paths.local.json, or ``external/pricu``. Its ``src`` goes first on ``PYTHONPATH``.
 - Raw files use ``sources.<source>.raw`` in config/bench_paths.local.json, ``pricu_data`` in
   config/paths.local.json as used by ``make demo``, or pricu's default. The path holds ``<source>/``.
+  ``miiv31`` uses its own entry or else that of ``miiv``.
 - R uses ``PRICU_RICU_ENV``, the environment containing ``rscript``, or ``pricu-cran063``.
   Install R 4.3.3, ricu 0.6.3 and arrow.
 - Work files go under ``comparison``, ``<scratch>/comparison`` or ``scratch/comparison``.
   The work directory holds the runs, the harness cache and raw-file links.
 
 ``<work>/data/<source>/`` links raw files for the lane's source. Both tools import into the
-reused harness cache, which also stores ricu results. Lanes use UTC and take ``lane_lock`` if set.
+reused harness cache, which also stores ricu results. It holds one version per dataset, so
+``miiv31`` has its own. Lanes use UTC and take ``lane_lock`` if set.
 
 The runner prints paths, versions and outcome counts. pytest suppresses row values in failure
 reports, and the runner removes remaining frame previews from logs and XML.
@@ -45,6 +51,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import xml.etree.ElementTree as ET
 from collections import Counter
 from collections.abc import Mapping
@@ -62,6 +69,9 @@ DEFAULT_TREE = ROOT / "external" / "pricu"  # make external/pricu fetches it
 R_VERSION = "4.3.3"
 RICU_ENV = "pricu-cran063"
 HARNESS = "tests/comparison"
+# R definitions of the concepts added beyond ricu, below the tree. They split the parity matrix.
+ADDED_CONCEPTS = f"{HARNESS}/r_scripts/ricu_ext_config/concept-dict.json"
+VERSIONS = json.loads((ROOT / "config" / "bench.json").read_text())["source_versions"]
 
 # pytest selection per suite: marker expression, then the test files (relative to the tree).
 SUITES = {
@@ -156,12 +166,37 @@ def work_dir(paths: Mapping) -> Path:
     return ROOT / "scratch" / "comparison"
 
 
-def raw_parent(source: str, paths: Mapping, default: Path) -> Path:
+def lane_source(lane: str) -> tuple[str, str | None]:
+    """pricu's source and the dataset version of a lane, e.g. ("miiv", "3.1") for miiv31."""
+    for source, key in make_parity.LANE_LABELS.get(lane, {}).items():
+        return source, key.split("@")[1]
+    return lane, VERSIONS.get(lane)
+
+
+def lanes_of(source: str) -> list[str]:
+    """The lanes of a source: its own, then those of its other versions."""
+    return [source, *(lane for lane, names in make_parity.LANE_LABELS.items() if source in names)]
+
+
+def raw_parent(lane: str, paths: Mapping, default: Path) -> Path:
     """The directory that holds ``<source>/`` with the raw files (see the module docstring)."""
-    raw = paths.get("sources", {}).get(source, {}).get("raw")
-    if raw:
-        return ROOT / raw
+    source, _ = lane_source(lane)
+    for name in (lane, source):
+        raw = paths.get("sources", {}).get(name, {}).get("raw")
+        if raw:
+            return ROOT / raw
     return settings.data_dir(source) or default
+
+
+def raw_folder(lane: str, raw: Path) -> Path:
+    """The lane's raw files below *raw*: ``<source>/v<version>``, or ``<source>`` without versions.
+
+    ``miiv31`` always reads its version folder, so no other version runs under its name.
+    """
+    source, version = lane_source(lane)
+    if lane in make_parity.LANE_LABELS or version and any((raw / source).glob("v[0-9]*")):
+        return Path(source, f"v{version.replace('.', '_')}")
+    return Path(source)
 
 
 def grid_concepts(tree: Path) -> list[str]:
@@ -313,15 +348,21 @@ def clear_links(dest: Path) -> None:
     shutil.rmtree(dest, ignore_errors=True)
 
 
-def link_raw(raw: Path, source: str, dest: Path) -> Path:
-    """Rebuild raw-file links from ``raw/<source>`` at ``dest/<source>/``.
+def link_raw(raw: Path, lane: str, dest: Path) -> Path:
+    """Rebuild the links to the lane's raw files at ``dest/<source>/``.
 
     Keep the path stable for the harness cache. Skip import outputs.
     """
     clear_links(dest)
-    if mirror_raw(raw / source, dest / source) == 0:
-        raise SystemExit(f"no raw files in {raw / source}")
+    folder = raw_folder(lane, raw)
+    if mirror_raw(raw / folder, dest / folder) == 0:
+        raise SystemExit(f"no raw files in {raw / folder}")
     return dest
+
+
+def cache_dir(lane: str, work: Path) -> Path:
+    """The harness cache of a lane. It holds one version per dataset."""
+    return work / (f"cache_{lane}" if lane in make_parity.LANE_LABELS else "cache")
 
 
 def ricu_config(source: str, python: str, tree: Path, work: Path, env: Mapping[str, str]) -> Path | None:
@@ -394,6 +435,8 @@ class LaneResult:
             return "no tests"
         if self.counts["fail"]:
             return f"{self.counts['fail']} failed"
+        if self.returncode:  # for example a failed check of the reference's configuration
+            return "pytest exit 1 without a failed test"
         if set(self.counts) <= {"skipped", "not_available"}:
             return "every test was skipped (reasons in the log)"
         return None
@@ -417,14 +460,15 @@ def run_lane(python: str, tree: Path, suite: str, junit: Path, env: Mapping[str,
     return LaneResult(junit.stem, rc, outcomes(junit))
 
 
-def collect(python: str, tree: Path, suite: str, source: str, env: Mapping[str, str],
+def collect(python: str, tree: Path, suite: str, lane: str, env: Mapping[str, str],
             extra: list[str]) -> int:
     """Number of tests the lane would run (pytest --collect-only)."""
+    source, _ = lane_source(lane)
     res = subprocess.run(pytest_command(python, suite, None, extra), cwd=tree, env=dict(env),
                          capture_output=True, text=True)
     if res.returncode not in (0, 5):
         last = (res.stdout.strip().splitlines() or ["no output"])[-1]
-        raise SystemExit(f"collecting {source} {suite} failed: {last}")
+        raise SystemExit(f"collecting {lane} {suite} failed: {last}")
     ids = re.findall(r"^\S+::\S+\[([^\]]+)\]$", res.stdout, flags=re.M)
     return sum(1 for p in ids if p == source or p.startswith(f"{source}-"))
 
@@ -449,14 +493,12 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     ap.add_argument("--dry-run", action="store_true", help="checks and test collection, no lane runs")
     ap.add_argument("pytest_args", nargs="*", help="after --: more pytest arguments, e.g. -k")
     args = ap.parse_args(argv)
-    args.sources = args.sources or cfg["sets"][args.set]
-    for source in args.sources:
-        try:
-            settings.source_set(cfg, source)
-        except KeyError as exc:
-            raise SystemExit(exc.args[0]) from None
+    args.sources = args.sources or [lane for s in cfg["sets"][args.set] for lane in lanes_of(s)]
+    try:
+        sets = {settings.source_set(cfg, lane_source(s)[0]) for s in args.sources}
+    except KeyError as exc:
+        raise SystemExit(exc.args[0]) from None
     if args.run_name is None:
-        sets = {settings.source_set(cfg, s) for s in args.sources}
         if len(sets) > 1:
             raise SystemExit("sources of both sets: give a run name (RUN_NAME=...)")
         args.run_name = sets.pop()
@@ -477,7 +519,8 @@ def main(argv: list[str] | None = None) -> int:
     base = harness_env(os.environ, tree, renv)
     version, default_data = check_python(args.python, tree, base)
     raws = {s: raw_parent(s, paths, default_data) for s in args.sources}
-    missing = [f"{s} (looked in {raws[s]})" for s in args.sources if not (raws[s] / s).is_dir()]
+    folders = {s: raws[s] / raw_folder(s, raws[s]) for s in args.sources}
+    missing = [f"{s} (looked in {folders[s]})" for s in args.sources if not folders[s].is_dir()]
     if missing:
         raise SystemExit("no raw files for " + ", ".join(missing) + ": run make demo for the demos, or set "
                          "sources.<source>.raw in config/bench_paths.local.json")
@@ -492,11 +535,14 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.dry_run:
         for s in args.sources:
-            print(f"{s}: raw files from {raws[s] / s}")
-            for suite in args.suites:
-                env = lane_env(base, raws[s], work / "cache", grid if suite == "grid" else None, None)
-                n = collect(args.python, tree, suite, s, env, args.pytest_args)
-                print(f"  {lane_stem(s, suite, args.run_name)}: {n} tests")
+            print(f"{s}: raw files from {folders[s]}")
+            with tempfile.TemporaryDirectory() as tmp:
+                data = link_raw(raws[s], s, Path(tmp) / s)
+                for suite in args.suites:
+                    env = lane_env(base, data, cache_dir(s, work), grid if suite == "grid" else None,
+                                   None)
+                    n = collect(args.python, tree, suite, s, env, args.pytest_args)
+                    print(f"  {lane_stem(s, suite, args.run_name)}: {n} tests")
         return 0
 
     run_dir.mkdir(parents=True, exist_ok=True)
@@ -513,7 +559,7 @@ def main(argv: list[str] | None = None) -> int:
         data = link_raw(raws[s], s, work / "data" / s)
         rcfg = ricu_config(s, args.python, tree, work, base)
         for suite in args.suites:
-            env = lane_env(base, data, work / "cache", grid if suite == "grid" else None, rcfg)
+            env = lane_env(base, data, cache_dir(s, work), grid if suite == "grid" else None, rcfg)
             junit = run_dir / f"{lane_stem(s, suite, args.run_name)}.xml"
             lock.acquire(f"{s} {suite}")
             try:
@@ -530,10 +576,9 @@ def main(argv: list[str] | None = None) -> int:
         if any(r.counts is None for r in results):
             print("parity matrix not rebuilt: a lane wrote no JUnit file", file=sys.stderr)
         else:
-            files = make_parity.junit_files(run_dir, args.run_name)
-            rows = make_parity.write_all(files, args.parity_out)
-            covered = sorted({r["source"] for r in rows})
-            print(f"wrote {args.parity_out} ({len(rows)} rows from {len(files)} files; {', '.join(covered)})")
+            added = tree / ADDED_CONCEPTS
+            make_parity.write_run(run_dir, args.run_name, args.parity_out,
+                                  added if added.exists() else None)
     if failed:
         print(f"{len(failed)} of {len(results)} lanes not clean; logs in {run_dir}", file=sys.stderr)
         return 1

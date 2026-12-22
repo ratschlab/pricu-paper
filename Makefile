@@ -8,7 +8,8 @@
 # make aggregates SOURCES=mimic   Build aggregates for one source.
 # make comparison SET=demo|full   Compare against ricu 0.6.3 and R 4.3.3. Each lane writes JUnit XML in
 #                                 <work>/runs/<RUN_NAME>/.
-#                                 SOURCES=... selects sources. RUN_NAME=<name> defaults to the set.
+#                                 SOURCES=... selects sources (miiv31 is MIMIC-IV 3.1). RUN_NAME=<name>
+#                                 defaults to the set.
 #                                 PRICU=<tree> and SUITES=... override defaults.
 #                                 PARITY=1 runs make parity. COMPARISON_ARGS=--dry-run checks setup and
 #                                 collects tests.

@@ -79,8 +79,9 @@ For the full databases, copy the `*.example.json` templates to `config/paths.loc
 ```bash
 make bench BENCH_ID=your-machine-name    # benchmark run. RUN_NAME=<name> resumes, SOURCES=... limits it
 make aggregates SET=full                 # distribution aggregates (SOURCES=mimic for one source at a time)
-make comparison SET=full SOURCES=mimic   # ricu comparison, repeat for each source
-make parity JUNIT=/path/to/comparison/runs/full TAG=full   # the directory printed as "runs ->"
+make comparison SET=full SOURCES=mimic   # ricu comparison, repeat for each source (miiv31 is MIMIC-IV 3.1)
+make parity JUNIT=/path/to/comparison/runs/full TAG=full \
+    ADDED=external/pricu/tests/comparison/r_scripts/ricu_ext_config/concept-dict.json   # JUNIT is printed as "runs ->"
 make figures tables                      # figures and tables from results/
 make check                               # tests and the privacy check
 ```
