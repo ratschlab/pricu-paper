@@ -101,8 +101,8 @@ The published benchmark ran on the full databases. On the demo datasets the benc
 
 If you use these materials, please cite the paper:
 
-> Manuel Burger and Gunnar Rätsch. pricu: a Python interface to harmonized intensive care data. Manuscript in
-> preparation.
+> Manuel Burger and Gunnar Rätsch. pricu: a Python interface to harmonized intensive care data. arXiv:2612.31738,
+> 2026. https://arxiv.org/abs/2612.31738
 
 Archived versions: these materials at https://doi.org/10.5281/zenodo.24970556, the pricu software at
 https://doi.org/10.5281/zenodo.24970393.
