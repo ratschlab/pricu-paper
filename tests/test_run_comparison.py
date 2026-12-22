@@ -296,15 +296,24 @@ FAKE_GRID = FAKE_CHECKS + """
     @pytest.mark.comparison
     @pytest.mark.parametrize("source,concept", [pytest.param(s, c, id=f"{s}-{c}-1h")
                                                 for s in SOURCES for c in CONCEPTS])
-    def test_clipped_grid_matches_r(source, concept):
+    def test_clipped_grid_matches_r(source, concept, request):
         check_env(source)
+        request.config.grid_lines.append(
+            f"  [GRID] clipped {source}/{concept} @ 1h  cells=100  overlap=90  "
+            "value_disagree=0 (0.000000%, tol 0.10%)  null_disagree=0 (0.000000%, tol 2.00%)")
 """
-# Synthetic harness report for make_parity's load_rows.
+# Synthetic harness report for make_parity's load_rows and counts.
 FAKE_CONFTEST = """\
     import re
 
 
+    def pytest_configure(config):
+        config.grid_lines = []
+
+
     def pytest_terminal_summary(terminalreporter):
+        for line in terminalreporter.config.grid_lines:
+            terminalreporter.write_line(line)
         stats = terminalreporter.stats
         done = [(m.group(1), m.group(2), key) for key in ("passed", "failed")
                 for r in stats.get(key, []) if r.when == "call"
@@ -322,7 +331,8 @@ FAKE_CONFTEST = """\
             write("-" * 70)
             for c, k in mine:
                 status = "PASS" if k == "passed" else "FAIL"
-                write(f"  [{status}] {c:20s}  R=     5 rows  Py=     5 rows  (diff=0)")
+                write(f"  [{status}] {c:20s}  R=     5 rows  Py=     5 rows  (diff=0)  "
+                      "values differing: exact 1 / beyond tol 0")
             write("=" * 70)
 """
 FAKE_RICU_CONFIG = """\
@@ -382,6 +392,11 @@ def test_end_to_end_with_stand_in_tree(stand_in, capsys):
     assert rows[("dobu_dur", "mimic_demo")]["grid"] == "pass" and ("age", "mimic_demo") not in rows
     out = capsys.readouterr().out
     assert "mimic_demo_ext_patched_demo: no_source_data 1, pass 1" in out
+    with open(tmp_path / "parity_counts.csv", newline="") as f:
+        counts = {(r["concept"], r["source"], r["test"]): r for r in csv.DictReader(f)}
+    assert counts[("hr", "mimic_demo", "load")]["values_differ"] == "1"
+    assert counts[("dobu_dur", "miiv_demo", "grid")]["cells_filled_by_both"] == "90"
+    assert not (tmp_path / "parity_matrix_added.csv").exists()  # the tree has no added concepts
     assert (tmp_path / "scratch" / "comparison" / "ricu_config" / "miiv_demo" / "data-sources.json").exists()
 
 

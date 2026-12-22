@@ -45,16 +45,25 @@ def report(source, lines):
     return "\n".join(out + ["=" * 70]) + "\n"
 
 
-def write_lane(d, lane, source, newc_rows=(5, 5)):
+def grid_line(source, concept, hours=1, cells=1000, both=900, beyond=0, one=0):
+    """A [GRID] line of the harness."""
+    return (f"  [GRID] clipped {source}/{concept} @ {hours:g}h  cells={cells}  overlap={both}  "
+            f"value_disagree={beyond} ({beyond / both:.6%}, tol 0.10%)  "
+            f"null_disagree={one} ({one / cells:.6%}, tol 2.00%)\n")
+
+
+def write_lane(d, lane, source, newc_rows=(200, 200)):
     load = [f"test_concept_comparison[{source}-hr]", f"test_concept_comparison[{source}-newc]"]
     (d / f"{lane}_ext_patched.xml").write_text(junit([case(t) for t in load]))
     (d / f"{lane}_ext_patched.log").write_text(
-        report(source, [("PASS", "hr", 5, 5), ("PASS", "newc", *newc_rows)]))
+        report(source, [("PASS", "hr", 200, 200), ("PASS", "newc", *newc_rows)]))
     grid_all = [f"test_clipped_grid_matches_r[{source}-{c}-1h]" for c in ("hr", "sofa", "map")]
     other = [f"test_stay_windows_matches_r[{source}]"]
     (d / f"{lane}_grid_patched_alldyn.xml").write_text(
         junit([case(t) for t in grid_all[:2]] + [case(grid_all[2], "nmap")]
               + [case(t) for t in other]))
+    (d / f"{lane}_grid_patched_alldyn.log").write_text(
+        "".join(grid_line(source, c) for c in ("hr", "sofa")))
     (d / f"{lane}_grid_patched.xml").write_text(junit([case(grid_all[0])] + [case(other[0])]))
     (d / f"{lane}_other_patched.xml").write_text(junit([case(f"test_id_windows_matches_r[{source}]")]))
     (d / f"{lane}_ext_stock.xml").write_text(junit([case(load[0], "fail")]))
@@ -63,6 +72,8 @@ def write_lane(d, lane, source, newc_rows=(5, 5)):
     (d / f"{lane}_grid_ext.xml").write_text(junit(
         [case(f"test_clipped_grid_matches_r[{source}-newc-1h]"),
          case(f"test_clipped_grid_matches_r[{source}-sofa-1h]")]))
+    (d / f"{lane}_grid_ext.log").write_text(
+        "".join(grid_line(source, c) for c in ("newc", "sofa")))
 
 
 @pytest.fixture
@@ -70,7 +81,7 @@ def cycle(tmp_path):
     d = tmp_path / "cycle_x"
     d.mkdir()
     write_lane(d, "miiv", "miiv")
-    write_lane(d, "miiv31", "miiv", newc_rows=(5, 6))
+    write_lane(d, "miiv31", "miiv", newc_rows=(200, 201))
     (d / "gate.txt").write_text("PASS  unit exited 0\nPASS  78 lanes complete\n\n"
                                 "INFO  count lines that differ: 0\n  x: 'R= 5 rows'\nGATE PASS\n")
     added = tmp_path / "added.json"
@@ -150,6 +161,8 @@ def test_lane_and_suite_from_file_names():
     assert make_parity.label("miiv", "miiv") == "miiv"
     assert make_parity.tests_path(Path("a/parity_matrix_added.csv")).name == "parity_tests_added.csv"
     assert make_parity.tests_path(Path("a/x.csv")).name == "parity_tests.csv"
+    assert make_parity.counts_path(Path("a/parity_matrix_added.csv")).name == "parity_counts_added.csv"
+    assert make_parity.counts_path(Path("a/x.csv")).name == "parity_counts.csv"
 
 
 def test_read_added_list(tmp_path):
@@ -180,6 +193,8 @@ def test_cycle_provenance(cycle, tmp_path):
     assert rec["added_concepts"]["concepts"] == 1
     assert rec["gate"] == ["PASS unit exited 0", "PASS 78 lanes complete", "GATE PASS"]
     assert "parity_matrix_added_sha256" in rec and "parity_tests_ext_ricu_sha256" in rec
+    for name in ("parity_counts", "parity_counts_added", "parity_counts_ext_ricu"):
+        assert rec[f"{name}_sha256"] == parity_provenance.sha256(out.with_name(f"{name}.csv"))
     assert "miiv31_grid_patched_alldyn" in rec["tags"]["cycle_x"]["lanes"]
     assert str(tmp_path) not in json.dumps(rec)
     with pytest.raises(SystemExit, match="no entry for tag"):
@@ -213,12 +228,14 @@ def merged(cycle, tmp_path):
     for lane in ("miiv", "miiv31"):  # newg: added, compared per stay only in the cycle
         (d / f"{lane}_grid_ext.xml").write_text(junit(
             [case(f"test_clipped_grid_matches_r[miiv-{c}-1h]") for c in ("newc", "sofa", "newg")]))
+        (d / f"{lane}_grid_ext.log").write_text(
+            "".join(grid_line("miiv", c) for c in ("newc", "sofa", "newg")))
     added = tmp_path / "added_g.json"
     added.write_text(json.dumps({"newc": {}, "newg": {}}))
     m = tmp_path / "four_x"
     m.mkdir()
-    write_merged(m, "miiv", "miiv", [("PASS", "sofa", 5, 5), ("PASS", "newg", 5, 5)])
-    write_merged(m, "miiv31", "miiv", [("FAIL", "sofa", 5, 9), ("PASS", "newg", 5, 6)])
+    write_merged(m, "miiv", "miiv", [("PASS", "sofa", 200, 200), ("PASS", "newg", 200, 200)])
+    write_merged(m, "miiv31", "miiv", [("FAIL", "sofa", 200, 240), ("PASS", "newg", 200, 201)])
     return d, added, m
 
 
@@ -342,3 +359,181 @@ def test_undefined_concept_is_not_available_whatever_r_does():
     assert classify(skip("'x' is not defined for s; R produced no clipped grid for s/x @ 1.0h; "
                          "R error: x does not contain column `unit_var`")) == "not_available"
     assert classify(skip("R produced no clipped grid for s/x @ 1.0h (R grid script timed out)")) == "skipped"
+
+
+# --- row and value counts -------------------------------------------------------------------
+
+
+VALUES = "  values differing: exact {} / beyond tol {}"
+
+
+def write_run(d, load, grid=(), lane="miiv31", source="miiv", tag="v0.1.0"):
+    """One run with a tag, as make comparison writes it. *load* holds (status, concept, ricu rows,
+    pricu rows, rest of the report line) and *grid* holds (outcome, concept, interval, log line)."""
+    d.mkdir(exist_ok=True)
+    text = report(source, [entry[:4] for entry in load])
+    for _, concept, _, _, rest in load:
+        line = next(x for x in text.splitlines() if f"] {concept} " in x)
+        text = text.replace(line, line + rest)
+    n = sum("unmatched R" in entry[4] for entry in load if entry[0] == "PASS")
+    text = text.replace("unmatched rows: 0", f"unmatched rows: {n}")
+    (d / f"{lane}_ext_patched_{tag}.log").write_text(text)
+    (d / f"{lane}_ext_patched_{tag}.xml").write_text(junit(
+        [case(f"test_concept_comparison[{source}-{c}]", s.lower()) for s, c, *_ in load]))
+    (d / f"{lane}_grid_patched_{tag}.log").write_text("".join(line for *_, line in grid))
+    (d / f"{lane}_grid_patched_{tag}.xml").write_text(junit(
+        [case(f"test_stay_windows_matches_r[{source}]")]
+        + [case(f"test_clipped_grid_matches_r[{source}-{c}-{step}]", o) for o, c, step, _ in grid]))
+    return make_parity.junit_files(d, tag)
+
+
+def counts_of(files, keep=make_parity.keep_all):
+    return {(r["concept"], r["test"], r["interval_hours"]): r
+            for r in make_parity.count_rows(files, keep)}
+
+
+def test_counts_of_both_tests(tmp_path):
+    files = write_run(tmp_path / "run", [
+        ("PASS", "hr", 100000, 100000, VALUES.format("1,234", 7)),
+        ("PASS", "sofa", 1000, 1002, VALUES.format(3, 1)
+         + "  [unique-key join; 999 rows compared; unmatched R 1 / Py 3]"),
+        ("PASS", "patient_id", 50, 50, "  [unique-key join; no values compared]"),
+        ("FAIL", "sofa4", 1000, 700, "  [none; no values compared]"),
+    ], [
+        ("pass", "hr", "1h", grid_line("miiv", "hr", 1, 1000, 900, 2, 3)),
+        ("pass", "hr", "30min", grid_line("miiv", "hr", 0.5, 2000, 1800, 4, 5)),
+        ("nmap", "map", "1h", ""),
+        ("fail", "sofa", "1h", ""),  # failed before the counts were taken
+    ])
+    rows = counts_of(files)
+    assert {r["source"] for r in rows.values()} == {"miiv@3.1"}
+    assert set(rows) == {("hr", "load", "1"), ("sofa", "load", "1"), ("patient_id", "load", "1"),
+                         ("sofa4", "load", "1"), ("hr", "grid", "1"), ("hr", "grid", "0.5"),
+                         ("sofa", "grid", "1")}
+
+    def load(concept):
+        return [rows[concept, "load", "1"][f] for f in make_parity.LOAD_COUNTS]
+
+    assert load("hr") == [100000, 100000, 0, 0, 1234, 7]
+    assert load("sofa") == [1000, 1002, 1, 3, 3, 1]
+    assert load("patient_id") == [50, 50, 0, 0, "", ""]  # key columns only: no values to compare
+    assert load("sofa4") == [1000, 700, "", "", "", ""]  # stopped before rows were matched
+    assert [rows["hr", "grid", "1"][f] for f in make_parity.GRID_COUNTS] == [1000, 900, 2, 3]
+    assert [rows["hr", "grid", "0.5"][f] for f in make_parity.GRID_COUNTS] == [2000, 1800, 4, 5]
+    assert rows["sofa", "grid", "1"]["outcome"] == "fail"
+    assert not set(rows["sofa", "grid", "1"]) & set(make_parity.GRID_COUNTS)
+
+    out = tmp_path / "parity" / "parity_matrix.csv"
+    make_parity.write_all(files, out)
+    with open(make_parity.counts_path(out), newline="") as f:
+        written = list(csv.DictReader(f))
+    assert list(written[0]) == make_parity.COUNT_FIELDS and len(written) == len(rows)
+    assert written[0]["ricu_rows"] == ""  # the per-stay test has its own columns
+
+
+def test_passed_test_without_counts_is_refused(tmp_path):
+    load = [("PASS", "hr", 200, 200, VALUES.format(0, 0))]
+    files = write_run(tmp_path / "a", load, [("pass", "hr", "1h", "")])
+    with pytest.raises(SystemExit, match=r"miiv@3\.1/hr at 1 h passed without counts"):
+        make_parity.count_rows(files)
+    # The line of another interval does not stand in for a missing one.
+    files = write_run(tmp_path / "b", load, [("pass", "hr", "30min", grid_line("miiv", "hr"))])
+    with pytest.raises(SystemExit, match=r"at 0\.5 h passed without counts"):
+        make_parity.count_rows(files)
+    (tmp_path / "b" / "miiv31_grid_patched_v0.1.0.log").unlink()
+    with pytest.raises(SystemExit, match="no lane log"):
+        make_parity.count_rows(files)
+
+
+@pytest.mark.parametrize("load", [
+    ("PASS", "hr", 1000, 1011, VALUES.format(0, 0)),  # more than 1% of the rows
+    ("PASS", "hr", 1000, 1000, VALUES.format(9, 5)),  # twice the limit is 4 values
+    ("PASS", "hr", 1000, 1000, VALUES.format(9, 7) + " (a 4/2, b 5/5)"),
+])
+def test_concept_test_counts_must_fit_the_outcome(tmp_path, load):
+    files = write_run(tmp_path / "run", [load])
+    with pytest.raises(SystemExit, match="hr at 1 h: the counts contradict the outcome pass"):
+        make_parity.count_rows(files)
+
+
+@pytest.mark.parametrize("load", [
+    ("PASS", "hr", 1000, 1010, VALUES.format(0, 0)),
+    ("PASS", "hr", 1000, 1000, VALUES.format(9, 4)),
+    ("PASS", "hr", 1000, 1000, VALUES.format(9, 6) + " (a 4/3, b 5/3)"),  # the limit is per column
+    ("PASS", "hr", 10, 10, VALUES.format(1, 1)),  # at least one value is allowed
+    ("FAIL", "hr", 1000, 1000, VALUES.format(0, 0)),  # for example a missing column
+])
+def test_concept_test_counts_within_the_limits(tmp_path, load):
+    files = write_run(tmp_path / "run", [load])
+    assert counts_of(files)["hr", "load", "1"]["outcome"] == load[0].lower()
+
+
+@pytest.mark.parametrize("outcome, both, beyond, one, fits", [
+    ("pass", 900, 8, 20, True),  # 8 cells are always allowed
+    ("pass", 900, 9, 0, False),
+    ("pass", 900, 0, 21, False),
+    ("fail", 900, 9, 0, True),
+    ("fail", 900, 8, 20, False),
+])
+def test_per_stay_counts_must_fit_the_outcome(tmp_path, outcome, both, beyond, one, fits):
+    files = write_run(tmp_path / "run", [("PASS", "hr", 200, 200, "")],
+                      [(outcome, "hr", "1h", grid_line("miiv", "hr", 1, 1000, both, beyond, one))])
+    if fits:
+        assert counts_of(files)["hr", "grid", "1"]["outcome"] == outcome
+    else:
+        with pytest.raises(SystemExit, match=f"contradict the outcome {outcome}"):
+            make_parity.count_rows(files)
+
+
+def test_cycle_counts_follow_the_matrices(merged, tmp_path, monkeypatch):
+    d, added, m = merged
+    out = tmp_path / "parity" / "parity_matrix.csv"
+    monkeypatch.setattr("sys.argv", ["p", str(d), "--added", str(added), "--merge", str(m),
+                                     "--merge-tag", "four", "--out", str(out)])
+    make_parity.main()
+    for name in ("parity_matrix.csv", "parity_matrix_added.csv", "parity_matrix_ext_ricu.csv"):
+        compared = {(c, s, test, r[test]) for (c, s), r in rows_of(out.with_name(name)).items()
+                    for test in ("load", "grid") if r[test] in ("pass", "fail")}
+        with open(make_parity.counts_path(out.with_name(name)), newline="") as f:
+            assert {(r["concept"], r["source"], r["test"], r["outcome"])
+                    for r in csv.DictReader(f)} == compared
+
+
+def test_one_run_with_added_concepts(tmp_path, monkeypatch):
+    d = tmp_path / "run"
+    same = VALUES.format(0, 0)
+    write_run(d, [("PASS", c, 200, 200, same) for c in ("hr", "sofa", "newc")],
+              [("pass", c, "1h", grid_line("miiv", c)) for c in ("hr", "sofa", "newc")])
+    (d / "miiv31_other_patched_v0.1.0.xml").write_text(junit([case("test_id_windows_matches_r[miiv]")]))
+    added = tmp_path / "added.json"
+    added.write_text(json.dumps({"newc": {}}))
+    out = tmp_path / "parity" / "parity_matrix.csv"
+    argv = ["p", str(d), "--tag", "v0.1.0", "--added", str(added)]
+    monkeypatch.setattr("sys.argv", [*argv, "--out", str(out)])
+    make_parity.main()
+    added_out = out.with_name("parity_matrix_added.csv")
+    assert {c for c, _ in rows_of(out)} == {"hr", "sofa"}
+    assert {c for c, _ in rows_of(added_out)} == {"newc"}
+    assert not out.with_name("parity_matrix_ext_ricu.csv").exists()
+
+    def stay_windows(matrix):
+        with open(make_parity.tests_path(matrix), newline="") as f:
+            return sum(r["test"] == "test_stay_windows_matches_r" for r in csv.DictReader(f))
+
+    assert (stay_windows(out), stay_windows(added_out)) == (1, 0)  # counted once
+
+    run = tmp_path / "run.json"
+    run.write_text(json.dumps({"tags": {"v0.1.0": {}}}))
+    record = tmp_path / "provenance.json"
+    monkeypatch.setattr("sys.argv", [*argv, "--run", str(run), "--matrix", str(out), "--out",
+                                     str(record), "--extra",
+                                     str(d / "miiv31_other_patched_v0.1.0.xml")])
+    parity_provenance.main()
+    rec = json.loads(record.read_text())
+    assert list(rec["tags"]) == ["v0.1.0"] and rec["added_concepts"]["concepts"] == 1
+    for path in (out, added_out):
+        assert rec[f"{path.stem}_sha256"] == parity_provenance.sha256(path)
+        counts = make_parity.counts_path(path)
+        assert rec[f"{counts.stem}_sha256"] == parity_provenance.sha256(counts)
+    lanes = {r["suite"]: r for r in rec["lanes"]}
+    assert lanes["ext"]["in_added_matrix"] and not lanes["other"]["in_added_matrix"]

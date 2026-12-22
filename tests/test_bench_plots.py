@@ -307,8 +307,15 @@ Extensive comparison report: mimic_demo
 """
 
 
+GRID_LOG = """\
+  [GRID] clipped hirid/hr @ 1h  cells=100  overlap=90  value_disagree=0 (0.000000%, tol 0.10%)  null_disagree=0 (0.000000%, tol 2.00%)
+  [GRID] clipped hirid/sofa @ 1h  cells=100  overlap=80  value_disagree=0 (0.000000%, tol 0.10%)  null_disagree=0 (0.000000%, tol 2.00%)
+"""
+
+
 @pytest.fixture
 def junit(tmp_path):
+    (tmp_path / "x_grid_patched_t1.log").write_text(GRID_LOG)
     (tmp_path / "x_ext_patched_t1.xml").write_text(EXT)
     (tmp_path / "x_ext_patched_t1.log").write_text(REPORT)
     (tmp_path / "x_grid_patched_t1.xml").write_text(GRID)

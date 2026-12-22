@@ -4,14 +4,14 @@ Record lane, suite, tag, sources, matrix membership, timing and make_parity outc
 matrix's JUnit files and any files passed with --extra. Resolve symlinks for tags. Read suite
 attributes, test names and outcomes only, never messages or captured output. Write no host
 names or paths. Report timing and totals by tag and the sha256 of
-parity_matrix.csv and parity_tests.csv.
+parity_matrix.csv, parity_tests.csv and parity_counts.csv.
 
 ``run`` holds curated tags, pricu commits, ricu and R versions, and notes. Use --run <json>
 to replace it. Omit the flag to keep the existing description.
 
 Omit --tag for a release validation cycle as in make_parity. The directory name supplies the
 tag. Record patched and extension lanes, and copy criteria and the verdict from gate.txt.
-With --added, also record the concept file name, hash and count and the extension output hashes.
+With --added, also record the concept file name, hash and count and the hashes of the further outputs.
 With --merge and --merge-tag as for make_parity, also record the merged run's lanes. Their tag
 is the name of that run's directory, so ``run`` needs an entry for it as well.
 
@@ -35,12 +35,24 @@ from pathlib import Path
 from figures import make_parity
 
 OUT = make_parity.OUT.with_name("provenance.json")
-LANE_FILE = re.compile(r"(\w+?)_(ext|grid|other)_patched_(\w+)\.xml")
+LANE_FILE = re.compile(r"(\w+?)_(ext|grid|other)_patched_([\w.-]+)\.xml")
 CYCLE_LANE_FILE = re.compile(r"(\w+?)_(ext|grid|other)_(patched|ext|stock)(?:_(alldyn))?\.xml")
 
 
 def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def output_record(matrix: Path, added: Path | None, further: list[str]) -> dict:
+    """sha256 of every output of make_parity, and the list of added concepts."""
+    out = {}
+    for path in [matrix] + [matrix.with_name(name) for name in further if added]:
+        for file in (path, make_parity.tests_path(path), make_parity.counts_path(path)):
+            out[f"{file.stem}_sha256"] = sha256(file)
+    if added:
+        out["added_concepts"] = {"file": added.name, "sha256": sha256(added),
+                                 "concepts": len(make_parity.read_added(added))}
+    return out
 
 
 def lane_record(path: Path, in_matrix: bool, cycle: str | None = None,
@@ -105,11 +117,11 @@ def tag_summary(lanes: list[dict]) -> dict:
 
 
 def build(junit_dir: Path, tag: str, extra: list[Path], run: dict,
-          matrix: Path = make_parity.OUT) -> dict:
+          matrix: Path = make_parity.OUT, added: Path | None = None) -> dict:
     in_set = make_parity.junit_files(junit_dir, tag)
     lanes = {}
     for path, in_matrix in [(p, True) for p in in_set] + [(p, False) for p in extra]:
-        rec = lane_record(path, in_matrix)
+        rec = lane_record(path, in_matrix, in_added=in_matrix if added else None)
         if rec["file"] not in lanes or in_matrix:
             lanes[rec["file"]] = rec
     records = sorted(lanes.values(), key=lambda r: (r["tag"], r["lane"], r["suite"]))
@@ -120,8 +132,7 @@ def build(junit_dir: Path, tag: str, extra: list[Path], run: dict,
     return {
         "run": run,
         "junit_set": tag,
-        "parity_matrix_sha256": sha256(matrix),
-        "parity_tests_sha256": sha256(make_parity.tests_path(matrix)),
+        **output_record(matrix, added, [make_parity.ADDED_MATRIX]),
         "tags": tags,
         "lanes": records,
     }
@@ -174,17 +185,7 @@ def build_cycle(cycle_dir: Path, run: dict, matrix: Path = make_parity.OUT,
     }
     if merge:
         out |= {"merged_set": merge_dir.name, "merged_tag": merge_tag}
-    out |= {
-        "parity_matrix_sha256": sha256(matrix),
-        "parity_tests_sha256": sha256(make_parity.tests_path(matrix)),
-    }
-    if added:
-        for file, _, _ in make_parity.CYCLE_EXTRA:
-            extra = matrix.with_name(file)
-            out[f"{extra.stem}_sha256"] = sha256(extra)
-            out[f"{make_parity.tests_path(extra).stem}_sha256"] = sha256(make_parity.tests_path(extra))
-        out["added_concepts"] = {"file": added.name, "sha256": sha256(added),
-                                 "concepts": len(make_parity.read_added(added))}
+    out |= output_record(matrix, added, [name for name, _, _ in make_parity.CYCLE_EXTRA])
     out["gate"] = gate_lines(cycle_dir)
     return out | {"tags": tag_summary(records), "lanes": records}
 
@@ -212,7 +213,7 @@ def main() -> None:
         raise SystemExit(f"no {args.out.name} yet: pass the run description with --run")
     if args.tag:
         make_parity.merge_args(args.merge, args.merge_tag, args.tag)
-        record = build(args.junit_dir, args.tag, args.extra, run, args.matrix)
+        record = build(args.junit_dir, args.tag, args.extra, run, args.matrix, args.added)
     else:
         record = build_cycle(args.junit_dir, run, args.matrix, args.added, args.merge,
                              args.merge_tag)

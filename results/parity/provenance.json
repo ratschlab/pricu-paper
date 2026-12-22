@@ -46,10 +46,13 @@
   "merged_tag": "four",
   "parity_matrix_sha256": "36b5701ebc593af9881a1514eed9956d7d024599e18c44aad2b96a90079c9f2d",
   "parity_tests_sha256": "eeae351d5b19ccdf59ec1804f40ae9993dadbcfafcc24ab06d070f1d747318c0",
+  "parity_counts_sha256": "ee127b957376d7ae9e3ccb3b39dfab3eed045928050577a493c528c9d9cd6059",
   "parity_matrix_added_sha256": "35c830dd5fe9204b331decdb4e3efd373c7a14389fde1af4ef293445cf73f0f7",
   "parity_tests_added_sha256": "930803bfbf889a3c3b5d98fa4deb8774ca986395dc1f9b998b8ca43da586366f",
+  "parity_counts_added_sha256": "6520c073ef7fcb84e44ffbc213356c1a0ce4ada97cbd3ee9d2f5c6e2e5bb71e3",
   "parity_matrix_ext_ricu_sha256": "560b5ab2eaa477c11f50208ff3c9ff8f2a1a107b46a38ca9faefc6e41f3a4b90",
   "parity_tests_ext_ricu_sha256": "0928af08128b9d1200e2a307a947a7c5b9a8761f7e61ccbe68da96c6c9a692b0",
+  "parity_counts_ext_ricu_sha256": "3684979bb75674f5310fabef15a2254eb9ee8d23950d7a619c719558ff3f3e94",
   "added_concepts": {
     "file": "concept-dict.json",
     "sha256": "81df5e0060122415b9a557715ba89be6364d4e45bbe944ce91d5fd022684dd9a",
