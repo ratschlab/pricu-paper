@@ -419,6 +419,17 @@ def test_parity_csv_plot_and_table(junit, tmp_path):
     assert "fail" in t and "no data available" in t
 
 
+def test_parity_footer_counts_the_concept_test():
+    states = [("pass", "pass", "pass"), ("pass", "fail", "fail"), ("no_source_data", "pass", "pass"),
+              ("not_tested", "pass", "pass"), ("not_tested", "not_available", "not_defined")]
+    rows = [{"concept": f"c{i}", "source": "mimic", "load": load, "grid": grid, "outcome": outcome}
+            for i, (load, grid, outcome) in enumerate(states)]
+    text = plot_parity.footer(rows)
+    assert text.startswith("5 concepts x 1 datasets; ")
+    # A pair counts by its concept test only: not as a pass or failure of the per-stay test.
+    assert ("in the concept test: 2 pass, 1 no data available, 1 not tested, 1 not defined." in text)
+
+
 def test_machine_notes():
     assert "SATA SSD" in br.machine_notes("epycmilan-62v-1t")["storage"]
     assert br.machine_notes("unknown") == {}
