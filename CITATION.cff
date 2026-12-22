@@ -42,8 +42,11 @@ preferred-citation:
       given-names: Gunnar
       affiliation: "Department of Computer Science, ETH Zurich"
       orcid: "https://orcid.org/0000-0001-5486-8532"
-  status: in-preparation
+  journal: arXiv
+  status: preprint
   year: 2026
+  month: 12
+  url: "https://arxiv.org/abs/2612.31738"
 references:
   - type: software
     title: "pricu: harmonized intensive care unit data in Python"
