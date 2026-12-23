@@ -307,8 +307,15 @@ Extensive comparison report: mimic_demo
 """
 
 
+GRID_LOG = """\
+  [GRID] clipped hirid/hr @ 1h  cells=100  overlap=90  value_disagree=0 (0.000000%, tol 0.10%)  null_disagree=0 (0.000000%, tol 2.00%)
+  [GRID] clipped hirid/sofa @ 1h  cells=100  overlap=80  value_disagree=0 (0.000000%, tol 0.10%)  null_disagree=0 (0.000000%, tol 2.00%)
+"""
+
+
 @pytest.fixture
 def junit(tmp_path):
+    (tmp_path / "x_grid_patched_t1.log").write_text(GRID_LOG)
     (tmp_path / "x_ext_patched_t1.xml").write_text(EXT)
     (tmp_path / "x_ext_patched_t1.log").write_text(REPORT)
     (tmp_path / "x_grid_patched_t1.xml").write_text(GRID)
@@ -417,6 +424,17 @@ def test_parity_csv_plot_and_table(junit, tmp_path):
     t = make_tables.parity_table(out)
     assert t.index("HiRID") < t.index("MIMIC-III demo")
     assert "fail" in t and "no data available" in t
+
+
+def test_parity_footer_counts_the_concept_test():
+    states = [("pass", "pass", "pass"), ("pass", "fail", "fail"), ("no_source_data", "pass", "pass"),
+              ("not_tested", "pass", "pass"), ("not_tested", "not_available", "not_defined")]
+    rows = [{"concept": f"c{i}", "source": "mimic", "load": load, "grid": grid, "outcome": outcome}
+            for i, (load, grid, outcome) in enumerate(states)]
+    text = plot_parity.footer(rows)
+    assert text.startswith("5 concepts x 1 datasets; ")
+    # A pair counts by its concept test only: not as a pass or failure of the per-stay test.
+    assert ("in the concept test: 2 pass, 1 no data available, 1 not tested, 1 not defined." in text)
 
 
 def test_machine_notes():

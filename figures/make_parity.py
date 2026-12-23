@@ -1,8 +1,8 @@
-"""Comparison outcome matrix ("parity matrix") from JUnit XML -> results/parity/parity_matrix.csv.
+"""Comparison outcomes and counts from JUnit XML and lane logs -> results/parity/parity_*.csv.
 
 Read ``<lane>_<suite>_patched_<tag>.xml`` from the patched comparison. ``ext`` supplies
 ``test_concept_comparison`` for ``load``. ``grid`` supplies ``test_clipped_grid_matches_r``.
-Only test ids and outcomes are read. Skip messages are matched against fixed phrases and
+Only test ids, outcomes and counts are read. Skip messages are matched against fixed phrases and
 never copied.
 
 Omit ``--tag`` for a full release validation cycle. ``CYCLE`` uses ``<lane>_ext_patched.xml``
@@ -12,9 +12,9 @@ and ``<lane>_grid_patched_alldyn.xml``. The latter covers all time-dependent con
 
 ``--added <file>`` limits the main matrix to ricu 0.6.3 concepts. Supply a JSON dictionary,
 such as the R definitions the harness adds to ricu, or a file with one concept per line.
-For a cycle, ``<lane>_ext_ext.xml`` and ``<lane>_grid_ext.xml`` also produce
-``parity_matrix_added.csv`` for added concepts and ``parity_matrix_ext_ricu.csv`` for the
-ricu concepts tested by those lanes.
+``parity_matrix_added.csv`` then holds the added concepts, from the same files. A cycle tests
+them in ``<lane>_ext_ext.xml`` and ``<lane>_grid_ext.xml``, which also give
+``parity_matrix_ext_ricu.csv`` for the ricu concepts of those lanes.
 
 ``load`` and ``grid`` record ``pass``, ``fail``, ``no_source_data`` when both tools return
 empty results, ``not_available`` when pricu lacks a source definition, ``skipped`` for
@@ -27,7 +27,14 @@ requires a pass, equal row counts and matching keys, using the status, row count
 ``diff`` and marker fields. Other compared rows are ``differ``.
 
 ``parity_tests.csv`` counts cases by source, suite, test function and outcome. It includes
-other grid intervals, stay windows and tests that cover several concepts.
+other grid intervals. Tests without a single concept, such as the stay windows, count in the main
+file only.
+
+``parity_counts.csv`` holds the row and value counts of every passed or failed concept test
+(``load``) and per-stay test (``grid``, one line per interval), see ``LOAD_COUNTS`` and
+``GRID_COUNTS``. They come from the same reports and from the ``[GRID]`` lines of the grid lane
+logs. A count is blank if the test failed before it was taken, or if the table has no value
+column. Stop if a passed test has no counts, or if its counts are outside the harness's limits.
 
 ``--merge <dir> --merge-tag <tag>`` adds a second run to a cycle: its concept-test lanes
 ``<lane>_ext_patched_<tag>.xml`` and their logs, read like the cycle's. They fill ``load`` and
@@ -57,6 +64,17 @@ OUT = ROOT / "results" / "parity" / "parity_matrix.csv"
 TESTS = {"test_concept_comparison": "load", "test_clipped_grid_matches_r": "grid"}
 FIELDS = ["concept", "category", "source", "load", "grid", "outcome", "load_rows"]
 TEST_FIELDS = ["source", "suite", "test", "outcome", "tests"]
+# Concept test: rows of each tool, rows without a partner in the other tool (key groups if keys
+# repeat), and values that are not equal, at all and beyond the tolerance (a value missing in one
+# tool counts as both).
+LOAD_COUNTS = ["ricu_rows", "pricu_rows", "ricu_rows_unmatched", "pricu_rows_unmatched",
+               "values_differ", "values_beyond_tolerance"]
+# Per-stay test: cells of the hourly (or half-hourly) grid over all stays, cells with a value in both
+# tools, those of them that differ beyond the tolerance, and cells with a value in one tool only.
+GRID_COUNTS = ["grid_cells", "cells_filled_by_both", "cells_beyond_tolerance",
+               "cells_filled_by_one"]
+COUNT_FIELDS = ["concept", "source", "test", "interval_hours", "outcome", *LOAD_COUNTS, *GRID_COUNTS]
+LOAD_HOURS = 1.0  # time step of the concept test
 SUITES = {"ext": "load", "grid": "grid"}
 # Order of precedence when one test runs at several grid intervals.
 TEST_ORDER = ["fail", "pass", "no_source_data", "skipped", "not_available", "not_tested"]
@@ -66,11 +84,11 @@ LANE_FILE = re.compile(r"(\w+?)_(ext|grid)_")
 # Cycle file stems by variant. Check the subset against the full grid.
 CYCLE = {"patched": ("ext_patched", "grid_patched_alldyn"), "ext": ("ext_ext", "grid_ext")}
 CYCLE_SUBSET = {"patched": "grid_patched"}
-# Further matrices written for a cycle, next to the main one: (file name, variant, concepts).
-CYCLE_EXTRA = [("parity_matrix_added.csv", "ext", "added"),
-               ("parity_matrix_ext_ricu.csv", "ext", "ricu")]
+# Further matrices written with --added, next to the main one: (file name, variant, concepts).
+ADDED_MATRIX = "parity_matrix_added.csv"
+CYCLE_EXTRA = [(ADDED_MATRIX, "ext", "added"), ("parity_matrix_ext_ricu.csv", "ext", "ricu")]
 # The further matrices that also take merged concept-test lanes (--merge).
-MERGE_INTO = {"parity_matrix_added.csv"}
+MERGE_INTO = {ADDED_MATRIX}
 CONCEPT_TEST = "test_concept_comparison"
 
 
@@ -156,7 +174,16 @@ REPORT_MARKER = re.compile(r"  \[(none|unique-key join|duplicate-key grouped|dup
                            r"positional|positional); (.*)\]$")
 REPORT_UNMATCHED_ROWS = re.compile(r"(?:unmatched|key groups differ \(compared across keys\)) "
                                    r"R ([\d,]+) / Py ([\d,]+)")
+# Totals over the value columns, then "(<column> <exact>/<beyond>, ...)" if several columns differ.
+REPORT_VALUES = re.compile(r"  values differing: exact ([\d,]+) / beyond tol ([\d,]+)(?: \((.*?)\))?")
+GRID_LINE = re.compile(r"  \[GRID\] clipped (\w+)/(\w+) @ ([\d.]+)h  cells=(\d+)  overlap=(\d+)  "
+                       r"value_disagree=(\d+) \([\d.]+%, tol ([\d.]+)%\)  "
+                       r"null_disagree=(\d+) \([\d.]+%, tol ([\d.]+)%\)")
 KEYED_PATHS = {"unique-key join", "duplicate-key grouped", "duplicate-key positional"}
+# The harness's limits (compare_utils.py and test_grid_comparison.py). Concept test: numbers of rows
+# within 1% of ricu's, and 0.2% of the values of a column, at least 1. Per-stay test: the shares on
+# the [GRID] line, at least 8 cells.
+ROW_LIMIT, VALUE_LIMIT, MIN_VALUES, MIN_CELLS = 0.01, 0.002, 1, 8
 RULE, DOUBLE_RULE = "-" * 70, "=" * 70
 
 
@@ -172,15 +199,37 @@ def rows_flag(status: str, r_rows: int, py_rows: int, diff: str | None,
     return ("identical" if same else "differ"), bool(n_unmatched)
 
 
-def read_report(log: Path, lane: str = "") -> dict[tuple[str, str], tuple[str, str]]:
-    """{(concept, source): (status, load_rows)} from the report blocks of one ext lane log.
+def numbers(groups) -> list[int]:
+    return [int(g.replace(",", "")) for g in groups]
+
+
+def load_counts(r_rows: int, py_rows: int, rest: str) -> tuple[dict, bool]:
+    """(LOAD_COUNTS, whether within the limits) of one report line."""
+    marker, values = REPORT_MARKER.search(rest), REPORT_VALUES.match(rest)
+    unmatched = REPORT_UNMATCHED_ROWS.search(rest)
+    keyed = not marker or marker.group(1) in KEYED_PATHS  # else no rows were matched
+    differ = numbers(values.groups()[:2]) if values else ["", ""]
+    counts = [r_rows, py_rows,
+              *(numbers(unmatched.groups()) if unmatched else [0, 0] if keyed else ["", ""]),
+              *differ]
+    # The value limit holds per column, once for differing and once for missing values.
+    columns = numbers(re.findall(r"/([\d,]+)", values.group(3) or "")) if values else []
+    beyond = max(columns, default=differ[1] or 0)
+    limit = max(MIN_VALUES, int(min(r_rows, py_rows) * VALUE_LIMIT))
+    within = abs(r_rows - py_rows) <= ROW_LIMIT * r_rows and beyond <= 2 * limit
+    return dict(zip(LOAD_COUNTS, counts)), within
+
+
+def read_report(log: Path, lane: str = "") -> dict[tuple[str, str], tuple]:
+    """{(concept, source): (status, load_rows, LOAD_COUNTS, whether within the limits)} from the
+    report blocks of one ext lane log.
 
     *lane* relabels the sources as in the JUnit files (``LANE_LABELS``).
     """
     if not log.exists():
         raise SystemExit(f"{log.name}: no lane log next to the JUnit file (load_rows needs it)")
     lines = log.read_text(errors="replace").splitlines()
-    out: dict[tuple[str, str], tuple[str, str]] = {}
+    out: dict[tuple[str, str], tuple] = {}
     i, blocks = 0, 0
     while i < len(lines):
         title = REPORT_TITLE.fullmatch(lines[i])
@@ -199,10 +248,9 @@ def read_report(log: Path, lane: str = "") -> dict[tuple[str, str], tuple[str, s
         while i < len(lines) and lines[i] not in (RULE, DOUBLE_RULE):
             m = REPORT_LINE.fullmatch(lines[i])
             if m:
-                status, concept = m.group(1), m.group(2)
-                flag, unmatched = rows_flag(status, int(m.group(3)), int(m.group(4)),
-                                            m.group(5), m.group(6))
-                entries[concept] = (status, flag, unmatched)
+                status, concept, rows = m.group(1), m.group(2), numbers(m.group(3, 4))
+                flag, unmatched = rows_flag(status, *rows, m.group(5), m.group(6))
+                entries[concept] = (status, flag, unmatched, *load_counts(*rows, m.group(6)))
             i += 1
         passed = [e for e in entries.values() if e[0] == "PASS"]
         if summary is None or (int(summary.group(1)), int(summary.group(2))) != (
@@ -211,19 +259,74 @@ def read_report(log: Path, lane: str = "") -> dict[tuple[str, str], tuple[str, s
         if passed and unmatched_passes != sum(e[2] for e in passed):
             raise SystemExit(f"{log.name}: the report for {source} counts passes with unmatched "
                              "rows differently from its concept lines")
-        for concept, (status, flag, _) in entries.items():
+        for concept, (status, flag, _, *counts) in entries.items():
             if (concept, source) in out:
                 raise SystemExit(f"{log.name}: {source}/{concept} reported twice")
-            out[(concept, source)] = (status, flag)
+            out[(concept, source)] = (status, flag, *counts)
     if not blocks:
         raise SystemExit(f"{log.name}: no 'Extensive comparison report' block (the harness's "
                          "console report), so load_rows cannot be derived")
     return out
 
 
-def load_rows(files: list[Path], keep=keep_all) -> dict[tuple[str, str], tuple[str, str]]:
+def read_grid(log: Path, lane: str = "") -> dict[tuple[str, str, float], tuple[dict, bool]]:
+    """{(concept, source, hours): (GRID_COUNTS, whether within the limits)} from one grid lane log."""
+    if not log.exists():
+        raise SystemExit(f"{log.name}: no lane log next to the JUnit file (the counts need it)")
+    out: dict[tuple[str, str, float], tuple[dict, bool]] = {}
+    for m in filter(None, map(GRID_LINE.fullmatch, log.read_text(errors="replace").splitlines())):
+        source, concept, hours = label(lane, m.group(1)), m.group(2), float(m.group(3))
+        if (concept, source, hours) in out:
+            raise SystemExit(f"{log.name}: {source}/{concept} at {hours:g} h reported twice")
+        cells, both, beyond, one = numbers(m.group(4, 5, 6, 8))
+        within = (beyond <= max(MIN_CELLS, int(both * float(m.group(7)) / 100))
+                  and one <= max(MIN_CELLS, int(cells * float(m.group(9)) / 100)))
+        out[(concept, source, hours)] = (dict(zip(GRID_COUNTS, (cells, both, beyond, one))), within)
+    return out
+
+
+def interval_hours(param: str) -> float:
+    """Hours of the interval that ends a per-stay test id: 'mimic-hr-1h' or 'mimic-hr-30min'."""
+    m = re.search(r"-([\d.]+)(h|min)$", param)
+    if not m:
+        raise SystemExit(f"no grid interval in the test id {param}")
+    return float(m.group(1)) / (60 if m.group(2) == "min" else 1)
+
+
+def count_rows(files: list[Path], keep=keep_all) -> list[dict]:
+    """parity_counts rows: every passed or failed concept test and per-stay test of *files*."""
+    rows = []
+    for path in files:
+        lane, log = lane_of(path), path.resolve().with_suffix(".log")
+        if suite_of(path) == "load":
+            counts = {(c, s, LOAD_HOURS): e[2:] for (c, s), e in read_report(log, lane).items()}
+        else:
+            counts = read_grid(log, lane)
+        for tc in ET.parse(path).iter("testcase"):
+            m = re.fullmatch(r"(\w+)\[(.+)\]", tc.get("name", ""))
+            if not m or m.group(1) not in TESTS:
+                continue
+            test, outcome = TESTS[m.group(1)], classify(tc)
+            source, concept = parse_id(m.group(1), m.group(2))
+            if outcome not in ("pass", "fail") or not keep(concept):
+                continue
+            source = label(lane, source)
+            hours = interval_hours(m.group(2)) if test == "grid" else LOAD_HOURS
+            name = f"{log.name}: {source}/{concept} at {hours:g} h"
+            n, within = counts.get((concept, source, hours), ({}, None))
+            if outcome == "pass" and not n:
+                raise SystemExit(f"{name} passed without counts")
+            # A concept test can also fail for a reason without a count, such as a missing column.
+            if n and (not within if outcome == "pass" else within and test == "grid"):
+                raise SystemExit(f"{name}: the counts contradict the outcome {outcome}")
+            rows.append({"concept": concept, "source": source, "test": test,
+                         "interval_hours": f"{hours:g}", "outcome": outcome, **n})
+    return sorted(rows, key=lambda r: (r["concept"], r["source"], r["test"], r["interval_hours"]))
+
+
+def load_rows(files: list[Path], keep=keep_all) -> dict[tuple[str, str], tuple]:
     """Report entries of every ext file's lane log, for the concepts *keep* accepts."""
-    out: dict[tuple[str, str], tuple[str, str]] = {}
+    out: dict[tuple[str, str], tuple] = {}
     for path in files:
         if suite_of(path) == "load":
             log = path.resolve().with_suffix(".log")
@@ -235,11 +338,11 @@ def load_rows(files: list[Path], keep=keep_all) -> dict[tuple[str, str], tuple[s
     return out
 
 
-def count_tests(files: list[Path], keep=keep_all) -> list[dict]:
+def count_tests(files: list[Path], keep=keep_all, others: bool = True) -> list[dict]:
     """Count cases by source, suite, test function and outcome.
 
     Read ``load`` or ``grid`` from file names as in ``junit_files``. Apply *keep* to
-    single-concept tests and include all other tests.
+    single-concept tests. Include all other tests if *others*.
     """
     counts: Counter[tuple[str, str, str, str]] = Counter()
     for path in files:
@@ -248,7 +351,7 @@ def count_tests(files: list[Path], keep=keep_all) -> list[dict]:
             m = re.fullmatch(r"(\w+)\[(.+)\]", tc.get("name", ""))
             if not m:
                 continue
-            if m.group(1) in TESTS and not keep(parse_id(m.group(1), m.group(2))[1]):
+            if not (keep(parse_id(m.group(1), m.group(2))[1]) if m.group(1) in TESTS else others):
                 continue
             source = label(lane, m.group(2).split("-", 1)[0])
             counts[(source, suite, m.group(1), classify(tc))] += 1
@@ -326,7 +429,7 @@ def rows_outcome(report: dict, concept: str, source: str, load: str) -> str:
         if (concept, source) in report:
             raise SystemExit(f"{source}/{concept}: in the report but {load} in the JUnit file")
         return ""
-    status, flag = report.get((concept, source), (None, "differ"))
+    status, flag, *_ = report.get((concept, source), (None, "differ"))
     if status is None and load == "pass":
         raise SystemExit(f"{source}/{concept}: passed but missing from the lane log's report")
     if status is not None and status != load.upper():
@@ -413,6 +516,12 @@ def tests_path(matrix: Path) -> Path:
                             if matrix.name.startswith("parity_matrix") else "parity_tests.csv")
 
 
+def counts_path(matrix: Path) -> Path:
+    """parity_counts.csv next to parity_matrix.csv, named like ``tests_path``."""
+    tests = tests_path(matrix)
+    return tests.with_name(tests.name.replace("parity_tests", "parity_counts", 1))
+
+
 def write(rows: list[dict], path: Path, fields: list[str] = FIELDS) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", newline="") as f:
@@ -421,12 +530,37 @@ def write(rows: list[dict], path: Path, fields: list[str] = FIELDS) -> None:
         w.writerows(rows)
 
 
-def write_all(files: list[Path], path: Path, keep=keep_all, merge: list[Path] = ()) -> list[dict]:
-    """The matrix at *path* and the test counts next to it. Returns the matrix rows."""
+def write_all(files: list[Path], path: Path, keep=keep_all, merge: list[Path] = (),
+              others: bool = True) -> list[dict]:
+    """The matrix at *path*, with the test counts and the row and value counts next to it.
+    Returns the matrix rows."""
     rows = build(files, keep, merge)
+    every = [*files, *merge]
+    counts = count_rows(every, keep)
     write(rows, path)
-    write(count_tests(list(files) + list(merge), keep), tests_path(path), TEST_FIELDS)
+    write(count_tests(every, keep, others), tests_path(path), TEST_FIELDS)
+    write(counts, counts_path(path), COUNT_FIELDS)
     return rows
+
+
+def write_run(junit_dir: Path, tag: str | None, out: Path = OUT, added_file: Path | None = None,
+              merge: list[Path] = ()) -> None:
+    """Write every output of a run with *tag*, or of a cycle. With *added_file*, the main matrix
+    holds the other concepts and the further matrices are written as well."""
+    added = read_added(added_file) if added_file else None
+    files = junit_files(junit_dir, tag) if tag else cycle_files(junit_dir, "patched")
+    jobs = [(out, files, "ricu", merge)]
+    if added is not None and tag:
+        jobs.append((out.with_name(ADDED_MATRIX), files, "added", []))
+    elif added is not None:
+        jobs += [(out.with_name(name), cycle_files(junit_dir, variant), concepts,
+                  merge if name in MERGE_INTO else []) for name, variant, concepts in CYCLE_EXTRA]
+    for path, job_files, concepts, job_merge in jobs:
+        rows = write_all(job_files, path, selector(added, concepts), job_merge, others=path == out)
+        merged = f" and {len(job_merge)} merged" if job_merge else ""
+        print(f"wrote {path} ({len(rows)} rows, {len({r['concept'] for r in rows})} concepts, "
+              f"{len({r['source'] for r in rows})} sources, from {len(job_files)} files{merged}), "
+              f"{tests_path(path).name} and {counts_path(path).name}")
 
 
 def merge_args(merge_dir: Path | None, merge_tag: str | None, tag: str | None) -> list[Path]:
@@ -447,8 +581,7 @@ def main() -> None:
                         "directory is read as a full validation run (cycle layout)")
     parser.add_argument("--added", type=Path,
                         help="concepts added beyond ricu (JSON concept dictionary or a list). "
-                             "The matrix holds the others. For a cycle, also writes the "
-                             "matrices of the extension lanes")
+                             "They go to parity_matrix_added.csv, the others to the main matrix")
     parser.add_argument("--merge", type=Path, metavar="DIR",
                         help="directory of a second run whose concept-test lanes fill load cells "
                              "the cycle left out (cycle layout only; needs --merge-tag)")
@@ -456,20 +589,8 @@ def main() -> None:
                         help="run tag of the merged lanes: <lane>_ext_patched_<TAG>.xml")
     parser.add_argument("--out", type=Path, default=OUT)
     args = parser.parse_args()
-    merge = merge_args(args.merge, args.merge_tag, args.tag)
-    added = read_added(args.added) if args.added else None
-    files = (junit_files(args.junit_dir, args.tag) if args.tag
-             else cycle_files(args.junit_dir, "patched"))
-    jobs = [(args.out, files, selector(added, "ricu"), merge)]
-    if added is not None and not args.tag:
-        jobs += [(args.out.with_name(name), cycle_files(args.junit_dir, variant),
-                  selector(added, concepts), merge if name in MERGE_INTO else [])
-                 for name, variant, concepts in CYCLE_EXTRA]
-    for out, job_files, keep, job_merge in jobs:
-        rows = write_all(job_files, out, keep, job_merge)
-        merged = f" and {len(job_merge)} merged" if job_merge else ""
-        print(f"wrote {out} ({len(rows)} rows, {len({r['concept'] for r in rows})} concepts, "
-              f"from {len(job_files)} files{merged}) and {tests_path(out).name}")
+    write_run(args.junit_dir, args.tag, args.out, args.added,
+              merge_args(args.merge, args.merge_tag, args.tag))
 
 
 if __name__ == "__main__":

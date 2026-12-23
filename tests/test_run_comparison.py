@@ -87,6 +87,27 @@ def test_raw_parent_order(tmp_path, monkeypatch):
     assert rc.raw_parent("miiv_demo", paths, tmp_path / "default") == tmp_path / "default"
 
 
+def test_miiv31_lane_reads_its_own_version(tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "data_dir", lambda s: None)
+    own = {"sources": {"miiv": {"raw": str(tmp_path / "a")}, "miiv31": {"raw": str(tmp_path / "b")}}}
+    shared = {"sources": {"miiv": {"raw": str(tmp_path / "a")}}}
+    assert rc.raw_parent("miiv31", own, tmp_path) == tmp_path / "b"
+    assert rc.raw_parent("miiv31", shared, tmp_path) == tmp_path / "a"
+    raw = tmp_path / "a"
+    write(raw / "miiv" / "hosp" / "flat.csv", "x")
+    assert rc.raw_folder("miiv", raw) == Path("miiv")
+    # Without version folders the files can be of any version.
+    assert not (raw / rc.raw_folder("miiv31", raw)).exists()
+    for version in ("v2_2", "v3_1"):
+        write(raw / "miiv" / version / "hosp" / f"{version}.csv", "x")
+    for lane, version in (("miiv", "v2_2"), ("miiv31", "v3_1")):
+        dest = rc.link_raw(raw, lane, tmp_path / "data" / lane)
+        files = [str(p.relative_to(dest)) for p in dest.rglob("*") if p.is_symlink()]
+        assert files == [f"miiv/{version}/hosp/{version}.csv"]
+    assert rc.cache_dir("miiv", tmp_path) == rc.cache_dir("mimic", tmp_path) == tmp_path / "cache"
+    assert rc.cache_dir("miiv31", tmp_path) == tmp_path / "cache_miiv31"
+
+
 def test_grid_concepts_leave_out_static(tmp_path):
     tree = fake_tree(tmp_path / "tree")
     assert rc.grid_concepts(tree) == ["dobu_dur", "hr", "sofa"]
@@ -178,6 +199,9 @@ def test_parse_args_run_name():
     assert args.run_name == "demo" and args.sources == settings.load()["sets"]["demo"]
     assert args.pytest_args == ["-k", "not sofa", "--durations=25", "-x", "-vv"]
     assert rc.parse_args(["--sources", "mimic"]).run_name == "full"
+    assert rc.parse_args(["--sources", "miiv31"]).run_name == "full"
+    full = rc.parse_args(["--set", "full"]).sources
+    assert set(full) == {*settings.load()["sets"]["full"], "miiv31"} and len(full) == len(set(full))
     with pytest.raises(SystemExit, match="both sets"):
         rc.parse_args(["--sources", "mimic", "mimic_demo"])
     assert rc.parse_args(["--sources", "mimic", "mimic_demo", "--run-name", "all"]).run_name == "all"
@@ -237,6 +261,7 @@ def test_lane_result_problem():
     assert rc.LaneResult("l", 1, Counter({"pass": 3, "fail": 1})).problem == "1 failed"
     assert "skipped" in rc.LaneResult("l", 0, Counter({"skipped": 3, "not_available": 1})).problem
     assert rc.LaneResult("l", 5, Counter()).problem == "pytest exit 5"
+    assert "without a failed test" in rc.LaneResult("l", 1, Counter({"pass": 3})).problem
     assert "no JUnit" in rc.LaneResult("l", 2, None).problem
 
 
@@ -296,15 +321,24 @@ FAKE_GRID = FAKE_CHECKS + """
     @pytest.mark.comparison
     @pytest.mark.parametrize("source,concept", [pytest.param(s, c, id=f"{s}-{c}-1h")
                                                 for s in SOURCES for c in CONCEPTS])
-    def test_clipped_grid_matches_r(source, concept):
+    def test_clipped_grid_matches_r(source, concept, request):
         check_env(source)
+        request.config.grid_lines.append(
+            f"  [GRID] clipped {source}/{concept} @ 1h  cells=100  overlap=90  "
+            "value_disagree=0 (0.000000%, tol 0.10%)  null_disagree=0 (0.000000%, tol 2.00%)")
 """
-# Synthetic harness report for make_parity's load_rows.
+# Synthetic harness report for make_parity's load_rows and counts.
 FAKE_CONFTEST = """\
     import re
 
 
+    def pytest_configure(config):
+        config.grid_lines = []
+
+
     def pytest_terminal_summary(terminalreporter):
+        for line in terminalreporter.config.grid_lines:
+            terminalreporter.write_line(line)
         stats = terminalreporter.stats
         done = [(m.group(1), m.group(2), key) for key in ("passed", "failed")
                 for r in stats.get(key, []) if r.when == "call"
@@ -322,7 +356,8 @@ FAKE_CONFTEST = """\
             write("-" * 70)
             for c, k in mine:
                 status = "PASS" if k == "passed" else "FAIL"
-                write(f"  [{status}] {c:20s}  R=     5 rows  Py=     5 rows  (diff=0)")
+                write(f"  [{status}] {c:20s}  R=     5 rows  Py=     5 rows  (diff=0)  "
+                      "values differing: exact 1 / beyond tol 0")
             write("=" * 70)
 """
 FAKE_RICU_CONFIG = """\
@@ -382,7 +417,24 @@ def test_end_to_end_with_stand_in_tree(stand_in, capsys):
     assert rows[("dobu_dur", "mimic_demo")]["grid"] == "pass" and ("age", "mimic_demo") not in rows
     out = capsys.readouterr().out
     assert "mimic_demo_ext_patched_demo: no_source_data 1, pass 1" in out
+    with open(tmp_path / "parity_counts.csv", newline="") as f:
+        counts = {(r["concept"], r["source"], r["test"]): r for r in csv.DictReader(f)}
+    assert counts[("hr", "mimic_demo", "load")]["values_differ"] == "1"
+    assert counts[("dobu_dur", "miiv_demo", "grid")]["cells_filled_by_both"] == "90"
+    assert not (tmp_path / "parity_matrix_added.csv").exists()  # the tree has no added concepts
     assert (tmp_path / "scratch" / "comparison" / "ricu_config" / "miiv_demo" / "data-sources.json").exists()
+
+
+def test_parity_splits_off_the_added_concepts(stand_in):
+    tmp_path, argv = stand_in
+    write(tmp_path / "tree" / rc.ADDED_CONCEPTS, json.dumps({"dobu_dur": {}}))
+    assert rc.main([*argv, "--parity"]) == 0
+    concepts = {}
+    for name in ("parity.csv", "parity_matrix_added.csv"):
+        with open(tmp_path / name, newline="") as f:
+            concepts[name] = {r["concept"] for r in csv.DictReader(f)}
+    assert concepts == {"parity.csv": {"hr", "sofa"}, "parity_matrix_added.csv": {"dobu_dur"}}
+    assert (tmp_path / "parity_counts_added.csv").exists()
 
 
 def test_failed_lane_exits_nonzero_and_keeps_parity(stand_in, monkeypatch, capsys):

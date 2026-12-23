@@ -8,14 +8,15 @@
 # make aggregates SOURCES=mimic   Build aggregates for one source.
 # make comparison SET=demo|full   Compare against ricu 0.6.3 and R 4.3.3. Each lane writes JUnit XML in
 #                                 <work>/runs/<RUN_NAME>/.
-#                                 SOURCES=... selects sources. RUN_NAME=<name> defaults to the set.
+#                                 SOURCES=... selects sources (miiv31 is MIMIC-IV 3.1). RUN_NAME=<name>
+#                                 defaults to the set.
 #                                 PRICU=<tree> and SUITES=... override defaults.
 #                                 PARITY=1 runs make parity. COMPARISON_ARGS=--dry-run checks setup and
 #                                 collects tests.
-# make parity JUNIT=<dir> TAG=<t> Read JUnit XML and ext lane logs for load_rows. Write
-#                                 results/parity/parity_matrix.csv and parity_tests.csv.
-#                                 Omit TAG for a validation run. ADDED=<concept dict or list> filters the
-#                                 main matrix and writes parity_matrix_added.csv for a validation run.
+# make parity JUNIT=<dir> TAG=<t> Read JUnit XML and lane logs. Write parity_matrix.csv (outcomes),
+#                                 parity_counts.csv (row and value counts) and parity_tests.csv to
+#                                 results/parity/. ADDED=<concept dict or list> writes these concepts to
+#                                 parity_*_added.csv instead. Omit TAG for a validation run.
 #                                 MERGE=<dir> MERGE_TAG=<t> adds the concept-test lanes
 #                                 <lane>_ext_patched_<t>.xml of a second run to a validation run's load cells.
 # make provenance JUNIT=<dir> TAG=<t> [EXTRA=<files>] [ADDED=<file>] [RUN_JSON=<run.json>]

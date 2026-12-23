@@ -182,6 +182,7 @@ def runs(tmp_path):
     matrix = tmp_path / "parity_matrix.csv"
     matrix.write_text("x\n")
     make_parity.tests_path(matrix).write_text("y\n")
+    make_parity.counts_path(matrix).write_text("z\n")
     return tmp_path, sorted(logs.glob("*_r1.xml")), matrix
 
 
@@ -199,6 +200,7 @@ def test_provenance_record(runs, monkeypatch):
         "src_ext", "src_grid", "src_other"]
     assert rec["tags"]["r2"]["first_start_utc"] == "2026-01-02T11:00:00+00:00"
     assert rec["parity_matrix_sha256"] == parity_provenance.sha256(matrix)
+    assert rec["parity_counts_sha256"] == parity_provenance.sha256(make_parity.counts_path(matrix))
     text = json.dumps(rec)
     assert str(tmp_path) not in text and '"h"' not in text
     with pytest.raises(SystemExit, match="no entry for tag"):

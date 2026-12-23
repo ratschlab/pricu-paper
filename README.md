@@ -24,7 +24,7 @@ To run the benchmark or the comparison yourself, see Setup, Data and Running it 
 | `config/` | Benchmark and distribution settings, path templates for git-ignored `*.local.json` files |
 | `bench/` | Benchmark runner and R stages. [bench/README.md](bench/README.md) and the [Linux runbook](bench/RUNBOOK_linux.md) |
 | `figures/`, `tables/` | Scripts that read `results/` and `tables/*.csv` |
-| `results/` | Timings, binned distributions, comparison outcomes, concept and test coverage |
+| `results/` | Timings, binned distributions, comparison outcomes and counts, concept and test coverage |
 | `out/` | Manuscript figures (PDF) and tables (`.tex`) |
 | `tests/` | Tests on synthetic data |
 
@@ -79,8 +79,9 @@ For the full databases, copy the `*.example.json` templates to `config/paths.loc
 ```bash
 make bench BENCH_ID=your-machine-name    # benchmark run. RUN_NAME=<name> resumes, SOURCES=... limits it
 make aggregates SET=full                 # distribution aggregates (SOURCES=mimic for one source at a time)
-make comparison SET=full SOURCES=mimic   # ricu comparison, repeat for each source
-make parity JUNIT=/path/to/comparison/runs/full TAG=full   # the directory printed as "runs ->"
+make comparison SET=full SOURCES=mimic   # ricu comparison, repeat for each source (miiv31 is MIMIC-IV 3.1)
+make parity JUNIT=/path/to/comparison/runs/full TAG=full \
+    ADDED=external/pricu/tests/comparison/r_scripts/ricu_ext_config/concept-dict.json   # JUNIT is printed as "runs ->"
 make figures tables                      # figures and tables from results/
 make check                               # tests and the privacy check
 ```
@@ -91,9 +92,9 @@ The published benchmark ran on the full databases. On the demo datasets the benc
 
 **Benchmark.** Both tools use the same machine and raw files, with separate imports. The benchmark measures wall time and peak memory for import, concept loading and per-stay grids. See [bench/README.md](bench/README.md) for settings, ricu variants and the published runs.
 
-**Comparison.** `make comparison` runs `tests/comparison/` from the pricu tree against ricu 0.6.3, with the corrections of ricu's defects that the harness applies in memory. It has two tests. The *concept test* loads each concept on its own at a one-hour time step and compares the complete tables. The *per-stay test* compares each stay's grid from `extract_ts`. Each source and suite gets its own pytest process, called a *lane*. `make parity` writes outcomes by concept, source and test to `results/parity/parity_matrix.csv`. `make provenance` records the source run. Logs and JUnit reports stay out of `results/`.
+**Comparison.** `make comparison` runs `tests/comparison/` from the pricu tree against ricu 0.6.3, with the corrections of ricu's defects that the harness applies in memory. It has two tests. The *concept test* loads each concept on its own at a one-hour time step and compares the complete tables. The *per-stay test* compares each stay's grid from `extract_ts`. Each source and suite gets its own pytest process, called a *lane*. `make parity` writes outcomes by concept, source and test to `results/parity/parity_matrix.csv`. `parity_counts.csv` holds, for the concept test, the rows of each tool, the rows without a match in the other tool, and the values that differ at all and beyond the tolerance. For the per-stay test it holds the grid cells, the cells filled by both tools, those of them that differ beyond the tolerance, and the cells filled by one tool only. `make provenance` records the source run. Logs and JUnit reports stay out of `results/`.
 
-**Published parity matrix.** `make parity JUNIT=<run dir> ADDED=<dict>` builds the matrix from the full validation run. `<dict>` is the R concept dictionary of the concepts added for the ICU foundation model ICareFM ([preprint](https://doi.org/10.1101/2025.07.25.25331635)). The per-stay column covers all time-dependent concepts, and MIMIC-IV 3.1 appears as `miiv@3.1`. The outcomes of the added concepts go in `parity_matrix_added.csv`. The validation run used pricu commit `ccac893`, as `results/parity/provenance.json` records. Its library code differs from v0.1.0 (`b11e45e`) only in the description text of `death_hosp` and three reordered statements in `pricu download`, which the comparison does not run. Its harness differs in the checksums that follow from that text and in the R setup script, which v0.1.0 pins more tightly.
+**Published parity matrix.** `make parity JUNIT=<run dir> ADDED=<dict>` builds the matrix from the full validation run. `<dict>` is the R concept dictionary of the concepts added for the ICU foundation model ICareFM ([preprint](https://doi.org/10.1101/2025.07.25.25331635)). The per-stay column covers all time-dependent concepts, and MIMIC-IV 3.1 appears as `miiv@3.1`. The added concepts have their own files, `parity_matrix_added.csv` and `parity_counts_added.csv`. The validation run used pricu commit `ccac893`, as `results/parity/provenance.json` records. Its library code differs from v0.1.0 (`b11e45e`) only in the description text of `death_hosp` and three reordered statements in `pricu download`, which the comparison does not run. Its harness differs in the checksums that follow from that text and in the R setup script, which v0.1.0 pins more tightly.
 
 **Four concepts in the concept test.** pricu's suite compares `sofa`, `urine24`, `sofa4` and `pf_ratio` in the per-stay test only. The add-on `harness/paper_concept_test.py` adds them to the concept test, with pricu's default settings like every other concept there. `make comparison` loads it for the concept-test lanes, and pricu stays unchanged. Without a stay window, the SOFA scores are a known failure case: pricu limits their gap filling to one year by default, so eICU and AUMCdb have fewer rows. A second run tests the four concepts on every source. `make parity MERGE=<dir> MERGE_TAG=four` adds its concept-test results to the validation run. `results/parity/provenance.json` records both runs.
 
