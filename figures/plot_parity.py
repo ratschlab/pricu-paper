@@ -35,10 +35,10 @@ STATES = {
     "pass": {"color": style.STATE_COLOURS["pass"], "alpha": 0.8, "label": "pass"},
     "fail": {"color": style.STATE_COLOURS["fail"], "label": "fail (×)"},
     "no_source_data": {"color": style.STATE_COLOURS["no_source_data"], "hatch": "//////",
-                       "label": "no data available (both tools empty)"},
+                       "label": "no data in either tool"},
     "skipped": {"color": style.STATE_COLOURS["skipped"], "label": "skipped (other reason)"},
     "not_run": {"color": "white", "edge": style.RULE, "label": "not part of this test"},
-    "not_defined": {"color": style.STATE_COLOURS["not_defined"], "label": "not defined for the dataset"},
+    "not_defined": {"color": style.STATE_COLOURS["not_defined"], "label": "no mapping in the source"},
 }
 SHORT = {"mimic": "MIMIC-III", "miiv": "MIMIC-IV 2.2", "miiv@3.1": "MIMIC-IV 3.1", "eicu": "eICU",
          "hirid": "HiRID", "aumc": "AUMCdb", "sic": "SICdb", "mimic_demo": "MIMIC-III demo",
@@ -125,17 +125,6 @@ def draw_block(ax, block, cells, sources, x_of, passed: Counter | None = None) -
     ax.set_axis_off()
 
 
-def footer(rows: list[dict]) -> str:
-    """Outcomes of the concept test over all concept-dataset pairs."""
-    counts = Counter(sub_state(r, "load") for r in rows)
-    names = {"pass": "pass", "fail": "fail", "no_source_data": "no data available",
-             "skipped": "skipped", "not_run": "not tested", "not_defined": "not defined"}
-    summary = ", ".join(f"{counts[k]} {v}" for k, v in names.items() if counts[k])
-    return (f"{len({r['concept'] for r in rows})} concepts x {len({r['source'] for r in rows})} "
-            f"datasets; concept-dataset pairs in the concept test: {summary}. "
-            "L: concept loading (concept test); G: per-stay grid (1 h, clipped to the stay).")
-
-
 def plot(rows: list[dict], path: Path, parts: int = 2) -> None:
     sources = [s for s in SOURCE_ORDER if any(r["source"] == s for r in rows)]
     sources += sorted({r["source"] for r in rows} - set(sources))
@@ -166,7 +155,6 @@ def plot(rows: list[dict], path: Path, parts: int = 2) -> None:
                               label="rows not identical (L)"))
     fig.legend(handles=handles, loc="lower center", ncol=3, frameon=False, fontsize=5,
                bbox_to_anchor=(0.5, -0.01))
-    fig.text(0.5, -0.04, footer(rows), ha="center", va="top", fontsize=4.5, color=MUTED)
     fig.savefig(path, dpi=200, metadata=style.metadata(path))
     plt.close(fig)
 
