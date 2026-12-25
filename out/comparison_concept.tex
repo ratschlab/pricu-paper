@@ -7,28 +7,28 @@
 \hline
 Source & Compared & Passed & Identical rows & Not compared \\
 \hline
-\texttt{mimic} & 118 & 118 & 118 & 3 not defined \\
-\texttt{miiv} & 115 & 115 & 114 & 5 not defined; 1 no data available (\texttt{tri})$^{a}$ \\
-\texttt{miiv@3.1} & 115 & 115 & 114 & 5 not defined; 1 no data available (\texttt{tri})$^{a}$ \\
-\texttt{hirid} & 100 & 100 & 100 & 19 not defined; 2 no data available (\texttt{sep3}, \texttt{susp\_inf})$^{d}$ \\
-\texttt{aumc} & 114 & 113 & 113 & 7 not defined \\
-\texttt{sic} & 85 & 85 & 85 & 32 not defined; 4 no data available (\texttt{rdw}, \texttt{sep3}, \texttt{susp\_inf}, \texttt{tri}) \\
-\texttt{eicu} & 116 & 115 & 115 & 5 not defined \\
-\texttt{mimic\_demo} & 116 & 116 & 116 & 3 not defined; 2 no data available (\texttt{epi60}, \texttt{etco2})$^{c}$ \\
-\texttt{eicu\_demo} & 116 & 116 & 116 & 5 not defined \\
+\texttt{mimic} & 118 & 118 & 118 & 3 without a mapping in the source \\
+\texttt{miiv} & 115 & 115 & 114 & 5 without a mapping in the source; 1 without data in either tool (\texttt{tri})$^{a}$ \\
+\texttt{miiv@3.1} & 115 & 115 & 114 & 5 without a mapping in the source; 1 without data in either tool (\texttt{tri})$^{a}$ \\
+\texttt{hirid} & 100 & 100 & 100 & 19 without a mapping in the source; 2 without data in either tool (\texttt{sep3}, \texttt{susp\_inf})$^{d}$ \\
+\texttt{aumc} & 114 & 113 & 113 & 7 without a mapping in the source \\
+\texttt{sic} & 85 & 85 & 85 & 32 without a mapping in the source; 4 without data in either tool (\texttt{rdw}, \texttt{sep3}$^{d}$, \texttt{susp\_inf}$^{d}$, \texttt{tri}) \\
+\texttt{eicu} & 116 & 115 & 115 & 5 without a mapping in the source \\
+\texttt{mimic\_demo} & 116 & 116 & 116 & 3 without a mapping in the source; 2 without data in either tool (\texttt{epi60}, \texttt{etco2})$^{c}$ \\
+\texttt{eicu\_demo} & 116 & 116 & 116 & 5 without a mapping in the source \\
 \hline
 Sum & 995 & 993 & 991 & \\
 \hline
-\texttt{miiv\_demo} (generated reference configuration) & 114 & 114 & 114 & 5 not defined; 2 no data available (\texttt{methb}$^{b}$, \texttt{tri}$^{a}$) \\
+\texttt{miiv\_demo} (generated reference configuration) & 114 & 114 & 114 & 5 without a mapping in the source; 2 without data in either tool (\texttt{methb}$^{b}$, \texttt{tri}$^{a}$) \\
 \hline
 \end{tabular}
 
 \smallskip
 \begin{minipage}{\linewidth}\footnotesize
-``No data available'': both tools return an empty result, and the test checks that \texttt{pricu} is empty as well.
+``Without data in either tool'': both tools return an empty result, and the test checks that \texttt{pricu} is empty as well.
 $^{a}$~MIMIC-IV records troponin~T; the troponin~I item used by \texttt{tri} has no measurements.
 $^{b}$~The methaemoglobin results of the demo carry no hospital admission and so belong to no ICU stay.
 $^{c}$~The demo has no end-tidal CO$_2$ values and no epinephrine infusion of 60~minutes or longer.
-$^{d}$~HiRID does not provide microbiology sample data, so suspected infection cannot be derived. \texttt{ricu} stops with an error, and \texttt{pricu} returns an empty table with a warning.
+$^{d}$~HiRID and SICdb have no microbiology sample data, so suspected infection is not derived. \texttt{ricu} stops with an error, and \texttt{pricu} returns an empty table with a warning.
 \end{minipage}
 \end{table*}

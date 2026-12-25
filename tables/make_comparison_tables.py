@@ -6,7 +6,7 @@ r"""Build the supplement's LaTeX comparison tables from parity results.
                                tab:concept-added and tab:stay-added, from parity_matrix_added.csv
                                and parity_tests_added.csv when available
 
-Generate the inputs with ``python -m figures.make_parity``. Footnotes for "no data available"
+Generate the inputs with ``python -m figures.make_parity``. Footnotes for "no data in either tool"
 come from tables/comparison_notes.csv by source and concept. "Identical rows" uses the matrix's
 ``load_rows`` flag.
 
@@ -111,7 +111,7 @@ def concept_counts(matrix: list[dict], source: str, skip: set[str]) -> dict:
 def not_compared(c: dict, source: str, marks: dict) -> str:
     parts = []
     if c["not_in_source"]:
-        parts.append(f"{c['not_in_source']} not defined")
+        parts.append(f"{c['not_in_source']} without a mapping in the source")
     nsd = c["no_source_data"]
     if nsd:
         m = [marks[(source, x)] for x in nsd]
@@ -119,7 +119,7 @@ def not_compared(c: dict, source: str, marks: dict) -> str:
             inner = ", ".join(map(tt, nsd)) + ")" + m[0]
         else:
             inner = ", ".join(tt(x) + mx for x, mx in zip(nsd, m)) + ")"
-        parts.append(f"{len(nsd)} no data available (" + inner)
+        parts.append(f"{len(nsd)} without data in either tool (" + inner)
     if c["skipped"]:
         parts.append(f"{len(c['skipped'])} skipped (" + ", ".join(map(tt, c["skipped"])) + ")")
     return "; ".join(parts)
@@ -173,7 +173,7 @@ def concept_table(matrix: list[dict], note_rows: list[dict],
             "",
             r"\smallskip",
             r"\begin{minipage}{\linewidth}\footnotesize",
-            r"``No data available'': both tools return an empty result, and the test checks that "
+            r"``Without data in either tool'': both tools return an empty result, and the test checks that "
             r"\texttt{pricu} is empty as well.",
             *notes,
             r"\end{minipage}",
@@ -185,8 +185,8 @@ def concept_table(matrix: list[dict], note_rows: list[dict],
 # --- per-stay test ----------------------------------------------------------------------
 
 STAY_COLUMNS = [("pass", "Passed"), ("fail", "Failed"),
-                ("not_available", "Skipped: not defined for the dataset"),
-                ("no_source_data", "Skipped: no data available")]
+                ("not_available", "Skipped: no mapping in the source"),
+                ("no_source_data", "Skipped: no data in either tool")]
 STAY_OPTIONAL = [("skipped", "Skipped: other")]  # a column only when some test has it
 
 

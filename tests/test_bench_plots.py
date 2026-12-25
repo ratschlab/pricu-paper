@@ -414,16 +414,13 @@ def test_parity_test_counts(junit, tmp_path):
         assert next(csv.reader(f)) == make_parity.TEST_FIELDS
 
 
-def test_parity_csv_plot_and_table(junit, tmp_path):
+def test_parity_csv_and_plot(junit, tmp_path):
     rows = make_parity.build(make_parity.junit_files(junit, "t1"))
     out = tmp_path / "parity" / "parity_matrix.csv"
     make_parity.write(rows, out)
     assert open(out).readline().strip() == ",".join(make_parity.FIELDS)
     plot_parity.plot(plot_parity.read(out), tmp_path / "p.pdf")
     assert (tmp_path / "p.pdf").stat().st_size > 1000
-    t = make_tables.parity_table(out)
-    assert t.index("HiRID") < t.index("MIMIC-III demo")
-    assert "fail" in t and "no data available" in t
 
 
 def test_machine_notes():

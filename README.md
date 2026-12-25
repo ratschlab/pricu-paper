@@ -25,7 +25,7 @@ To run the benchmark or the comparison yourself, see Setup, Data and Running it 
 | `bench/` | Benchmark runner and R stages. [bench/README.md](bench/README.md) and the [Linux runbook](bench/RUNBOOK_linux.md) |
 | `figures/`, `tables/` | Scripts that read `results/` and `tables/*.csv` |
 | `results/` | Timings, binned distributions, comparison outcomes and counts, concept and test coverage |
-| `out/` | Manuscript figures (PDF) and tables (`.tex`) |
+| `out/` | Figures (PDF) and tables (`.tex`), including those of the paper |
 | `tests/` | Tests on synthetic data |
 
 ## Setup
@@ -86,13 +86,13 @@ make figures tables                      # figures and tables from results/
 make check                               # tests and the privacy check
 ```
 
-The published benchmark ran on the full databases. On the demo datasets the benchmark runs only as a smoke test (`--smoke`), which checks the setup and writes nothing to `results/`. The full comparison needs about 80 GB of memory. Its per-stay test on eICU peaked at 77 GB.
+The published benchmark ran on the full databases. On the demo datasets the benchmark runs only as a smoke test (`--smoke`), which checks the setup and writes nothing to `results/`. The full comparison needs about 80 GB of memory.
 
 ## How the numbers are made
 
 **Benchmark.** Both tools use the same machine and raw files, with separate imports. The benchmark measures wall time and peak memory for import, concept loading and per-stay grids. See [bench/README.md](bench/README.md) for settings, ricu variants and the published runs.
 
-**Comparison.** `make comparison` runs `tests/comparison/` from the pricu tree against ricu 0.6.3, with the corrections of ricu's defects that the harness applies in memory. It has two tests. The *concept test* loads each concept on its own at a one-hour time step and compares the complete tables. The *per-stay test* compares each stay's grid from `extract_ts`. Each source and suite gets its own pytest process, called a *lane*. `make parity` writes outcomes by concept, source and test to `results/parity/parity_matrix.csv`. `parity_counts.csv` holds, for the concept test, the rows of each tool, the rows without a match in the other tool, and the values that differ at all and beyond the tolerance. For the per-stay test it holds the grid cells, the cells filled by both tools, those of them that differ beyond the tolerance, and the cells filled by one tool only. `make provenance` records the source run. Logs and JUnit reports stay out of `results/`.
+**Comparison.** `make comparison` runs `tests/comparison/` from the pricu tree against ricu 0.6.3, with the corrections of ricu's defects that the harness applies in memory. It has two tests. The *concept test* loads each concept on its own at a one-hour time step and compares the complete tables. The *per-stay test* compares each stay's grid from `extract_ts`. `SUITES="ext grid other"` adds 314 further tests: 14 core concepts at time steps of 15 minutes and one hour, and the tables of identifiers with their time windows. Each source and suite gets its own pytest process, called a *lane*. `make parity` writes outcomes by concept, source and test to `results/parity/parity_matrix.csv`. `parity_counts.csv` holds, for the concept test, the rows of each tool, the rows without a match in the other tool, and the values that differ at all and beyond the tolerance. For the per-stay test it holds the grid cells, the cells filled by both tools, those of them that differ beyond the tolerance, and the cells filled by one tool only. `make provenance` records the source run. Logs and JUnit reports stay out of `results/`.
 
 **Published parity matrix.** `make parity JUNIT=<run dir> TAG=v0.1.0 ADDED=<dict>` builds the matrix from the full validation run. `<dict>` is the R concept dictionary of the concepts added for the ICU foundation model ICareFM ([preprint](https://doi.org/10.1101/2025.07.25.25331635)). The per-stay column covers all time-dependent concepts, and MIMIC-IV 3.1 appears as `miiv@3.1`. The added concepts have their own files, `parity_matrix_added.csv` and `parity_counts_added.csv`. The validation run used pricu v0.1.0 (`b11e45e`), as `results/parity/provenance.json` records.
 
