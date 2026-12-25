@@ -4,7 +4,6 @@
     out/bench_memory.tex    peak memory in the same layout
     out/bench_machine.tex   machine and software record
     out/bench_summary.csv   benchmark cells in long form
-    out/parity_summary.tex  parity outcomes by source from results/parity/parity_matrix.csv
     out/concept_coverage*.tex, datasets.tex
                            supplement outputs from tables/supplement.py
 
@@ -36,19 +35,11 @@ COLUMNS = [  # (tool, setting, variant), using br.headline_variant for "headline
     ("ratio", "single", None),
     ("pricu", "pricu_w4", "headline"),
 ]
-PARITY_FILE = br.ROOT / "results" / "parity" / "parity_matrix.csv"
 RELEASE_COMMITS = {"0.1.0": "b11e45e"}  # the tagged release of each benchmarked pricu version
-PARITY_OUTCOMES = ["pass", "fail", "no_source_data", "skipped", "not_defined"]
-PARITY_LABELS = {"pass": "pass", "fail": "fail", "no_source_data": "no data available",
-                 "skipped": "skipped", "not_defined": "not defined"}
-# miiv is MIMIC-IV 2.2 in the benchmark (source_versions in config/bench.json) and in the parity results.
+# miiv is MIMIC-IV 2.2 in the benchmark (source_versions in config/bench.json).
 SOURCE_LABELS = {"mimic": "MIMIC-III", "miiv": "MIMIC-IV 2.2", "eicu": "eICU", "hirid": "HiRID",
                  "aumc": "AUMCdb", "sic": "SICdb", "mimic_demo": "MIMIC-III demo",
                  "miiv_demo": "MIMIC-IV demo", "eicu_demo": "eICU demo"}
-# The parity results also hold MIMIC-IV 3.1.
-PARITY_SOURCE_LABELS = SOURCE_LABELS | {"miiv@3.1": "MIMIC-IV 3.1"}
-PARITY_SOURCE_ORDER = ["mimic", "miiv", "miiv@3.1", "eicu", "hirid", "aumc", "sic", "mimic_demo",
-                       "miiv_demo", "eicu_demo"]
 
 
 def tex(s: str) -> str:
@@ -377,33 +368,6 @@ def summary_csv(run: br.Run, path: Path) -> None:
             ])
 
 
-def parity_table(path: Path = PARITY_FILE) -> str | None:
-    if not path.exists():
-        return None
-    with open(path, newline="") as f:
-        rows = list(csv.DictReader(f))
-    found = list(dict.fromkeys(r["source"] for r in rows))
-    sources = ([s for s in PARITY_SOURCE_ORDER if s in found]
-               + [s for s in found if s not in PARITY_SOURCE_ORDER])
-    counts = Counter((r["source"], r["outcome"]) for r in rows)
-    outcomes = [o for o in PARITY_OUTCOMES if any(counts[(s, o)] for s in sources)]
-    lines = [
-        r"\begin{table*}[!tp]",
-        r"\centering\footnotesize",
-        r"\caption{ricu vs pricu parity: concepts per dataset by outcome.}",
-        r"\label{tab:parity}",
-        r"\begin{tabular}{l" + "r" * len(outcomes) + "}",
-        r"\toprule",
-        "Dataset & " + " & ".join(PARITY_LABELS[o] for o in outcomes) + r" \\",
-        r"\midrule",
-    ]
-    for s in sources:
-        lines.append(tex(PARITY_SOURCE_LABELS.get(s, s)) + " & "
-                     + " & ".join(str(counts[(s, o)]) for o in outcomes) + r" \\")
-    lines += [r"\bottomrule", r"\end{tabular}", r"\end{table*}", ""]
-    return "\n".join(lines)
-
-
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--run", type=Path, nargs="+",
@@ -415,7 +379,6 @@ def main() -> None:
     parser.add_argument("--linux", type=Path, nargs="+",
                         help="runs of the second machine: also write bench_machines.tex, both machine "
                              "tables side by side")
-    parser.add_argument("--parity", type=Path, default=PARITY_FILE)
     parser.add_argument("--out-dir", type=Path, default=br.ROOT / "out")
     args = parser.parse_args()
     args.out_dir.mkdir(parents=True, exist_ok=True)
@@ -443,12 +406,6 @@ def main() -> None:
         for p in written:
             print(f"wrote {p}")
         return
-    parity = parity_table(args.parity)
-    if parity is None:
-        print(f"make_tables: no {args.parity.name}, no parity table")
-    else:
-        written.append(args.out_dir / "parity_summary.tex")
-        written[-1].write_text(parity)
     written += supplement.write_all(args.out_dir)
     for p in written:
         print(f"wrote {p}")

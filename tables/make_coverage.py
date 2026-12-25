@@ -26,6 +26,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = ROOT / "results" / "coverage"
+FETCHED = ROOT / "external" / "pricu"  # source archive of the release (env/fetch_pricu.py)
+RELEASE_COMMIT = "b11e45e377c2d74b664a73bcedf939413417d7b4"  # pricu v0.1.0
 DATASETS = ROOT / "tables" / "datasets.csv"
 FULL_SOURCES = ["mimic", "miiv", "eicu", "hirid", "aumc", "sic"]
 DEMO_SOURCES = ["mimic_demo", "miiv_demo", "eicu_demo"]
@@ -155,12 +157,17 @@ def pricu_version(pricu: Path) -> str:
 
 
 def pricu_commit(pricu: Path) -> str:
+    """Commit of a git checkout. The tree of env/fetch_pricu.py has none and is the release."""
     try:
-        res = subprocess.run(["git", "-C", str(pricu), "rev-parse", "HEAD"], capture_output=True,
-                             text=True, timeout=10)
+        res = subprocess.run(["git", "-C", str(pricu), "rev-parse", "HEAD", "--show-prefix"],
+                             capture_output=True, text=True, timeout=10)
     except (OSError, subprocess.SubprocessError):
-        return ""
-    return res.stdout.strip() if res.returncode == 0 else ""
+        res = None
+    if res is not None and res.returncode == 0:
+        commit, _, prefix = res.stdout.partition("\n")
+        if not prefix.strip():  # pricu is the top of the checkout, not a folder inside another one
+            return commit
+    return RELEASE_COMMIT if pricu.resolve() == FETCHED.resolve() else ""
 
 
 def dict_hash(concept_dir: Path) -> str:
@@ -213,7 +220,7 @@ def check_datasets(source_dir: Path, datasets: Path | None = None) -> list[str]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("--pricu", type=Path, default=ROOT / "external" / "pricu",
+    parser.add_argument("--pricu", type=Path, default=FETCHED,
                         help="pricu source tree (default: external/pricu)")
     parser.add_argument("--out-dir", type=Path, default=OUT_DIR)
     parser.add_argument("--commit", default="",

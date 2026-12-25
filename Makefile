@@ -22,13 +22,13 @@
 # make provenance JUNIT=<dir> TAG=<t> [EXTRA=<files>] [ADDED=<file>] [RUN_JSON=<run.json>]
 #                                 Write results/parity/provenance.json. EXTRA adds lane files. RUN_JSON
 #                                 replaces the curated run description. MERGE and MERGE_TAG as for parity.
-# make figures                    Write out/pipeline.pdf, distributions_*.pdf, bench_*.pdf and
-#                                 parity_matrix*.pdf from results/.
+# make figures                    Write out/distributions_*.pdf, bench_*.pdf and parity_matrix*.pdf
+#                                 from results/.
 # make coverage PRICU=<tree>      Write results/coverage/ from pricu's dictionary. Check tables/datasets.csv
 #                                 against configured URLs.
 #                                 Set PRICU_COMMIT=<sha> for a tree outside git.
-# make tables                     Write out/bench_*.tex, bench_summary.csv, parity_summary.tex,
-#                                 comparison_*.tex and supplement tables from results/ and tables/*.csv.
+# make tables                     Write out/bench_*.tex, bench_summary.csv, comparison_*.tex
+#                                 and supplement tables from results/ and tables/*.csv.
 #                                 RUN=<run dir(s)> selects the main runs. RUN_LINUX=<run dirs> selects Linux
 #                                 runs for *_linux outputs.
 # make supplement                 Write the concept and dataset tables.
@@ -63,7 +63,6 @@ provenance:
 		$(if $(MERGE),--merge $(MERGE)) $(if $(MERGE_TAG),--merge-tag $(MERGE_TAG))
 
 figures:
-	$(PYTHON) -m figures.plot_pipeline
 	$(PYTHON) -m figures.plot_distributions
 	$(PYTHON) -m figures.plot_bench $(if $(RUN),--run $(RUN))
 	$(if $(RUN_LINUX),$(PYTHON) -m figures.plot_bench --run $(RUN_LINUX) --suffix _linux)

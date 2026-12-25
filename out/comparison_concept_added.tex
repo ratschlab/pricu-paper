@@ -7,24 +7,24 @@
 \hline
 Source & Compared & Passed & Identical rows & Not compared \\
 \hline
-\texttt{mimic} & 83 & 83 & 82 & 4 not defined \\
-\texttt{miiv} & 82 & 82 & 80 & 5 not defined \\
-\texttt{miiv@3.1} & 82 & 82 & 80 & 5 not defined \\
-\texttt{hirid} & 71 & 71 & 70 & 16 not defined \\
-\texttt{aumc} & 74 & 73 & 72 & 13 not defined \\
-\texttt{sic} & 69 & 69 & 68 & 18 not defined \\
-\texttt{eicu} & 80 & 79 & 75 & 7 not defined \\
-\texttt{mimic\_demo} & 79 & 79 & 78 & 4 not defined; 4 no data available (\texttt{cout}, \texttt{teophyllin}, \texttt{teophyllin\_ind}, \texttt{ufilt}) \\
-\texttt{eicu\_demo} & 74 & 74 & 73 & 7 not defined; 6 no data available (\texttt{ffp\_ind}, \texttt{plat\_ind}, \texttt{teophyllin}, \texttt{ufilt}, \texttt{ufilt\_amount}, \texttt{ufilt\_ind}) \\
+\texttt{mimic} & 83 & 83 & 82 & 4 without a mapping in the source \\
+\texttt{miiv} & 82 & 82 & 80 & 5 without a mapping in the source \\
+\texttt{miiv@3.1} & 82 & 82 & 80 & 5 without a mapping in the source \\
+\texttt{hirid} & 71 & 71 & 70 & 16 without a mapping in the source \\
+\texttt{aumc} & 74 & 73 & 72 & 13 without a mapping in the source \\
+\texttt{sic} & 69 & 69 & 68 & 18 without a mapping in the source \\
+\texttt{eicu} & 80 & 79 & 75 & 7 without a mapping in the source \\
+\texttt{mimic\_demo} & 79 & 79 & 78 & 4 without a mapping in the source; 4 without data in either tool (\texttt{cout}, \texttt{teophyllin}, \texttt{teophyllin\_ind}, \texttt{ufilt}) \\
+\texttt{eicu\_demo} & 74 & 74 & 73 & 7 without a mapping in the source; 6 without data in either tool (\texttt{ffp\_ind}, \texttt{plat\_ind}, \texttt{teophyllin}, \texttt{ufilt}, \texttt{ufilt\_amount}, \texttt{ufilt\_ind}) \\
 \hline
 Sum & 694 & 692 & 678 & \\
 \hline
-\texttt{miiv\_demo} (generated reference configuration) & 79 & 79 & 78 & 5 not defined; 3 no data available (\texttt{teophyllin}, \texttt{teophyllin\_ind}, \texttt{ygt}) \\
+\texttt{miiv\_demo} (generated reference configuration) & 79 & 79 & 78 & 5 without a mapping in the source; 3 without data in either tool (\texttt{teophyllin}, \texttt{teophyllin\_ind}, \texttt{ygt}) \\
 \hline
 \end{tabular}
 
 \smallskip
 \begin{minipage}{\linewidth}\footnotesize
-``No data available'': both tools return an empty result, and the test checks that \texttt{pricu} is empty as well.
+``Without data in either tool'': both tools return an empty result, and the test checks that \texttt{pricu} is empty as well.
 \end{minipage}
 \end{table*}

@@ -2,6 +2,7 @@
 
 import csv
 import json
+import subprocess
 import re
 
 import pytest
@@ -215,3 +216,18 @@ def test_write_all(tmp_path):
     assert "datasets.tex" in names and "residuals.tex" not in names
     for p in written:
         assert "PENDING" not in p.read_text()
+
+
+def test_commit_of_fetched_tree_is_the_release(tmp_path, monkeypatch):
+    # An unpacked archive inside this repository must not take the commit of this repository.
+    nested = tmp_path / "paper" / "external" / "pricu"
+    nested.mkdir(parents=True)
+    git = ["git", "-C", str(tmp_path / "paper"), "-c", "user.name=t", "-c", "user.email=t",
+           "-c", "commit.gpgsign=false"]
+    subprocess.run([*git, "init", "-q"], check=True)
+    subprocess.run([*git, "commit", "-q", "--allow-empty", "-m", "x"], check=True)
+    head = subprocess.check_output([*git, "rev-parse", "HEAD"], text=True).strip()
+    assert mc.pricu_commit(tmp_path / "paper") == head
+    assert mc.pricu_commit(nested) == ""
+    monkeypatch.setattr(mc, "FETCHED", nested)
+    assert mc.pricu_commit(nested) == mc.RELEASE_COMMIT

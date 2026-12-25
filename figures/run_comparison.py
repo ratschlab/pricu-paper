@@ -109,7 +109,7 @@ R_CHECK = (
 )
 R_HELP = (
     "Create the environment from env/r-environment.yml and add CRAN ricu 0.6.3 "
-    "(bench/RUNBOOK_linux.md, \"R environment and ricu 0.6.3\"), or run "
+    "(bench/RUNBOOK_linux.md, \"Code and environments\"), or run "
     "tests/comparison/r_scripts/setup_ricu_env.sh of the pricu tree. PRICU_RICU_ENV names another "
     "conda environment; rscript in config/bench_paths.local.json selects the conda installation."
 )
