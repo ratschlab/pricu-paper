@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from bench import run_bench as rc
+from bench import run_demo
 
 ROOT = Path(__file__).resolve().parent.parent
 CFG = json.loads((ROOT / "config" / "bench.json").read_text())
@@ -171,6 +172,20 @@ def test_demo_needs_smoke():
                 str(ROOT / "config" / "bench_paths.example.json"),
             ]
         )
+
+
+def test_demo_run_is_a_smoke_run_of_pricu(tmp_path, monkeypatch):
+    calls = []
+    monkeypatch.setattr(run_demo, "SCRATCH", tmp_path / "scratch")
+    monkeypatch.setattr(run_demo.settings, "data_dir", lambda source: tmp_path / "data")
+    monkeypatch.setattr(run_demo.rb, "main", lambda argv: calls.append(argv) or 0)
+    assert run_demo.main() == 0
+    args = rc.parse_args(calls[0])
+    assert args.smoke and args.tools == ["pricu"] and args.max_repeats == 1
+    assert args.sources and all(s.endswith("_demo") for s in args.sources)
+    assert json.loads(args.config.read_text())["settings"] == CFG["settings"]
+    paths = json.loads(args.paths.read_text())
+    assert paths["scratch"] == str(tmp_path / "scratch") and set(paths["sources"]) == set(args.sources)
 
 
 def test_tool_order_flips_per_repeat():
