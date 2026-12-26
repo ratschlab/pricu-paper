@@ -17,7 +17,7 @@ authors:
     affiliation: "Department of Computer Science, ETH Zurich"
     orcid: "https://orcid.org/0000-0001-5486-8532"
 version: 0.1.1
-date-released: 2026-12-25
+date-released: 2026-12-26
 repository-code: "https://github.com/ratschlab/pricu-paper"
 identifiers:
   - type: doi
