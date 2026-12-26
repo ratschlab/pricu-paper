@@ -1,5 +1,5 @@
-# make demo                       Download and import open demos. Build aggregates, figures and tables. Run
-#                                 checks.
+# make demo                       Download and import open demos. Run the pricu side of the benchmark on them
+#                                 (times in scratch/smoke/). Build aggregates, figures and tables. Run checks.
 # make bench BENCH_ID=<machine>   Run the full-data benchmark using config/bench.json and
 #                                 config/bench_paths.local.json.
 #                                 RUN_NAME=<name> resumes. SOURCES=... selects sources. BENCH_ARGS=... passes
@@ -84,8 +84,9 @@ supplement:
 check:
 	$(PYTHON) -m pytest -q
 
-demo:
+demo: external/pricu
 	$(PYTHON) -m figures.get_demos
+	env -u POLARS_MAX_THREADS $(PYTHON) -m bench.run_demo
 	$(MAKE) aggregates SET=demo SOURCES=
 	$(MAKE) figures tables check
 

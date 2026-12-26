@@ -16,12 +16,12 @@ authors:
     given-names: Gunnar
     affiliation: "Department of Computer Science, ETH Zurich"
     orcid: "https://orcid.org/0000-0001-5486-8532"
-version: 0.1.0
-date-released: 2026-12-18
+version: 0.1.1
+date-released: 2026-12-26
 repository-code: "https://github.com/ratschlab/pricu-paper"
 identifiers:
   - type: doi
-    value: 10.5281/zenodo.24970556
+    value: 10.5281/zenodo.25641672
     description: "Archived version of these materials (Zenodo)"
 keywords:
   - intensive care

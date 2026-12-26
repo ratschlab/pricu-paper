@@ -70,7 +70,7 @@ git, so paths on your machine are never committed.
 For the open demos, run the following commands.
 
 ```bash
-make demo                   # download and import the demos, aggregates, figures, tables, checks
+make demo                   # download and import the demos, benchmark (pricu side), aggregates, figures, tables, checks
 make comparison SET=demo    # pricu's comparison with ricu 0.6.3 on the demos (needs the R environment)
 ```
 
@@ -86,7 +86,7 @@ make figures tables                      # figures and tables from results/
 make check                               # tests and the privacy check
 ```
 
-The published benchmark ran on the full databases. On the demo datasets the benchmark runs only as a smoke test (`--smoke`), which checks the setup and writes nothing to `results/`. The full comparison needs about 80 GB of memory.
+The published benchmark ran on the full databases. On the demo datasets the benchmark runs only as a smoke test (`--smoke`), which checks the setup and writes nothing to `results/`. `make demo` does this for pricu, once per setting. The ricu side needs the R environment. The full comparison needs about 80 GB of memory.
 
 ## How the numbers are made
 
@@ -117,7 +117,7 @@ If you use these materials, please cite the paper:
 }
 ```
 
-Archived versions: these materials at https://doi.org/10.5281/zenodo.24970556, the pricu software at
+Archived versions: these materials at https://doi.org/10.5281/zenodo.25641672, the pricu software at
 https://doi.org/10.5281/zenodo.24970393.
 
 ## License
